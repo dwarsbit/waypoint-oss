@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/app-icon.svg" alt="Outline app icon" height="80">
+  <img src="assets/app-icon.svg" alt="Waypoint app icon" height="80">
 </p>
 
-<h1 align="center">Outline</h1>
+<h1 align="center">Waypoint</h1>
 
 <p align="center">
   <strong>Plan your courses</strong><br>
@@ -10,24 +10,24 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dwarsbit/outline-oss/actions/workflows/ci.yml"><img src="https://github.com/dwarsbit/outline-oss/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/dwarsbit/outline-oss?color=93680F" alt="License"></a>
-  <a href="https://github.com/dwarsbit/outline-oss/releases"><img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20browser-93680F" alt="Platforms: macOS, Windows, Linux and the browser"></a>
+  <a href="https://github.com/dwarsbit/waypoint-oss/actions/workflows/ci.yml"><img src="https://github.com/dwarsbit/waypoint-oss/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/dwarsbit/waypoint-oss?color=93680F" alt="License"></a>
+  <a href="https://github.com/dwarsbit/waypoint-oss/releases"><img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20browser-93680F" alt="Platforms: macOS, Windows, Linux and the browser"></a>
 </p>
 
 <p align="center">
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://github.com/dwarsbit/outline-oss/releases">Releases</a> ·
+  <a href="https://github.com/dwarsbit/waypoint-oss/releases">Releases</a> ·
   <a href="https://github.com/dwarsbit/binder-oss">Binder</a> ·
   <a href="https://github.com/dwarsbit/polemic-oss">Polemic</a> ·
   <a href="https://github.com/dwarsbit/cursive-oss">Cursive</a>
 </p>
 
 <p align="center">
-  <img src="assets/readme/today.png" alt="Outline's Today view, with Today, Deadlines, Tracker and Audit in the sidebar" width="800">
+  <img src="assets/readme/today.png" alt="Waypoint's Today view, with Today, Deadlines, Tracker and Audit in the sidebar" width="800">
 </p>
 
-Outline plans your studies in one place, year by year and course by course,
+Waypoint plans your studies in one place, year by year and course by course,
 whether a year has semesters, trimesters or blocks. **Today** shows what is due,
 what to read and which lectures are on. **Deadlines** puts the exams,
 hand-ins and presentations of every course on one strip of weeks, and
@@ -47,7 +47,7 @@ rest to pass or reach your goal, and the credits you earned. **Start
 writing** makes a Cursive or Polemic document for a hand-in and shows how
 many words you wrote, and **Take notes** opens a Cursive page for a
 lecture. Paste the calendar link of your learning platform once, and
-Outline adds new deadlines and lectures and marks the ones that moved. On
+Waypoint adds new deadlines and lectures and marks the ones that moved. On
 the desktop, reminders come the evening before a deadline and before each
 lecture; with Plus or Pro, an email every Monday has your week.
 
@@ -58,7 +58,7 @@ before anything is added. With Plus or Pro, a calendar feed puts your
 deadlines, and your lectures if you like, in Google Calendar, Apple Calendar
 or Outlook.
 
-Outline is for macOS, Windows and Linux, and for the browser with a free
+Waypoint is for macOS, Windows and Linux, and for the browser with a free
 Scholarkit account. It is open source and part of the Polemic kit, with
 [Binder](https://github.com/dwarsbit/binder-oss) for your sources,
 [Polemic](https://github.com/dwarsbit/polemic-oss) for writing in LaTeX and
@@ -69,19 +69,19 @@ On the desktop, a study plan is a folder of Markdown files on your computer
 ([the format](docs/format.md)), free and without limits. In the browser, it
 is kept in your Scholarkit account.
 
-Outline is in early development. This build has study plans, their years and
+Waypoint is in early development. This build has study plans, their years and
 courses, **Today**, **Deadlines**, **Tracker**, **Audit**, syllabus
 import, the calendar feed, readings in Binder, drafted plans, grades,
 learning platform sync, Start writing, Take notes and reminders.
 
 ## Develop
 
-Outline is a Tauri app: a React front end in `src/` and a Rust back end in
+Waypoint is a Tauri app: a React front end in `src/` and a Rust back end in
 `src-tauri/`. It uses the shell, dialogs and account of `@scholarkit/editor`
 in `packages/editor`, which it shares with Cursive and Binder. The same
 front end runs in a browser, with its study plans on the Scholarkit server.
 
-This repository mirrors Outline's folder in the Scholarkit monorepo, where
+This repository mirrors Waypoint's folder in the Scholarkit monorepo, where
 it is developed, and is updated with every change there. Pull requests are
 welcome here: an accepted one is applied in Scholarkit and comes back with
 the next update.
@@ -98,11 +98,11 @@ the next update.
 pnpm install
 pnpm tauri dev    # the desktop app
 pnpm dev          # a demo in the browser, at http://localhost:1450
-pnpm dev:web      # the browser app as the server serves it, at the root of outline.<domain>
+pnpm dev:web      # the browser app as the server serves it, at the root of waypoint.<domain>
 ```
 
 `pnpm dev:web` needs the Scholarkit API on this computer (`pnpm dev` in
-`apps/api`, or set `OUTLINE_SERVER`), and you sign in on it first.
+`apps/api`, or set `WAYPOINT_SERVER`), and you sign in on it first.
 
 ### Check
 
@@ -124,22 +124,22 @@ pnpm build:web    # the browser app, into dist-web
 ### More
 
 - `src/App.tsx`: a degree, with its sidebar and views
-- `src/lib/year.ts`: the degree format, read and written, and what Outline
+- `src/lib/year.ts`: the degree format, read and written, and what Waypoint
   works out from it (weeks, groups, busy weeks)
-- `src/lib/tracker.ts`: what Outline works out from the tracker: what
+- `src/lib/tracker.ts`: what Waypoint works out from the tracker: what
   slipped, the day with room, the time left
 - `src/lib/store.ts`: where a degree is kept: a folder, the account or the
   demo's browser storage
-- `src/components/Web.tsx`: Outline in the browser, with its degrees in the
+- `src/components/Web.tsx`: Waypoint in the browser, with its degrees in the
   Scholarkit account
 - `src/components/Desktop.tsx`: the desktop app, with its degrees in folders
   (`src-tauri/src/degree.rs`), which signs in to the Scholarkit account
 - `docker/web`: the image of the browser build, which Scholarkit's
-  **Outline web image** workflow pushes to
-  `ghcr.io/dwarsbit/scholarkit-outline-web`
+  **Waypoint web image** workflow pushes to
+  `ghcr.io/dwarsbit/scholarkit-waypoint-web`
 - `src-tauri`: the desktop app, which signs in to the Scholarkit account
   (`account.rs`, with the token in the system's credential store).
-  `OUTLINE_SERVER` sets another server, such as `http://localhost:3000` for
+  `WAYPOINT_SERVER` sets another server, such as `http://localhost:3000` for
   a server on this computer.
 - `src-tauri/tauri.conf.json`: the desktop app's content security policy.
   Scripts come only from the app itself. Images may come from any `https:`

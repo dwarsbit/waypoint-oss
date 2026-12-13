@@ -5,7 +5,7 @@ import { addDays, dayOf, type Course, type Day } from "./year";
 
 /**
  * Reminders on the desktop: the evening before a deadline, a quarter of an hour before a
- * lecture, and the weak spots three days before an exam. Outline works them out from the degree
+ * lecture, and the weak spots three days before an exam. Waypoint works them out from the degree
  * while it is open and shows each once; what it shows is kept on this computer.
  */
 
@@ -41,7 +41,7 @@ export interface Reminder {
   body: string;
   /** When it shows. */
   at: number;
-  /** After this it is no longer worth showing: Outline was closed. */
+  /** After this it is no longer worth showing: Waypoint was closed. */
   until: number;
   /** Its buttons on the phone: Mark done and Remind me in 1 hour, or only the second. */
   buttons?: "deadline" | "later";
@@ -151,8 +151,8 @@ export function remindersOf(
 
 // ---------- On this computer ----------
 
-const SETTINGS_KEY = "outline.reminders";
-const SHOWN_KEY = "outline.reminders.shown";
+const SETTINGS_KEY = "waypoint.reminders";
+const SHOWN_KEY = "waypoint.reminders.shown";
 
 export function readReminderSettings(): ReminderSettings {
   try {
@@ -186,7 +186,7 @@ export function writeReminderSettings(settings: ReminderSettings) {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {
-    // Private storage off: the settings last until Outline closes.
+    // Private storage off: the settings last until Waypoint closes.
   }
 }
 

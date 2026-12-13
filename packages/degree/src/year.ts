@@ -4,11 +4,11 @@ import { quizSubjects, type QuizSubject } from "@scholarkit/contracts";
 /**
  * A degree as files, as docs/format.md specifies: `degree.md`, and a folder
  * a year with `year.md` (its days and periods) and one Markdown file a
- * course with its deadlines. Reading keeps what Outline doesn't know, so
+ * course with its deadlines. Reading keeps what Waypoint doesn't know, so
  * writing it back changes only what was changed.
  */
 
-/** The version of the format this Outline writes. */
+/** The version of the format this Waypoint writes. */
 export const FORMAT = 1;
 export const DEGREE_FILE = "degree.md";
 export const YEAR_FILE = "year.md";
@@ -104,7 +104,7 @@ const PERIOD =
 const PERIODS_HEADING = /^##[ \t]+periods[ \t]*$/i;
 
 /** `degree.md` for a new degree: it says the project is one, and in which version of the format. */
-export const newDegreeFile = () => `---\noutline: ${FORMAT}\n---\n`;
+export const newDegreeFile = () => `---\nwaypoint: ${FORMAT}\n---\n`;
 
 /** A front matter value without its quotes: `"a b"` and `'a b'` are `a b`. */
 export function unquote(value: string): string {
@@ -151,7 +151,7 @@ export function writeDegree(
 ): string {
   const text = source ?? newDegreeFile();
   const match = FRONT_MATTER.exec(text);
-  const front = (match?.[1] ?? `outline: ${FORMAT}`)
+  const front = (match?.[1] ?? `waypoint: ${FORMAT}`)
     .split(/\r?\n/)
     .filter((line) => !/^calendar( skip)?:/i.test(line));
   if (settings.calendar.trim()) front.push(`calendar: ${settings.calendar.trim()}`);
@@ -163,7 +163,7 @@ export function writeDegree(
   return `---\n${front.join("\n")}\n---\n${rest}`;
 }
 
-/** The year in a folder, from its `year.md`, or null when it has no days Outline can read. */
+/** The year in a folder, from its `year.md`, or null when it has no days Waypoint can read. */
 export function readYear(folder: string, source: string | undefined): Year | null {
   if (source === undefined) return null;
   const match = FRONT_MATTER.exec(source);
@@ -192,7 +192,7 @@ export function readYear(folder: string, source: string | undefined): Year | nul
 /** `year.md` with this year, keeping its other lines and sections. */
 export function writeYear(source: string | undefined, year: Year): string {
   const match = source === undefined ? null : FRONT_MATTER.exec(source);
-  const known = /^(outline|title|starts|ends):/;
+  const known = /^(waypoint|title|starts|ends):/;
   const others = match
     ? match[1].split(/\r?\n/).filter((line) => line.trim() && !known.test(line))
     : [];
@@ -347,7 +347,7 @@ export interface Deadline {
   /** The paragraphs after the list, as Markdown. */
   notes: string;
   steps: Step[];
-  /** Lines of the list Outline doesn't know, kept as written. */
+  /** Lines of the list Waypoint doesn't know, kept as written. */
   otherLines: string[];
   /** Lines of the plan that aren't steps, kept as written. */
   otherPlanLines: string[];
@@ -407,15 +407,15 @@ export interface Course {
   deadlines: Deadline[];
   /** Its readings, exercises and lectures, as the file has them. */
   items: TrackerItem[];
-  /** Front matter lines Outline doesn't know. */
+  /** Front matter lines Waypoint doesn't know. */
   properties: string;
   /** What comes before the first `##` section. */
   intro: string;
-  /** The `##` sections in the file's order: Outline's own, and others as written. */
+  /** The `##` sections in the file's order: Waypoint's own, and others as written. */
   sections: CourseSection[];
-  /** Headings under `## Deadlines` that aren't deadlines Outline can read, kept as written. */
+  /** Headings under `## Deadlines` that aren't deadlines Waypoint can read, kept as written. */
   otherDeadlines: string;
-  /** Headings under `## Tracker` that aren't items Outline can read, kept as written. */
+  /** Headings under `## Tracker` that aren't items Waypoint can read, kept as written. */
   otherItems: string;
   /** What its exams ask about, with how each went when it was checked. */
   topics: Topic[];
@@ -459,7 +459,7 @@ export interface Topic {
   otherCheckLines: string[];
 }
 
-/** A `##` section of a course: Deadlines, Tracker, or one Outline doesn't know. */
+/** A `##` section of a course: Deadlines, Tracker, or one Waypoint doesn't know. */
 export type CourseSection =
   | { kind: "deadlines" }
   | { kind: "tracker" }
@@ -1449,7 +1449,7 @@ export function yearFolderFor(name: string, taken: Iterable<string>): string {
   return freePath(taken, (suffix) => `${base}${suffix}`);
 }
 
-/** The degree's years, first first: every folder with a `year.md` Outline can read. */
+/** The degree's years, first first: every folder with a `year.md` Waypoint can read. */
 export function yearsOf(pages: Record<string, string>): Year[] {
   return Object.keys(pages)
     .filter((path) => {
@@ -1482,7 +1482,7 @@ export function coursesOf(pages: Record<string, string>, folder: string): Course
     .sort((a, b) => a.title.localeCompare(b.title));
 }
 
-// ---------- What Outline works out ----------
+// ---------- What Waypoint works out ----------
 
 /**
  * The days a course runs: from the start of its first period to the end of its

@@ -46,7 +46,7 @@ export function Field({
   );
 }
 
-const MORE_KEY = "outline.more-options";
+const MORE_KEY = "waypoint.more-options";
 
 /**
  * Whether a form shows the fields few entries need. Someone who opens

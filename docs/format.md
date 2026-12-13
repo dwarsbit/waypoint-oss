@@ -1,12 +1,12 @@
 # The degree format
 
-A degree is a folder of Markdown files that Outline reads and writes, and
+A degree is a folder of Markdown files that Waypoint reads and writes, and
 that any other tool can read too: a folder on your computer in the desktop
-app, or a project of the app `outline` in your Scholarkit account in the
-browser. This page says what Outline writes and what it reads.
+app, or a project of the app `waypoint` in your Scholarkit account in the
+browser. This page says what Waypoint writes and what it reads.
 
-This is version 1 of the format, from Outline 0.1. It may still change
-before Outline 1.0. When it does, Outline brings an older degree along the
+This is version 1 of the format, from Waypoint 0.1. It may still change
+before Waypoint 1.0. When it does, Waypoint brings an older degree along the
 first time it opens it, and says so.
 
 ## A degree
@@ -33,7 +33,7 @@ Physics bachelor/
   deadlines, its tracker (readings, exercises and lectures) and its
   topics, with how each one went when you checked it.
 
-Outline keeps everything it doesn't know as it was written: other files
+Waypoint keeps everything it doesn't know as it was written: other files
 and folders, other front matter lines, other sections of a course and
 other lines of a deadline.
 
@@ -41,19 +41,19 @@ other lines of a deadline.
 
 ```markdown
 ---
-outline: 1
+waypoint: 1
 calendar: https://canvas.example.edu/feeds/calendars/user_Xb7.ics
 calendar skip: "Study association"
 ---
 
-Anything you like: Outline keeps it.
+Anything you like: Waypoint keeps it.
 ```
 
-| Key             | Value                                                                                                                                                                                                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `outline`       | The format version: `1`.                                                                                                                                                                                                                                                  |
-| `calendar`      | The calendar link of the learning platform (Brightspace, Canvas, Moodle, Blackboard), `https` or `webcal`. Optional. Outline keeps the degree in step with it; see [Learning platform](#learning-platform). The link is private: anyone who has it can read the calendar. |
-| `calendar skip` | The platform's names for events that belong to none of the courses, quoted and separated by commas, as answered once. Optional.                                                                                                                                           |
+| Key             | Value                                                                                                                                                                                                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `waypoint`      | The format version: `1`.                                                                                                                                                                                                                                                   |
+| `calendar`      | The calendar link of the learning platform (Brightspace, Canvas, Moodle, Blackboard), `https` or `webcal`. Optional. Waypoint keeps the degree in step with it; see [Learning platform](#learning-platform). The link is private: anyone who has it can read the calendar. |
+| `calendar skip` | The platform's names for events that belong to none of the courses, quoted and separated by commas, as answered once. Optional.                                                                                                                                            |
 
 ## `year.md`
 
@@ -69,7 +69,7 @@ ends: 2027-07-04
 - Semester 1 · 2026-09-01 to 2027-01-31
 - Semester 2 · 2027-02-01 to 2027-07-04
 
-Anything else you like: Outline keeps it.
+Anything else you like: Waypoint keeps it.
 ```
 
 | Key      | Value                                              |
@@ -78,7 +78,7 @@ Anything else you like: Outline keeps it.
 | `starts` | The year's first day, as `YYYY-MM-DD`.             |
 | `ends`   | The year's last day, as `YYYY-MM-DD`.              |
 
-A folder whose `year.md` has no first and last day Outline can read
+A folder whose `year.md` has no first and last day Waypoint can read
 isn't a year.
 
 The `## Periods` section splits the year into semesters, trimesters,
@@ -104,7 +104,7 @@ credits: 6
 notes: cursive/9pQr2LmXv4TbK8sWnA1ZcE
 ---
 
-Anything you like about the course: Outline keeps it.
+Anything you like about the course: Waypoint keeps it.
 
 ## Deadlines
 
@@ -119,7 +119,7 @@ Anything you like about the course: Outline keeps it.
 - Hand in: PDF via the course page
 - Document: cursive/3yRk0TqPz8VbX2mLwA9cHd
 
-Your own notes on the deadline: Outline keeps them.
+Your own notes on the deadline: Waypoint keeps them.
 
 #### Plan
 
@@ -164,49 +164,49 @@ Your own notes on the deadline: Outline keeps them.
 
 The front matter:
 
-| Key                | Value                                                                                                                                                                                                                                                    |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`            | The course's name. Without it, the file's name is.                                                                                                                                                                                                       |
-| `color`            | The course's color: `blue`, `violet`, `pink`, `green`, `orange`, `teal`, `red` or `gray`. Without it, or with another value, the course is gray.                                                                                                         |
-| `periods`          | The periods of its year the course runs in, by name: one (`Semester 2`), or the first and the last joined by `to` (`Block 1 to Block 3`). Without it, or with a period the year doesn't have, the course runs all year.                                  |
-| `grading`          | How its grades are given: `1 to 10`, `percentage`, `letters` (US letters, A+ to F) or `uk classes` (UK marks from 0 to 100, with First, 2:1, 2:2 and Third). Optional. Without it, Outline guesses from the grades: `1 to 10` unless they say otherwise. |
-| `pass`             | The lowest grade that passes, on its scale. Optional. Without it: 5.5, 50%, D or 40.                                                                                                                                                                     |
-| `goal`             | The grade you aim for, on its scale. Optional. A value with a colon is quoted: `goal: "2:1"`.                                                                                                                                                            |
-| `credits`          | What the course is worth, such as `6` or `7.5`. Optional.                                                                                                                                                                                                |
-| `notes`            | Its notes, in the Scholarkit account: `cursive/` and the id of the Cursive project with a page for each lecture. Outline writes it on the course's first **Take notes**. Optional.                                                                       |
-| `platform`         | The learning platform's name for the course, quoted, as its calendar labels its events: `"PSY4012"`. Optional. Outline writes it when you say which course a platform's events are for.                                                                  |
-| `subject`          | How Practice in Primer asks its questions: `maths`, `physics`, `chemistry`, `biology`, `social`, `economics`, `law`, `humanities` or `general`. Optional. Without it, or with another value, Primer picks it from the degree's and the course's names.   |
-| `template`         | The template the course was added from: its address, as `"scholark.it/@a-jansen/cog-neuro"`, or the file's name. Optional. Outline writes it, with the next four keys, when a template is added; see [Templates](#templates).                            |
-| `template version` | The version of the template the course has, as `5`.                                                                                                                                                                                                      |
-| `template course`  | The course's file in the template, as `"2026–27/Cognitive neuroscience.md"`.                                                                                                                                                                             |
-| `template periods` | The template's periods that a period of this year stands for, when their names differ, as `"Semester 2 = Block 3"`. Optional.                                                                                                                            |
-| `template updates` | `off` when the course no longer follows the teacher's changes. Without it, it does.                                                                                                                                                                      |
+| Key                | Value                                                                                                                                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`            | The course's name. Without it, the file's name is.                                                                                                                                                                                                        |
+| `color`            | The course's color: `blue`, `violet`, `pink`, `green`, `orange`, `teal`, `red` or `gray`. Without it, or with another value, the course is gray.                                                                                                          |
+| `periods`          | The periods of its year the course runs in, by name: one (`Semester 2`), or the first and the last joined by `to` (`Block 1 to Block 3`). Without it, or with a period the year doesn't have, the course runs all year.                                   |
+| `grading`          | How its grades are given: `1 to 10`, `percentage`, `letters` (US letters, A+ to F) or `uk classes` (UK marks from 0 to 100, with First, 2:1, 2:2 and Third). Optional. Without it, Waypoint guesses from the grades: `1 to 10` unless they say otherwise. |
+| `pass`             | The lowest grade that passes, on its scale. Optional. Without it: 5.5, 50%, D or 40.                                                                                                                                                                      |
+| `goal`             | The grade you aim for, on its scale. Optional. A value with a colon is quoted: `goal: "2:1"`.                                                                                                                                                             |
+| `credits`          | What the course is worth, such as `6` or `7.5`. Optional.                                                                                                                                                                                                 |
+| `notes`            | Its notes, in the Scholarkit account: `cursive/` and the id of the Cursive project with a page for each lecture. Waypoint writes it on the course's first **Take notes**. Optional.                                                                       |
+| `platform`         | The learning platform's name for the course, quoted, as its calendar labels its events: `"PSY4012"`. Optional. Waypoint writes it when you say which course a platform's events are for.                                                                  |
+| `subject`          | How Practice in Primer asks its questions: `maths`, `physics`, `chemistry`, `biology`, `social`, `economics`, `law`, `humanities` or `general`. Optional. Without it, or with another value, Primer picks it from the degree's and the course's names.    |
+| `template`         | The template the course was added from: its address, as `"scholark.it/@a-jansen/cog-neuro"`, or the file's name. Optional. Waypoint writes it, with the next four keys, when a template is added; see [Templates](#templates).                            |
+| `template version` | The version of the template the course has, as `5`.                                                                                                                                                                                                       |
+| `template course`  | The course's file in the template, as `"2026–27/Cognitive neuroscience.md"`.                                                                                                                                                                              |
+| `template periods` | The template's periods that a period of this year stands for, when their names differ, as `"Semester 2 = Block 3"`. Optional.                                                                                                                             |
+| `template updates` | `off` when the course no longer follows the teacher's changes. Without it, it does.                                                                                                                                                                       |
 
 The file's name is the course's name when the course is made. Renaming
-the course in Outline changes `title`, not the file's name. Renaming a
-period in Outline changes the courses that name it.
+the course in Waypoint changes `title`, not the file's name. Renaming a
+period in Waypoint changes the courses that name it.
 
 ### Deadlines
 
 Every `###` heading under `## Deadlines` is a deadline, and its text is
 the deadline's name. A list of `Key: value` lines follows it, in any
-order. Outline reads the keys without regard to case and writes them as
+order. Waypoint reads the keys without regard to case and writes them as
 in the table.
 
-| Key               | Value                                                                                                                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Kind`            | `exam`, `hand-in` or `presentation`. Anything else reads as `hand-in`.                                                                                                             |
-| `Due`             | The day, as `YYYY-MM-DD`, and optionally the time, as `HH:MM` in 24 hours. A deadline without a day Outline can read is kept, but not shown.                                       |
-| `Weight`          | What the deadline counts for, as written: `25%`, `pass or fail`. Optional. A weight with a percentage above zero is graded.                                                        |
-| `Grade`           | The grade it got, as written on the course's scale: `7.8`, `82%`, `B+`, `68` or `2:1`. `41 of 50` and `41/50` work on every scale but letters. Optional.                           |
-| `Status`          | `not started`, `in progress`, `ready` or `handed in`. Without it, `not started`.                                                                                                   |
-| `Length`          | How long the work should be, as written. Optional.                                                                                                                                 |
-| `Hand in`         | Where or how it is handed in, as written. Optional.                                                                                                                                |
-| `Document`        | The document it is written in, in the Scholarkit account: `cursive/` or `polemic/` and the project's id. Outline writes it on **Start writing** and **Link a document**. Optional. |
-| `Calendar`        | The learning platform's event it comes from, by the event's id. Optional. See [Learning platform](#learning-platform).                                                             |
-| `Calendar change` | What the platform changed, until it is seen: `new`, `moved from YYYY-MM-DD` (with the time, if it had one), `removed` or `removed, seen`. Optional.                                |
-| `Template`        | The entry's id in the template it comes from, four letters or digits, as `k3f9`. Optional. See [Templates](#templates).                                                            |
-| `Template change` | What the teacher changed, until it is seen: as `Calendar change`. Optional.                                                                                                        |
+| Key               | Value                                                                                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Kind`            | `exam`, `hand-in` or `presentation`. Anything else reads as `hand-in`.                                                                                                              |
+| `Due`             | The day, as `YYYY-MM-DD`, and optionally the time, as `HH:MM` in 24 hours. A deadline without a day Waypoint can read is kept, but not shown.                                       |
+| `Weight`          | What the deadline counts for, as written: `25%`, `pass or fail`. Optional. A weight with a percentage above zero is graded.                                                         |
+| `Grade`           | The grade it got, as written on the course's scale: `7.8`, `82%`, `B+`, `68` or `2:1`. `41 of 50` and `41/50` work on every scale but letters. Optional.                            |
+| `Status`          | `not started`, `in progress`, `ready` or `handed in`. Without it, `not started`.                                                                                                    |
+| `Length`          | How long the work should be, as written. Optional.                                                                                                                                  |
+| `Hand in`         | Where or how it is handed in, as written. Optional.                                                                                                                                 |
+| `Document`        | The document it is written in, in the Scholarkit account: `cursive/` or `polemic/` and the project's id. Waypoint writes it on **Start writing** and **Link a document**. Optional. |
+| `Calendar`        | The learning platform's event it comes from, by the event's id. Optional. See [Learning platform](#learning-platform).                                                              |
+| `Calendar change` | What the platform changed, until it is seen: `new`, `moved from YYYY-MM-DD` (with the time, if it had one), `removed` or `removed, seen`. Optional.                                 |
+| `Template`        | The entry's id in the template it comes from, four letters or digits, as `k3f9`. Optional. See [Templates](#templates).                                                             |
+| `Template change` | What the teacher changed, until it is seen: as `Calendar change`. Optional.                                                                                                         |
 
 The paragraphs after the list are the deadline's notes.
 
@@ -214,7 +214,7 @@ A `#### Plan` heading under a deadline holds its work-back plan: a task
 list, one step a line, with the day it should be done by after `·`, as
 `YYYY-MM-DD`. A step without a day is fine. `[x]` marks a step done.
 
-Lines Outline doesn't know, under a deadline or in its plan, are kept as
+Lines Waypoint doesn't know, under a deadline or in its plan, are kept as
 written.
 
 ### Tracker
@@ -223,33 +223,33 @@ Every `###` heading under `## Tracker` is something to do on a day: a
 reading, an exercise or a lecture. Its text is its name. A list of
 `Key: value` lines follows it, as for a deadline.
 
-| Key               | Value                                                                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Kind`            | `reading`, `exercise` or `lecture`. Anything else reads as `reading`.                                                                       |
-| `On`              | The day it is planned for, as `YYYY-MM-DD`, and optionally the time, as `HH:MM`. An item without a day Outline can read is kept, not shown. |
-| `Pages`           | For a reading: pages read `of` pages, as `12 of 24`, or only the pages, as `24`. Optional.                                                  |
-| `Questions`       | For an exercise: questions done `of` questions, as `3 of 6`, or only the questions. Optional.                                               |
-| `Takes`           | About how long it takes, as `40 min`, `2 h` or `1 h 35 min`. Optional.                                                                      |
-| `Where`           | Where a lecture is, as written. Optional.                                                                                                   |
-| `Recording`       | For a lecture with a recording: its link, or `yes`. Optional.                                                                               |
-| `For`             | The name of a deadline of the same course the item works towards. Optional.                                                                 |
-| `DOI`             | For a reading: its DOI, as `10.1017/S0140525X12000477`. Optional. **Add to Binder** looks the reading up by it.                             |
-| `ISBN`            | For a reading: its ISBN, when it has no DOI. Optional. **Add to Binder** looks the reading up by it.                                        |
-| `Binder`          | For a reading: the Binder item it is, in your Scholarkit account, as `<binder id>/<item id> · <item path>`. Optional.                       |
-| `Notes page`      | For a lecture: its page in the course's `notes`, as `<file id> · <page path>`. Outline writes it on **Take notes**. Optional.               |
-| `Calendar`        | The learning platform's event it comes from, as for a deadline. Optional.                                                                   |
-| `Calendar change` | What the platform changed, as for a deadline. Optional.                                                                                     |
-| `Template`        | The entry's id in its template, as for a deadline. Optional.                                                                                |
-| `Template change` | What the teacher changed, as for a deadline. Optional.                                                                                      |
-| `Done`            | The day it was done, as `YYYY-MM-DD`. Without it, it isn't done yet.                                                                        |
+| Key               | Value                                                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Kind`            | `reading`, `exercise` or `lecture`. Anything else reads as `reading`.                                                                        |
+| `On`              | The day it is planned for, as `YYYY-MM-DD`, and optionally the time, as `HH:MM`. An item without a day Waypoint can read is kept, not shown. |
+| `Pages`           | For a reading: pages read `of` pages, as `12 of 24`, or only the pages, as `24`. Optional.                                                   |
+| `Questions`       | For an exercise: questions done `of` questions, as `3 of 6`, or only the questions. Optional.                                                |
+| `Takes`           | About how long it takes, as `40 min`, `2 h` or `1 h 35 min`. Optional.                                                                       |
+| `Where`           | Where a lecture is, as written. Optional.                                                                                                    |
+| `Recording`       | For a lecture with a recording: its link, or `yes`. Optional.                                                                                |
+| `For`             | The name of a deadline of the same course the item works towards. Optional.                                                                  |
+| `DOI`             | For a reading: its DOI, as `10.1017/S0140525X12000477`. Optional. **Add to Binder** looks the reading up by it.                              |
+| `ISBN`            | For a reading: its ISBN, when it has no DOI. Optional. **Add to Binder** looks the reading up by it.                                         |
+| `Binder`          | For a reading: the Binder item it is, in your Scholarkit account, as `<binder id>/<item id> · <item path>`. Optional.                        |
+| `Notes page`      | For a lecture: its page in the course's `notes`, as `<file id> · <page path>`. Waypoint writes it on **Take notes**. Optional.               |
+| `Calendar`        | The learning platform's event it comes from, as for a deadline. Optional.                                                                    |
+| `Calendar change` | What the platform changed, as for a deadline. Optional.                                                                                      |
+| `Template`        | The entry's id in its template, as for a deadline. Optional.                                                                                 |
+| `Template change` | What the teacher changed, as for a deadline. Optional.                                                                                       |
+| `Done`            | The day it was done, as `YYYY-MM-DD`. Without it, it isn't done yet.                                                                         |
 
-The paragraphs after the list are the item's notes. Lines Outline
+The paragraphs after the list are the item's notes. Lines Waypoint
 doesn't know are kept as written.
 
 `Binder` links a reading to an item of a binder you can open: the
 binder's project id, the item's file id in the binder, which stays when
 the item is renamed, and the item's path then, which finds it again when
-its id changed. Outline shows how far you are with it in Binder and opens
+its id changed. Waypoint shows how far you are with it in Binder and opens
 it there. It changes nothing in the binder.
 
 `Notes page` links a lecture to its page in the course's notes in
@@ -257,7 +257,7 @@ Cursive in the same way: the page's file id, which stays when the page is
 renamed, and its path then. **Take notes** makes the page with the
 course, the lecture's day and its place among the notes as properties,
 and a `##` heading for each topic of the lecture, then opens it in
-Cursive. Outline reads the page to show your notes on those topics.
+Cursive. Waypoint reads the page to show your notes on those topics.
 
 ### Topics
 
@@ -286,7 +286,7 @@ an optional note, joined by `·`:
   you were is a self-rating.
 - The note, such as what went wrong.
 
-Outline writes the checks oldest first. Lines Outline doesn't know,
+Waypoint writes the checks oldest first. Lines Waypoint doesn't know,
 under a topic or in its checks, are kept as written.
 
 A course writes `## Tracker` after `## Deadlines`, and only once it has
@@ -295,7 +295,7 @@ an item, and `## Topics` after them, only once it has a topic. Other
 
 ## Learning platform
 
-With a `calendar` link in `degree.md`, Outline checks the platform's
+With a `calendar` link in `degree.md`, Waypoint checks the platform's
 calendar when it opens and every three hours while it is open, through
 the Scholarkit server. Each event goes to a course of the year its day
 falls in: the course whose `platform` is one of the event's labels (its
@@ -310,7 +310,7 @@ asked about once.
   status. When its day or time changed, they follow the platform, and
   `Calendar change` says where it was. Moved back, the change is gone.
 - An event the platform no longer has, from today on, gets
-  `Calendar change: removed`. Outline never deletes it. Past events are
+  `Calendar change: removed`. Waypoint never deletes it. Past events are
   left as they are, since platforms drop them.
 - **Mark as seen** takes `new` and `moved from` off, and makes `removed`
   into `removed, seen`.
@@ -371,7 +371,7 @@ items and topics are left out unless the teacher includes them.
 - Each day moves to the student's calendar: the same week and weekday of
   the period with the same name (or the one the student picks), or of the
   year for a day outside every period. A day past the end of a shorter
-  period lands in its last week, and Outline asks to check it. A plan's
+  period lands in its last week, and Waypoint asks to check it. A plan's
   steps keep their days before their deadline.
 - A course of the same year with the same name, or the same `platform`
   code, can be merged into. A deadline, item or topic of it that has the
@@ -383,7 +383,7 @@ items and topics are left out unless the teacher includes them.
 
 ### Later versions
 
-With `template updates` not `off`, Outline checks the template for a newer
+With `template updates` not `off`, Waypoint checks the template for a newer
 version when it opens the study plan, and every three hours while it is
 open. Each entry from the template follows what the teacher changed, only
 where the student kept what the template had:
@@ -400,9 +400,9 @@ where the student kept what the template had:
 **Mark as seen** takes `new` and `moved from` off, and makes `removed` into
 `removed, seen`, as for the learning platform.
 
-## What Outline works out
+## What Waypoint works out
 
-Outline writes nothing but the files above. What it shows and doesn't
+Waypoint writes nothing but the files above. What it shows and doesn't
 write down it works out each time:
 
 - The year and the period of today, and the week of each.
@@ -412,7 +412,7 @@ write down it works out each time:
 - Whether a deadline is behind its plan: a step not done whose day has
   passed.
 - What slipped: readings, exercises and recorded lectures not done whose
-  day has passed, which Outline offers to move to a day with room.
+  day has passed, which Waypoint offers to move to a day with room.
 - What today holds, and about how long it takes.
 - How sure you are of a topic: its last three checks, the newest
   counting most. A score of 85% or more is solid, 70% fairly sure, 50%
@@ -431,10 +431,10 @@ write down it works out each time:
 - The credits of a year's passed courses, and their average, weighted by
   credits, once courses with every grade share one scale.
 - How far a linked reading is in Binder: inbox, to read, reading,
-  processed or set aside. A linked reading done in Outline is set to
+  processed or set aside. A linked reading done in Waypoint is set to
   processed in Binder (and back to to read when it is ticked off again),
-  and one that becomes processed in Binder is done in Outline, on the
-  day Outline sees it.
+  and one that becomes processed in Binder is done in Waypoint, on the
+  day Waypoint sees it.
 - How far a deadline's document is: its words, counted as Cursive or
   Polemic counts them, against the most words its `Length` names
   (`2,500 to 3,000 words` reads as 3,000), and when it was last edited.

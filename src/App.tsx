@@ -67,7 +67,7 @@ import { TrackerPhone } from "@/components/phone/TrackerPhone";
 import { AuditPhone } from "@/components/phone/AuditPhone";
 import { QuickAdd, type AddWhat } from "@/components/phone/QuickAdd";
 import { TrackerView, type Grouping } from "@/components/TrackerView";
-import { SettingsDialog, type OutlineMemory } from "@/components/SettingsDialog";
+import { SettingsDialog, type WaypointMemory } from "@/components/SettingsDialog";
 import {
   PublishChangesDialog,
   PublishTemplateDialog,
@@ -103,7 +103,7 @@ import type {
   TemplateSource,
   WeekEmailControl,
 } from "@/lib/server";
-import type { OutlineTemplate } from "@scholarkit/contracts";
+import type { WaypointTemplate } from "@scholarkit/contracts";
 import { useDegree, type OpenDegree } from "@/lib/use-degree";
 import { usePlatformSync, type CalendarFetcher } from "@/lib/use-platform";
 import { useReminders, type Notifier, type Scheduler } from "@/lib/use-reminders";
@@ -129,7 +129,7 @@ import {
   type Topic,
 } from "@/lib/year";
 
-/** Outline's five views of a year. */
+/** Waypoint's five views of a year. */
 export type View = "today" | "deadlines" | "tracker" | "audit" | "grades";
 
 const ICON = "size-3.5";
@@ -183,7 +183,7 @@ type Dialog =
   | { kind: "quick-add"; what: AddWhat; course: string; day: Day };
 
 /**
- * A degree in Outline: the sidebar with the year, its period and week, the
+ * A degree in Waypoint: the sidebar with the year, its period and week, the
  * views and the courses, and the view on the page next to it: Today,
  * Deadlines, Tracker, Audit and Grades.
  */
@@ -253,7 +253,7 @@ export default function App({
   /** Sets the coming reminders with the system: the phone app's, so they come while it is closed. */
   schedule?: Scheduler;
   /** The assistant's memory: with the account. None in the demo. */
-  memory?: OutlineMemory;
+  memory?: WaypointMemory;
   /** Opens the plans of the account, where Free meets a Plus feature. None in the demo. */
   onPlans?: () => void;
   /** The switch for syncing this computer's degrees with the account: the desktop app's. */
@@ -275,7 +275,7 @@ export default function App({
   const today = fixedToday ?? dayOf(new Date());
   const platform = usePlatformSync(degree, calendar, fixedToday);
   const reminders = useReminders(degree.allCourses, notify, schedule);
-  // Asked once a session: Later leaves the events out until Outline opens again.
+  // Asked once a session: Later leaves the events out until Waypoint opens again.
   const [placeLater, setPlaceLater] = useState(false);
   const [view, setView] = useState<View>("today");
   // The Monday of the week the tracker shows; null for this week.
@@ -302,7 +302,7 @@ export default function App({
   );
   const follow = useTemplateFollow(degree, templateSource);
   // The teacher's templates, to offer Publish changes on a course that is in one.
-  const [myTemplates, setMyTemplates] = useState<OutlineTemplate[]>([]);
+  const [myTemplates, setMyTemplates] = useState<WaypointTemplate[]>([]);
   const [templatesAsked, setTemplatesAsked] = useState(0);
   useEffect(() => {
     if (!templates) return;
@@ -1235,9 +1235,10 @@ export default function App({
                           />
                         </div>
                         <HelpButton
+                          start="https://scholarkit.app/docs/waypoint/getting-started/"
                           guide={{
-                            label: t("Outline on scholarkit.app"),
-                            url: "https://scholarkit.app/outline",
+                            label: t("Waypoint on scholarkit.app"),
+                            url: "https://scholarkit.app/waypoint",
                           }}
                           shortcuts={[["Mod+N", t("Add to the open view")]]}
                         />
@@ -1886,7 +1887,7 @@ export default function App({
 }
 
 /** Where "Not now" on what slipped is remembered: the items it was said for. */
-const DISMISSED = "outline.slipped-not-now";
+const DISMISSED = "waypoint.slipped-not-now";
 
 function readDismissed(): string | null {
   try {

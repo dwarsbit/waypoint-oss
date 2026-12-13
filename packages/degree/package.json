@@ -2,7 +2,7 @@
   "name": "@scholarkit/degree",
   "version": "0.1.0",
   "private": true,
-  "description": "An Outline degree as files, as Outline's docs/format.md specifies it: reading and writing courses, topics and checks, the tracker's items, the audit's confidence and weak spots, and study plan templates. Outline and Primer share it.",
+  "description": "A Waypoint degree as files, as Waypoint's docs/format.md specifies it: reading and writing courses, topics and checks, the tracker's items, the audit's confidence and weak spots, and study plan templates. Waypoint and Primer share it.",
   "license": "MIT",
   "type": "module",
   "exports": {

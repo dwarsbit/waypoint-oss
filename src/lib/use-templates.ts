@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { OutlineTemplatePublic } from "@scholarkit/contracts";
+import type { WaypointTemplatePublic } from "@scholarkit/contracts";
 import { followTemplate, templateAddress } from "@scholarkit/degree/template";
 import type { TemplateSource } from "./server";
 import type { OpenDegree } from "./use-degree";
 import { isCoursePath, type Course } from "./year";
 
-/** How often Outline asks for a template's changes while it is open. */
+/** How often Waypoint asks for a template's changes while it is open. */
 const RECHECK_MS = 3 * 60 * 60_000;
-const CHECKED = "outline.templates-checked";
+const CHECKED = "waypoint.templates-checked";
 
 /** What a template's teacher said about versions the student hasn't seen. */
 export interface TemplateNews {
@@ -46,7 +46,7 @@ function writeChecked(at: number) {
 
 /**
  * Keeps the courses added from templates in step with their teachers' changes: checks when
- * Outline opens (unless it did a moment ago) and every three hours while it is open. What the
+ * Waypoint opens (unless it did a moment ago) and every three hours while it is open. What the
  * student changed stays (followTemplate); changes come marked, until Mark as seen.
  */
 export function useTemplateFollow(
@@ -76,7 +76,7 @@ export function useTemplateFollow(
       const found = new Map<string, TemplateNews>();
       for (const [address, courses] of following) {
         const oldest = Math.min(...courses.map((one) => one.template!.version));
-        let newest: OutlineTemplatePublic;
+        let newest: WaypointTemplatePublic;
         try {
           newest = await source.get(templateAddress(address)!, undefined, oldest);
         } catch {
@@ -138,7 +138,7 @@ export function useTemplateFollow(
 
   useEffect(() => {
     if (!ready || !source) return;
-    // The teachers' notes come with a check, so one runs whenever Outline opens.
+    // The teachers' notes come with a check, so one runs whenever Waypoint opens.
     void check();
     const timer = setInterval(() => void check(), RECHECK_MS);
     return () => clearInterval(timer);

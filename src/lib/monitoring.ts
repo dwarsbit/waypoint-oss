@@ -11,7 +11,7 @@ const dsn = import.meta.env.VITE_SENTRY_DSN;
 const tunnel =
   import.meta.env.VITE_SENTRY_TUNNEL ||
   (isDesktop ? "https://api.scholarkit.app/api/monitoring" : "/api/monitoring");
-const SETTING = "outline.error-reports";
+const SETTING = "waypoint.error-reports";
 
 /** Whether this build can send error reports, and so shows the setting. */
 export const reportsBuiltIn = Boolean(dsn);
@@ -40,9 +40,9 @@ function load() {
     m.startBrowserMonitoring({
       dsn,
       tunnel,
-      app: "outline",
+      app: "waypoint",
       platform: isDesktop ? "desktop" : "web",
-      release: `outline@${__APP_VERSION__}`,
+      release: `waypoint@${__APP_VERSION__}`,
       environment: import.meta.env.VITE_SENTRY_ENVIRONMENT || "production",
     });
     return m;

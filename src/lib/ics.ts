@@ -461,7 +461,7 @@ export function doiIn(text: string): string {
   return /\b(10\.\d{4,9}\/[^\s"<>]+[^\s"<>.,;:)])/.exec(text)?.[1] ?? "";
 }
 
-/** An event of a learning platform's calendar, as Outline keeps in step with it. */
+/** An event of a learning platform's calendar, as Waypoint keeps in step with it. */
 export interface PlatformEvent {
   /** Its UID, with the day of the repeat for one of a repeating event. */
   id: string;

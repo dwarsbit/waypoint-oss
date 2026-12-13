@@ -25,4 +25,4 @@ const desktopFetch: typeof fetch = async (input, init) => {
 
 /** One turn on our model, from the browser or the desktop app: for work-back plans. */
 export const assistantTurn = (): SendTurn =>
-  serverTurn({ app: "outline", fetch: isDesktop ? desktopFetch : undefined });
+  serverTurn({ app: "waypoint", fetch: isDesktop ? desktopFetch : undefined });

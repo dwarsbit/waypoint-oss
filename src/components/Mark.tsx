@@ -1,4 +1,4 @@
-// Outline's mark: the app icon's tile and page with an outline's three lines, in the ochre of
+// Waypoint's mark: the app icon's tile and page with a route of three stops, in the ochre of
 // the theme. The same drawing as assets/app-icon.svg, without its margin.
 export function Mark(props: { className?: string }) {
   return (
@@ -13,11 +13,23 @@ export function Mark(props: { className?: string }) {
         fill="var(--primary-foreground)"
       />
       <path
-        d="M382 417 L572 417 M462 512 L642 512 M462 607 L592 607"
+        d="M372 632 L512 412 L652 582"
         stroke="var(--brand)"
-        strokeWidth="57.68"
+        strokeWidth="40"
         strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray="1 70"
         fill="none"
+      />
+      <circle cx="372" cy="632" r="44" fill="var(--brand)" />
+      <circle cx="512" cy="412" r="44" fill="var(--brand)" />
+      <circle
+        cx="652"
+        cy="582"
+        r="44"
+        fill="none"
+        stroke="var(--brand)"
+        strokeWidth="30"
       />
     </svg>
   );

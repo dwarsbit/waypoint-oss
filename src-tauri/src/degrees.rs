@@ -1,4 +1,4 @@
-//! The degrees the app knows: the Outline folder in the home folder,
+//! The degrees the app knows: the Waypoint folder in the home folder,
 //! where new degrees are made, and the list of degrees opened lately,
 //! kept in the app's data folder.
 
@@ -37,7 +37,7 @@ fn now() -> u64 {
 fn name_of(dir: &Path) -> String {
     dir.file_name()
         .map(|n| n.to_string_lossy().to_string())
-        .unwrap_or_else(|| "Outline".into())
+        .unwrap_or_else(|| "Waypoint".into())
 }
 
 /// A project's name is its folder's name, so it has to be one.
@@ -166,7 +166,7 @@ fn root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .path()
         .home_dir()
         .map_err(|e| e.to_string())?
-        .join("Outline"))
+        .join("Waypoint"))
 }
 
 #[tauri::command]
@@ -177,18 +177,18 @@ pub fn degrees_list(app: tauri::AppHandle) -> Result<Projects, String> {
     })
 }
 
-/// Makes a degree in the Outline folder and returns its folder.
+/// Makes a degree in the Waypoint folder and returns its folder.
 #[tauri::command]
 pub fn degrees_create(app: tauri::AppHandle, name: String, unique: bool) -> Result<String, String> {
     let dir = create(&root(&app)?, &name, unique)?;
     Ok(dir.to_string_lossy().to_string())
 }
 
-/// Whether a folder is one the reader opened: inside the Outline folder,
+/// Whether a folder is one the reader opened: inside the Waypoint folder,
 /// or on the list of degrees. A script in the window can name any
 /// folder, so every command that takes a degree's folder asks here
 /// first; a folder joins the list only through the open dialog
-/// (`degrees_pick`) or by being made in the Outline folder.
+/// (`degrees_pick`) or by being made in the Waypoint folder.
 pub fn is_open(root: &Path, recent: &[Recent], dir: &str) -> bool {
     let Ok(real) = fs::canonicalize(dir) else {
         return false;
@@ -210,7 +210,7 @@ pub fn check_open(app: &tauri::AppHandle, dir: &str) -> Result<(), String> {
     }
 }
 
-/// Opens a degree again: one in the Outline folder or on the list.
+/// Opens a degree again: one in the Waypoint folder or on the list.
 #[tauri::command]
 pub fn degrees_opened(app: tauri::AppHandle, dir: String) -> Result<Recent, String> {
     check_open(&app, &dir)?;
@@ -302,7 +302,7 @@ mod tests {
     #[test]
     fn opens_only_folders_in_the_degree_folder_or_on_the_list() {
         let home = temp("open");
-        let root = home.join("Outline");
+        let root = home.join("Waypoint");
         let made = create(&root, "Reading", false).unwrap();
         fs::create_dir_all(made.join("items")).unwrap();
         let picked = create(&home, "Elsewhere", false).unwrap();
@@ -314,7 +314,7 @@ mod tests {
         assert!(open(&made));
         assert!(open(&made.join("items")));
         assert!(open(&picked));
-        // Not the Outline folder itself, a folder off the list, the home folder or one that isn't there.
+        // Not the Waypoint folder itself, a folder off the list, the home folder or one that isn't there.
         assert!(!open(&root));
         assert!(!open(&other));
         assert!(!open(&home));
@@ -326,7 +326,7 @@ mod tests {
     #[test]
     fn creates_a_project_and_refuses_a_taken_or_bad_name() {
         let home = temp("create");
-        let root = home.join("Outline");
+        let root = home.join("Waypoint");
         let made = create(&root, "  Thesis notes ", false).unwrap();
         assert_eq!(made, root.join("Thesis notes"));
         assert!(made.is_dir());

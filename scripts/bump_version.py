@@ -47,7 +47,7 @@ def main(version):
     replace("src-tauri/Cargo.toml", r'^version = ".*"$', f'version = "{version}"')
     replace(
         "src-tauri/Cargo.lock",
-        r'^(name = "outline"\nversion = )".*"$',
+        r'^(name = "waypoint"\nversion = )".*"$',
         rf'\g<1>"{version}"',
     )
     print(f"Version set to {version}")

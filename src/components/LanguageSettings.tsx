@@ -46,7 +46,7 @@ export function LanguageSettings() {
     <SettingsRow
       label={t("Interface language")}
       description={t(
-        "Menus, buttons and messages. Your courses keep their own language. Outline reloads to switch.",
+        "Menus, buttons and messages. Your courses keep their own language. Waypoint reloads to switch.",
       )}
       control={
         <Select

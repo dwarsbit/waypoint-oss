@@ -1,5 +1,5 @@
 /**
- * Outline's addresses in the browser, on its own host (outline.scholarkit.app): the list of degrees
+ * Waypoint's addresses in the browser, on its own host (waypoint.scholarkit.app): the list of degrees
  * at /projects and one degree at /projects/<id>. `base` is where the app is served: "/".
  */
 export function webAddresses(base = "/") {

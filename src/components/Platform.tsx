@@ -17,7 +17,7 @@ const PILL = "inline-flex h-5 items-center rounded-[5px] px-1.5 text-2xs font-se
 const clock = (at: number) =>
   formatDate(new Date(at), { hour: "2-digit", minute: "2-digit" });
 
-/** The learning platform's name, for the marks: "Brightspace", or null for one Outline can't tell. */
+/** The learning platform's name, for the marks: "Brightspace", or null for one Waypoint can't tell. */
 export const PlatformName = createContext<string | null>(null);
 
 /** What the platform changed on a deadline or an item, until it is seen. */
@@ -29,7 +29,7 @@ export function CalendarMark({ calendar }: { calendar?: CalendarRef | null }) {
     return (
       <span
         className={cn(PILL, "flex-none bg-destructive/10 text-destructive")}
-        title={t("It may be cancelled. Outline keeps it until you delete it.")}
+        title={t("It may be cancelled. Waypoint keeps it until you delete it.")}
       >
         {name ? t("Not on {platform}", { platform: name }) : t("Not on your platform")}
       </span>
@@ -252,7 +252,7 @@ const HOW_TO = () => [
 ];
 
 /**
- * Settings, Calendar: the learning platform's calendar link, checked when Outline opens and
+ * Settings, Calendar: the learning platform's calendar link, checked when Waypoint opens and
  * every three hours while it is open. Give it the link as its key, so a new link starts afresh.
  */
 export function PlatformSettings({ sync }: { sync: PlatformSync }) {
@@ -265,7 +265,7 @@ export function PlatformSettings({ sync }: { sync: PlatformSync }) {
     <SettingsRow
       label={t("Learning platform")}
       description={t(
-        "Paste the calendar link of Brightspace, Canvas, Moodle or Blackboard. Outline adds new deadlines and lectures, marks the ones that moved and flags the ones that are gone. Your notes and plans stay.",
+        "Paste the calendar link of Brightspace, Canvas, Moodle or Blackboard. Waypoint adds new deadlines and lectures, marks the ones that moved and flags the ones that are gone. Your notes and plans stay.",
       )}
     >
       {editing ? (

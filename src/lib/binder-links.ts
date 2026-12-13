@@ -9,7 +9,7 @@ import type { BinderRef, Course } from "./year";
 
 /**
  * Readings linked to Binder items: a reading keeps its item's binder, file id and path
- * (`Binder` in docs/format.md), and Outline asks the server how far the item is in Binder
+ * (`Binder` in docs/format.md), and Waypoint asks the server how far the item is in Binder
  * (POST /api/binders/works/check), as Cursive and Polemic do for the works they cite.
  */
 
@@ -56,7 +56,7 @@ const RECHECK_MS = 5 * 60_000;
 /**
  * How the linked items stand in Binder, by `refKey`: asked when the links change, when the
  * window comes back and every few minutes. Empty while nobody is signed in. `patch` shows a
- * status Outline just set until the next check confirms it.
+ * status Waypoint just set until the next check confirms it.
  */
 export function useBinderStates(courses: Course[]): {
   states: Map<string, BinderState>;

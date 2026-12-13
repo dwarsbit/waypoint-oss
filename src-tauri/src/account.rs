@@ -1,4 +1,4 @@
-//! The Scholarkit account: Outline signs in to the Scholarkit server
+//! The Scholarkit account: Waypoint signs in to the Scholarkit server
 //! (api.scholarkit.app) with the same account as Polemic, Cursive and Binder.
 //!
 //! Sign-in follows RFC 8252: the app listens on a random loopback port,
@@ -12,7 +12,7 @@
 //!
 //! This is Cursive's sign-in (`apps/cursive/src-tauri/src/account.rs`,
 //! itself the Polemic editor's); the server can't tell the apps apart
-//! except by `client=outline` on the authorize page, which names Outline
+//! except by `client=waypoint` on the authorize page, which names Waypoint
 //! there.
 
 use std::io::{Read, Write};
@@ -69,14 +69,14 @@ pub trait Store {
     fn delete(&self) -> Result<(), String>;
 }
 
-/// The system's credential store, under the service "outline". On Android, a file only this
+/// The system's credential store, under the service "waypoint". On Android, a file only this
 /// app can read (see `mobile`).
 pub struct OsStore;
 
 #[cfg(not(target_os = "android"))]
 impl OsStore {
     fn entry(&self) -> Result<keyring::Entry, String> {
-        keyring::Entry::new("outline", "account").map_err(|e| e.to_string())
+        keyring::Entry::new("waypoint", "account").map_err(|e| e.to_string())
     }
 }
 
@@ -128,16 +128,16 @@ pub fn normalize_server(input: &str) -> Result<String, String> {
     Ok(trimmed.to_string())
 }
 
-/// The server Outline talks to: `OUTLINE_SERVER` when set, for a
+/// The server Waypoint talks to: `WAYPOINT_SERVER` when set, for a
 /// self-hosted server or one under development.
 pub fn server() -> Result<String, String> {
-    normalize_server(&std::env::var("OUTLINE_SERVER").unwrap_or_default())
+    normalize_server(&std::env::var("WAYPOINT_SERVER").unwrap_or_default())
 }
 
 pub(crate) fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .timeout(HTTP_TIMEOUT)
-        .user_agent(concat!("Outline/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Waypoint/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| e.to_string())
 }
@@ -168,7 +168,7 @@ pub fn authorize_url(
         .append_pair("code_challenge_method", "S256")
         .append_pair("redirect_uri", redirect_uri)
         .append_pair("state", state)
-        .append_pair("client", "outline");
+        .append_pair("client", "waypoint");
     if create {
         query.append_pair("prompt", "create");
     }
@@ -194,7 +194,7 @@ fn device_name() -> Option<String> {
         return None;
     }
     let short: String = name.chars().take(80).collect();
-    Some(format!("{short}, Outline"))
+    Some(format!("{short}, Waypoint"))
 }
 
 /// What the browser brought back to the loopback address.
@@ -320,7 +320,7 @@ fn wait_for_code(
                     "200 OK",
                     &page(
                         "You're signed in",
-                        "Return to Outline. You can close this tab.",
+                        "Return to Waypoint. You can close this tab.",
                     ),
                 );
                 return Ok(code);
@@ -331,7 +331,7 @@ fn wait_for_code(
                     "200 OK",
                     &page(
                         "Sign-in cancelled",
-                        "Outline was not signed in. You can close this tab.",
+                        "Waypoint was not signed in. You can close this tab.",
                     ),
                 );
                 return Err("Sign-in cancelled in the browser".into());
@@ -469,7 +469,7 @@ pub struct Answer {
 }
 
 /// Only the API is reachable through `server_request`, and only with
-/// the methods Outline uses.
+/// the methods Waypoint uses.
 pub fn check_request(method: &str, path: &str) -> Result<reqwest::Method, String> {
     if !path.starts_with("/api/") || path.contains("..") || path.contains('\\') {
         return Err("only the server's API can be asked".into());
@@ -504,7 +504,7 @@ pub async fn request_with(
     let mut request = client()?
         .request(method, format!("{server}{path}"))
         .bearer_auth(&token);
-    if path == "/api/outline/import" {
+    if path == "/api/waypoint/import" {
         request = request.timeout(IMPORT_TIMEOUT);
     }
     if let Some(json) = json {
@@ -601,7 +601,7 @@ pub mod mobile {
     use tauri::Manager;
 
     /// Where the server sends the browser back to: the app's own scheme, its id reversed.
-    pub const REDIRECT_URI: &str = "com.dwarsbit.outline:/callback";
+    pub const REDIRECT_URI: &str = "com.dwarsbit.waypoint:/callback";
 
     /// The running sign-in's state and where to hand the address the app was opened with.
     static WAITING: Mutex<Option<(String, mpsc::Sender<Callback>)>> = Mutex::new(None);
@@ -771,7 +771,7 @@ mod tests {
         assert_eq!(
             url,
             "https://api.scholarkit.app/desktop/authorize?code_challenge=abc&code_challenge_method=S256\
-             &redirect_uri=http%3A%2F%2F127.0.0.1%3A5000%2Fcallback&state=state123&client=outline&prompt=create"
+             &redirect_uri=http%3A%2F%2F127.0.0.1%3A5000%2Fcallback&state=state123&client=waypoint&prompt=create"
         );
     }
 

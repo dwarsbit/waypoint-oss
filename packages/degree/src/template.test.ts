@@ -121,7 +121,7 @@ Marked with the rubric.
 `;
 
 const TEACHER: Record<string, string> = {
-  "degree.md": "---\noutline: 1\n---\n",
+  "degree.md": "---\nwaypoint: 1\n---\n",
   "2026–27/year.md": TEACHER_YEAR,
   "2026–27/Cognitive neuroscience.md": TEACHER_COURSE,
   "2026–27/Neuroimaging lab.md":
@@ -335,7 +335,7 @@ describe("moving days", () => {
 describe("adding a template", () => {
   const template = made().template;
   const student: Record<string, string> = {
-    "study-plan.md": "---\noutline: 1\n---\n",
+    "study-plan.md": "---\nwaypoint: 1\n---\n",
     "Year 2/year.md": STUDENT_YEAR,
     "Year 2/Statistics with R.md":
       "---\ntitle: Statistics with R\ncolor: blue\n---\n\n## Deadlines\n",

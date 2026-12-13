@@ -1,4 +1,4 @@
-package com.dwarsbit.outline
+package com.dwarsbit.waypoint
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge

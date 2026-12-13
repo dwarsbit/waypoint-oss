@@ -8,7 +8,7 @@ import type { Account } from "@scholarkit/editor/lib/account";
 import { connectTo, type Connect } from "@scholarkit/editor/lib/sync";
 import { t } from "@scholarkit/i18n";
 import {
-  OutlineServer,
+  WaypointServer,
   templateSource,
   desktopTransport,
   feedControl,
@@ -33,20 +33,20 @@ import { Mark } from "./Mark";
 import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 /**
- * Outline on the phone (the spike): signed in to the Scholarkit account, the account's degrees,
+ * Waypoint on the phone (the spike): signed in to the Scholarkit account, the account's degrees,
  * each kept on the phone so it opens and changes without a connection. Reminders are handed
- * to the system, so they come while Outline is closed. Nothing is for sale here: plans are
+ * to the system, so they come while Waypoint is closed. Nothing is for sale here: plans are
  * bought on the website.
  */
 
-const server = new OutlineServer(desktopTransport);
+const server = new WaypointServer(desktopTransport);
 const templates = templateSource(server);
 const ask = assistantTurn();
 // The spike's name for the phone's copies, so degrees opened then still open offline.
-const cache = indexedDbCache("outline-offline", "degrees");
-const LAST = "outline.phone.degree";
+const cache = indexedDbCache("waypoint-offline", "degrees");
+const LAST = "waypoint.phone.degree";
 /** The app's name, which no language translates. */
-const APP_NAME = "Outline";
+const APP_NAME = "Waypoint";
 
 /** The sync service on the account's server: wss: for https:. */
 const syncAddress = async () =>
@@ -78,9 +78,9 @@ const buttons = () =>
     // An older phone without buttons: the reminders still come.
   });
 
-/** Where an older app gets its update: Outline's page, which links the stores. */
+/** Where an older app gets its update: Waypoint's page, which links the stores. */
 const openStore = () =>
-  void invoke("open_in_browser", { url: "https://scholarkit.app/outline" }).catch(
+  void invoke("open_in_browser", { url: "https://scholarkit.app/waypoint" }).catch(
     () => {},
   );
 
@@ -291,7 +291,7 @@ export function Mobile() {
     return (
       <AppLoading
         mark={<Mark className="size-[22px]" />}
-        status={t("Opening Outline…")}
+        status={t("Opening Waypoint…")}
       />
     );
   if (tooOld)
@@ -302,7 +302,7 @@ export function Mobile() {
         icon={<Mark />}
         name={APP_NAME}
         tagline={t("Deadlines, readings and what to review, for all your studies.")}
-        accountLine={t("One Scholarkit account for Outline, Binder and Cursive.")}
+        accountLine={t("One Scholarkit account for Waypoint, Binder and Cursive.")}
         signIn={async (create) =>
           setAccount(await invoke<Account>("account_sign_in", { create }).catch(fail))
         }

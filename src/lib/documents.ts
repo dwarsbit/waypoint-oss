@@ -7,10 +7,10 @@ import {
 } from "react";
 import type {
   NotesPage,
-  OutlineDocumentRequest,
-  OutlineDocumentResponse,
-  OutlineNotesRequest,
-  OutlineNotesResponse,
+  WaypointDocumentRequest,
+  WaypointDocumentResponse,
+  WaypointNotesRequest,
+  WaypointNotesResponse,
   ProjectProgress,
 } from "@scholarkit/contracts";
 import type { Course, Deadline, DocumentRef, NotesPageRef } from "./year";
@@ -18,21 +18,21 @@ import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 /**
  * Start writing: a deadline's work as a document in Cursive or Polemic, in the account. A
- * deadline keeps its document (`Document` in docs/format.md), and Outline asks the server
+ * deadline keeps its document (`Document` in docs/format.md), and Waypoint asks the server
  * how far it is (POST /api/projects/progress), as it asks Binder how far a reading is. The
  * browser and the desktop app hand over their server once someone is signed in; without
- * it, Outline doesn't offer Start writing.
+ * it, Waypoint doesn't offer Start writing.
  */
 export interface DocumentSource {
   /** Makes the deadline's document in the account. */
-  start(request: OutlineDocumentRequest): Promise<OutlineDocumentResponse>;
+  start(request: WaypointDocumentRequest): Promise<WaypointDocumentResponse>;
   /** The account's documents in Cursive and Polemic, to link one. */
   list(): Promise<AccountDocument[]>;
   progress(projects: string[]): Promise<ProjectProgress[]>;
   /** Opens a document in its app, in the browser. */
   open(ref: DocumentRef): void;
   /** Take notes: adds a lecture's page to the course's notes in Cursive. */
-  takeNotes(request: OutlineNotesRequest): Promise<OutlineNotesResponse>;
+  takeNotes(request: WaypointNotesRequest): Promise<WaypointNotesResponse>;
   /** Notes pages as they are now. */
   readNotes(project: string, pages: NotesPageRef[]): Promise<NotesPage[]>;
   /** Opens one page of a Cursive project, in the browser. */
@@ -86,12 +86,12 @@ export const useDocumentSource = () =>
 export const documentAddress = (ref: DocumentRef) =>
   `/${ref.app}/projects/${encodeURIComponent(ref.project)}`;
 
-/** The server's projects, made into the documents Outline can link. */
+/** The server's projects, made into the documents Waypoint can link. */
 interface ServerLike {
-  startDocument(request: OutlineDocumentRequest): Promise<OutlineDocumentResponse>;
+  startDocument(request: WaypointDocumentRequest): Promise<WaypointDocumentResponse>;
   writingProjects(): Promise<AccountDocument[]>;
   projectsProgress(projects: string[]): Promise<ProjectProgress[]>;
-  takeNotes(request: OutlineNotesRequest): Promise<OutlineNotesResponse>;
+  takeNotes(request: WaypointNotesRequest): Promise<WaypointNotesResponse>;
   readNotes(project: string, pages: NotesPageRef[]): Promise<NotesPage[]>;
 }
 

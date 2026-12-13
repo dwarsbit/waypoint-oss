@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Info } from "lucide-react";
-import type { BinderStatus, OutlineReadingsResponse } from "@scholarkit/contracts";
+import type { BinderStatus, WaypointReadingsResponse } from "@scholarkit/contracts";
 import {
   BUTTON,
   Dialog,
@@ -59,7 +59,7 @@ export function ReadingsDialog({
   const [off, setOff] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [done, setDone] = useState<OutlineReadingsResponse | null>(null);
+  const [done, setDone] = useState<WaypointReadingsResponse | null>(null);
 
   useEffect(() => {
     let current = true;

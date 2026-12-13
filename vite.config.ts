@@ -17,7 +17,7 @@ const sourceMaps = sentryToken
   ? [
       sentryVitePlugin({
         authToken: sentryToken,
-        release: { name: `outline@${version}`, inject: true },
+        release: { name: `waypoint@${version}`, inject: true },
         sourcemaps: { filesToDeleteAfterUpload: ["./dist*/**/*.map"] },
         telemetry: false,
       }),
@@ -58,7 +58,7 @@ export default defineConfig(({ mode }) => ({
       mode === "web"
         ? {
             "/api": {
-              target: process.env.OUTLINE_SERVER ?? "http://localhost:4000",
+              target: process.env.WAYPOINT_SERVER ?? "http://localhost:4000",
               ws: true,
             },
           }

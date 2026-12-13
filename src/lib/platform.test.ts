@@ -233,13 +233,13 @@ describe("learning platform sync", () => {
   });
 
   it("keeps the link and the answers in degree.md", () => {
-    const source = "---\noutline: 1\n---\n\nMy notes.\n";
+    const source = "---\nwaypoint: 1\n---\n\nMy notes.\n";
     const written = writeDegree(source, {
       calendar: "https://canvas.uni.edu/feeds/calendars/user_x.ics",
       skip: ["Study association", 'The "club"'],
     });
     expect(written).toBe(
-      '---\noutline: 1\ncalendar: https://canvas.uni.edu/feeds/calendars/user_x.ics\ncalendar skip: "Study association", "The \\"club\\""\n---\n\nMy notes.\n',
+      '---\nwaypoint: 1\ncalendar: https://canvas.uni.edu/feeds/calendars/user_x.ics\ncalendar skip: "Study association", "The \\"club\\""\n---\n\nMy notes.\n',
     );
     expect(readDegree(written)).toEqual({
       calendar: "https://canvas.uni.edu/feeds/calendars/user_x.ics",

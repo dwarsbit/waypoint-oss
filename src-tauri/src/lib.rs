@@ -61,5 +61,5 @@ pub fn run() {
             notify::notify_take_actions,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Outline");
+        .expect("error while running Waypoint");
 }

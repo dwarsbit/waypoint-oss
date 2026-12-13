@@ -176,7 +176,7 @@ export function readPlan(reply: AssistantReply, today: Day, due: Day): Step[] {
     .sort((a, b) => (a.by ?? "9999").localeCompare(b.by ?? "9999"));
 }
 
-/** The model answered, but not with a plan Outline can read. */
+/** The model answered, but not with a plan Waypoint can read. */
 export class PlanError extends Error {
   constructor() {
     super("The plan couldn't be read.");

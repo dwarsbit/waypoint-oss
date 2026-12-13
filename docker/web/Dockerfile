@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 
-# Outline's browser build (pnpm build:web), served at the root of outline.<domain> by Caddy.
+# Waypoint's browser build (pnpm build:web), served at the root of waypoint.<domain> by Caddy.
 # CI pushes this image to ghcr.io; the services' Compose stack runs it behind
 # its own Caddy, on the app's own host. Build from the repository root:
-#   docker build -f apps/outline/docker/web/Dockerfile .
+#   docker build -f apps/waypoint/docker/web/Dockerfile .
 
 FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS build
 # Node 25 and later ship without Corepack: install the pnpm that package.json names.
@@ -12,7 +12,7 @@ RUN --mount=type=bind,source=package.json,target=/tmp/package.json \
   && rm -rf /root/.npm
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-# Every workspace package Outline depends on, dev tools included, needs its manifest here.
+# Every workspace package Waypoint depends on, dev tools included, needs its manifest here.
 COPY packages/tsconfig packages/tsconfig
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/contracts/package.json packages/contracts/
@@ -28,8 +28,8 @@ COPY packages/collab/package.json packages/collab/
 COPY packages/assistant/package.json packages/assistant/
 COPY packages/mobile/package.json packages/mobile/
 COPY packages/degree/package.json packages/degree/
-COPY apps/outline/package.json apps/outline/
-RUN pnpm install --frozen-lockfile --ignore-scripts --filter @scholarkit/outline...
+COPY apps/waypoint/package.json apps/waypoint/
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter @scholarkit/waypoint...
 COPY packages/contracts packages/contracts
 COPY packages/editor packages/editor
 COPY packages/i18n packages/i18n
@@ -43,7 +43,7 @@ COPY packages/collab packages/collab
 COPY packages/assistant packages/assistant
 COPY packages/mobile packages/mobile
 COPY packages/degree packages/degree
-COPY apps/outline apps/outline
+COPY apps/waypoint apps/waypoint
 # The editor imports @scholarkit/words and @scholarkit/search from their build output (dist/).
 RUN pnpm --filter @scholarkit/words --filter @scholarkit/search build
 # Error reports (src/lib/monitoring.ts); without it the build sends none.
@@ -56,9 +56,9 @@ ARG SENTRY_PROJECT=""
 # The account's types come from contracts, which builds to dist/ first.
 RUN pnpm --filter @scholarkit/contracts build
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
-    pnpm --filter @scholarkit/outline build:web
+    pnpm --filter @scholarkit/waypoint build:web
 
 FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
-COPY apps/outline/docker/web/Caddyfile /etc/caddy/Caddyfile
-COPY --from=build /repo/apps/outline/dist-web /srv
+COPY apps/waypoint/docker/web/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /repo/apps/waypoint/dist-web /srv
 EXPOSE 80

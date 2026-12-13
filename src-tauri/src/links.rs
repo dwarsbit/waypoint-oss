@@ -1,4 +1,4 @@
-//! Addresses Outline opens outside itself: web pages in the browser, such
+//! Addresses Waypoint opens outside itself: web pages in the browser, such
 //! as the account page or a course's site.
 
 /// Whether an address may be opened: a web page. Anything else, such as a
@@ -18,7 +18,7 @@ pub fn openable(url: &str) -> bool {
 pub fn open_in_browser(app: tauri::AppHandle, url: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
     if !openable(&url) {
-        return Err("Only web addresses open from Outline.".into());
+        return Err("Only web addresses open from Waypoint.".into());
     }
     app.opener()
         .open_url(url.trim(), None::<&str>)

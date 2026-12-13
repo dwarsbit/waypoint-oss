@@ -1,14 +1,14 @@
 [package]
-name = "outline"
+name = "waypoint"
 version = "0.9.0"
-description = "Outline - plan your courses: deadlines, readings and what to review"
+description = "Waypoint - plan your courses: deadlines, readings and what to review"
 authors = ["Leon"]
 edition = "2021"
 
 [lib]
 # The `_lib` suffix keeps the lib name from clashing with the bin name
 # on Windows, see https://github.com/rust-lang/cargo/issues/8519
-name = "outline_lib"
+name = "waypoint_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

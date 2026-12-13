@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import App from "@/App";
 import { AccountDialog } from "@/components/AccountDialog";
 import {
+  FeedbackProvider,
   SupportProvider,
   systemDetails,
   UpgradeProvider,
@@ -25,7 +26,7 @@ import { desktopStore } from "@/lib/store";
 import { syncAll, syncedStore } from "@/lib/degree-sync";
 import { useSyncSetting } from "@scholarkit/editor/lib/sync-setting";
 import {
-  OutlineServer,
+  WaypointServer,
   templateSource,
   desktopTransport,
   type Account,
@@ -34,7 +35,7 @@ import {
 import { assistantTurn } from "@/lib/ask";
 import { primerPractice } from "@/lib/primer";
 import { memoryAt } from "@scholarkit/editor/lib/memory";
-import type { OutlineMemory } from "@/components/SettingsDialog";
+import type { WaypointMemory } from "@/components/SettingsDialog";
 import {
   accountBinderSource,
   setBinderSource,
@@ -44,7 +45,7 @@ import { pageAddress } from "@scholarkit/account-menu/addresses";
 /** A reminder, as the system shows notifications. */
 const notify = (title: string, body: string) => invoke<void>("notify", { title, body });
 
-const server = new OutlineServer(desktopTransport);
+const server = new WaypointServer(desktopTransport);
 const templates = templateSource(server);
 /** Our model, for a deadline's work-back plan. */
 const ask = assistantTurn();
@@ -68,9 +69,9 @@ async function openInPrimer(dir: string, course: string, topic: string) {
   if (project) openAccountPage(primerPractice(project, course, topic));
 }
 
-/** The assistant's memory in Outline, with the account: the settings change it. */
-const outlineMemory: OutlineMemory = {
-  here: memoryAt(server, "Outline", {}),
+/** The assistant's memory in Waypoint, with the account: the settings change it. */
+const waypointMemory: WaypointMemory = {
+  here: memoryAt(server, "Waypoint", {}),
   onPlans: () => openAccountPage("/account#plan"),
 };
 
@@ -121,7 +122,7 @@ interface Linked {
 }
 
 /** The degree opened last, to open again when the app starts. */
-const LAST = "outline.last-degree";
+const LAST = "waypoint.last-degree";
 
 const remember = (dir: string | null) => {
   try {
@@ -147,7 +148,7 @@ function OpenDegree({
   onHome: () => void;
   account?: React.ReactNode;
   accountSettings?: React.ReactNode;
-  memory?: OutlineMemory;
+  memory?: WaypointMemory;
   /** The switch for syncing with the account, while signed in. */
   sync?: { on: boolean; set: (on: boolean) => void };
 }) {
@@ -251,6 +252,11 @@ function DegreePicker({
     <NewDegree
       account={account}
       onDrag={dragWindow}
+      guide={
+        recent?.length === 0
+          ? "https://scholarkit.app/docs/waypoint/getting-started/"
+          : undefined
+      }
       onCreate={async (name, files) => {
         const dir = await invoke<string>("degrees_create", {
           name,
@@ -334,7 +340,7 @@ function DegreePicker({
 }
 
 /**
- * Outline on the desktop: degrees as folders on this computer, which need no
+ * Waypoint on the desktop: degrees as folders on this computer, which need no
  * account, and the Scholarkit account, which signs in through the browser.
  */
 export function Desktop() {
@@ -367,7 +373,7 @@ export function Desktop() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [signingIn, setSigningIn] = useState(false);
-  const [syncOn, setSyncOn] = useSyncSetting("outline");
+  const [syncOn, setSyncOn] = useSyncSetting("waypoint");
   const syncing = signedIn === true && syncOn;
   const sync = signedIn ? { on: syncOn, set: setSyncOn } : undefined;
 
@@ -454,7 +460,7 @@ export function Desktop() {
       plan={account?.plan}
     >
       <SupportProvider
-        app="outline"
+        app="waypoint"
         account={account}
         plan={account?.plan}
         details={systemDetails(__APP_VERSION__, "desktop")}
@@ -465,43 +471,51 @@ export function Desktop() {
         }
         openLink={openExternal}
       >
-        {!started || signedIn === null ? null : degree ? (
-          <OpenDegree
-            key={degree.path}
-            dir={degree.path}
-            name={degree.name}
-            onHome={() => {
-              remember(null);
-              setDegree(null);
-            }}
-            account={header}
-            accountSettings={signedIn === null ? undefined : accountMenu("settings")}
-            memory={account ? outlineMemory : undefined}
-            sync={sync}
-          />
-        ) : (
-          <DegreePicker
-            account={header}
-            syncing={syncing}
-            onOpen={(opened) => {
-              remember(opened.path);
-              setDegree(opened);
-            }}
-          />
-        )}
-        {signingIn && (
-          <AccountDialog
-            onSignIn={async (create) => {
-              await signIn(create);
-              setSigningIn(false);
-            }}
-            onCancelSignIn={() => void invoke("account_cancel_sign_in")}
-            onClose={() => {
-              void invoke("account_cancel_sign_in");
-              setSigningIn(false);
-            }}
-          />
-        )}
+        <FeedbackProvider
+          app="waypoint"
+          account={account}
+          version={__APP_VERSION__}
+          send={(feedback) => server.rateExperience(feedback)}
+          shouldAsk={() => server.shouldAskRating("waypoint")}
+        >
+          {!started || signedIn === null ? null : degree ? (
+            <OpenDegree
+              key={degree.path}
+              dir={degree.path}
+              name={degree.name}
+              onHome={() => {
+                remember(null);
+                setDegree(null);
+              }}
+              account={header}
+              accountSettings={signedIn === null ? undefined : accountMenu("settings")}
+              memory={account ? waypointMemory : undefined}
+              sync={sync}
+            />
+          ) : (
+            <DegreePicker
+              account={header}
+              syncing={syncing}
+              onOpen={(opened) => {
+                remember(opened.path);
+                setDegree(opened);
+              }}
+            />
+          )}
+          {signingIn && (
+            <AccountDialog
+              onSignIn={async (create) => {
+                await signIn(create);
+                setSigningIn(false);
+              }}
+              onCancelSignIn={() => void invoke("account_cancel_sign_in")}
+              onClose={() => {
+                void invoke("account_cancel_sign_in");
+                setSigningIn(false);
+              }}
+            />
+          )}
+        </FeedbackProvider>
       </SupportProvider>
     </UpgradeProvider>
   );

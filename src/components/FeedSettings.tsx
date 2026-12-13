@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useUpgrade } from "@scholarkit/account-menu";
 import { Check, Copy } from "lucide-react";
-import type { OutlineFeedResponse } from "@scholarkit/contracts";
+import type { WaypointFeedResponse } from "@scholarkit/contracts";
 import {
   BUTTON,
   PRIMARY_BUTTON,
@@ -21,7 +21,7 @@ const SMALL = "h-7 px-2.5 text-xs";
  * old one.
  */
 export function FeedSettings({ feed }: { feed: FeedControl }) {
-  const [state, setState] = useState<OutlineFeedResponse | null>(null);
+  const [state, setState] = useState<WaypointFeedResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -38,7 +38,7 @@ export function FeedSettings({ feed }: { feed: FeedControl }) {
     };
   }, [feed]);
 
-  const run = (work: () => Promise<OutlineFeedResponse>) => {
+  const run = (work: () => Promise<WaypointFeedResponse>) => {
     setBusy(true);
     setProblem(null);
     work().then(

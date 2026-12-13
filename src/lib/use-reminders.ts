@@ -15,7 +15,7 @@ export type Notifier = (title: string, body: string) => Promise<void>;
 
 /**
  * Hands the coming reminders to the system, in place of those handed before: the phone app's,
- * so they come while Outline is closed.
+ * so they come while Waypoint is closed.
  */
 export type Scheduler = (reminders: Reminder[]) => Promise<void>;
 
@@ -37,7 +37,7 @@ export function comingReminders(
   return [...found.values()].sort((a, b) => a.at - b.at).slice(0, AHEAD_MOST);
 }
 
-/** How often Outline looks for a reminder to show. */
+/** How often Waypoint looks for a reminder to show. */
 const EVERY_MS = 30_000;
 
 export interface Reminders {
@@ -46,14 +46,14 @@ export interface Reminders {
 }
 
 /**
- * Shows the degree's reminders while Outline is open, each once, as they come due: it looks
+ * Shows the degree's reminders while Waypoint is open, each once, as they come due: it looks
  * every half minute. Null without a notifier: the browser gets none.
  */
 export function useReminders(
   /** Every course of the degree, read when a reminder is looked for. */
   courses: () => Course[],
   notify: Notifier | undefined,
-  /** The phone app's: the system shows the reminders, also while Outline is closed. */
+  /** The phone app's: the system shows the reminders, also while Waypoint is closed. */
   schedule?: Scheduler,
 ): Reminders | null {
   const [settings, setSettings] = useState(readReminderSettings);

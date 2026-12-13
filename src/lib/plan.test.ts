@@ -152,7 +152,7 @@ describe("drafting a plan", () => {
         { text: "Pick sources · ten to fifteen", by: "2027-02-20" },
         { text: "Hand in", by: "2027-04-02" },
         { text: "  ", by: "2027-03-10" },
-        { text: "Outline the sections", by: "next week" },
+        { text: "Waypoint the sections", by: "next week" },
       ]),
       "2027-03-01",
       "2027-03-26",
@@ -161,7 +161,7 @@ describe("drafting a plan", () => {
       { text: "Pick sources - ten to fifteen", by: "2027-03-01", done: false },
       { text: "Full draft", by: "2027-03-23", done: false },
       { text: "Hand in", by: "2027-03-26", done: false },
-      { text: "Outline the sections", by: null, done: false },
+      { text: "Waypoint the sections", by: null, done: false },
     ]);
     expect(() =>
       readPlan({ role: "assistant", content: "Sorry" }, "2027-03-01", "2027-03-26"),

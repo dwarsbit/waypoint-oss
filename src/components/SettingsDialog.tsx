@@ -36,8 +36,8 @@ import type { PlatformSync } from "@/lib/use-platform";
 import { LanguageSettings } from "./LanguageSettings";
 import { Mark } from "./Mark";
 
-/** The assistant's memory in Outline, and where the plans are. */
-export interface OutlineMemory {
+/** The assistant's memory in Waypoint, and where the plans are. */
+export interface WaypointMemory {
   here: MemoryHere;
   onPlans: () => void;
 }
@@ -73,8 +73,8 @@ export function SettingsDialog({
   templates?: TemplateControl;
   /** The study plan's project in the account. */
   project?: string;
-  /** The assistant's memory in Outline: with the account. */
-  memory?: OutlineMemory;
+  /** The assistant's memory in Waypoint: with the account. */
+  memory?: WaypointMemory;
   /** Whether the degrees on this computer sync with the account: the desktop app's, signed in. */
   sync?: { on: boolean; set: (on: boolean) => void };
 }) {
@@ -284,7 +284,7 @@ export function SettingsDialog({
           content: memory ? (
             <MemorySettings
               memory={memory.here}
-              appName="Outline"
+              appName="Waypoint"
               onPlans={memory.onPlans}
               select={(props) => (
                 <Select
@@ -327,7 +327,9 @@ export function SettingsDialog({
               control: null,
             },
           ],
-          content: updater ? <UpdatesSettings updater={updater} app="Outline" /> : null,
+          content: updater ? (
+            <UpdatesSettings updater={updater} app="Waypoint" />
+          ) : null,
           bare: true,
         },
       ],
@@ -339,8 +341,8 @@ export function SettingsDialog({
         sections={sections}
         section={section}
         onSectionChange={setSection}
-        app={{ name: "Outline", icon: <Mark /> }}
-        footer={`Outline ${__APP_VERSION__}`}
+        app={{ name: "Waypoint", icon: <Mark /> }}
+        footer={`Waypoint ${__APP_VERSION__}`}
         onClose={onClose}
       />
     </SettingsModal>

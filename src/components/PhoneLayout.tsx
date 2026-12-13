@@ -15,7 +15,7 @@ import type { Year } from "@/lib/year";
 import { Mark } from "./Mark";
 
 /**
- * Outline on the phone: the degree and year at the top, which open a sheet to switch them, the
+ * Waypoint on the phone: the degree and year at the top, which open a sheet to switch them, the
  * view's title and the view, and the five views as tabs at the foot (mocks 2 to 5). Settings
  * and the other degrees are in the same sheet.
  */

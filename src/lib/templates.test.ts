@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { OutlineTemplate } from "@scholarkit/contracts";
+import type { WaypointTemplate } from "@scholarkit/contracts";
 import {
   changesSince,
   courseCounts,
@@ -22,7 +22,7 @@ const course = (due: string) =>
     "### Gazzaniga, ch. 1\n\n- Kind: reading\n- On: 2027-02-03\n- DOI: 10.1000/x\n",
   ].join("\n");
 const pages = (due = "2027-02-26 17:00") => ({
-  "degree.md": "---\noutline: 1\n---\n",
+  "degree.md": "---\nwaypoint: 1\n---\n",
   "2026–27/year.md": year,
   "2026–27/Cognitive neuroscience.md": course(due),
 });
@@ -98,7 +98,7 @@ describe("templates", () => {
       id: "t1",
       project: "p1",
       courses: ["2026–27/Cognitive neuroscience.md"],
-    } as OutlineTemplate;
+    } as WaypointTemplate;
     expect(
       templateOfCourse([template], "p1", "2026–27/Cognitive neuroscience.md"),
     ).toBe(template);

@@ -77,7 +77,7 @@ export interface MemoryNotes {
 }
 
 /** The app a project belongs to on the server. */
-export type ProjectApp = "polemic" | "cursive" | "binder" | "outline";
+export type ProjectApp = "polemic" | "cursive" | "binder" | "waypoint";
 
 export interface ServerProject {
   id: string;
@@ -214,6 +214,20 @@ export class AccountServer {
    */
   async contactSupport(message: object): Promise<void> {
     await this.call("POST", "/api/support", { json: message });
+  }
+
+  /** Rate your experience (POST /api/feedback), signed in. Throws a ServerError to show. */
+  async rateExperience(feedback: object): Promise<void> {
+    await this.call("POST", "/api/feedback", { json: feedback });
+  }
+
+  /** Whether the app shows its "How is … going?" card now (GET /api/feedback/prompt). */
+  async shouldAskRating(app: string): Promise<boolean> {
+    const answer = await this.call<{ ask: boolean }>(
+      "GET",
+      `/api/feedback/prompt?app=${encodeURIComponent(app)}`,
+    );
+    return answer.ask === true;
   }
 
   /**

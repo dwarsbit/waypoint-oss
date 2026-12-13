@@ -2,19 +2,19 @@ import { useSyncExternalStore } from "react";
 import type {
   BinderItemsStatusRequest,
   BinderItemsStatusResponse,
-  OutlineReadingsRequest,
-  OutlineReadingsResponse,
+  WaypointReadingsRequest,
+  WaypointReadingsResponse,
 } from "@scholarkit/contracts";
 
 /**
- * Writing to Binder from Outline: adding a course's readings to a binder
- * (POST /api/outline/readings), and setting an item to Processed when its
+ * Writing to Binder from Waypoint: adding a course's readings to a binder
+ * (POST /api/waypoint/readings), and setting an item to Processed when its
  * reading is done (POST /api/binders/items/status). The browser and the
  * desktop app hand over their server once someone is signed in; without
- * it, Outline doesn't offer either.
+ * it, Waypoint doesn't offer either.
  */
 export interface BinderWriter {
-  addReadings(request: OutlineReadingsRequest): Promise<OutlineReadingsResponse>;
+  addReadings(request: WaypointReadingsRequest): Promise<WaypointReadingsResponse>;
   setStatus(
     items: BinderItemsStatusRequest["items"],
   ): Promise<BinderItemsStatusResponse>;

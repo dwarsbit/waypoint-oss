@@ -2,7 +2,10 @@
 
 ## 0.10.0 (unreleased)
 
+- **Waypoint**: Outline is now called Waypoint, with a new icon, a route with three stops. In the browser it is at waypoint.scholarkit.app. The desktop app is a new app called Waypoint and keeps its study plans in the Waypoint folder in your home folder: install it fresh, as Outline doesn't update to it.
 - **AI credits**: drafting a plan, importing a syllabus and the other AI features on our model now use one monthly budget, shown as credits: Plus has 1 a month and Pro 3. When they are used, **Buy credits** opens your account page: extra credits are €9 each and kept for 12 months.
+- **Getting started**: a ten-minute tutorial for Waypoint is now in our docs. Open it from the **Help** menu or from the start page.
+- **Rate your experience**: tell us how Waypoint is working for you, as Bad, Good or Great, with a message if you like. Pick **Rate your experience…** in the **Help** menu any time. After a week of use, Waypoint also asks now and then in a small card in the corner, at most every three months.
 
 ## 0.9.0 (2026-12-11)
 

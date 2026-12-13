@@ -40,6 +40,7 @@ export function NewDegree({
   links,
   below,
   notice,
+  guide,
   children,
 }: {
   corner?: ReactNode;
@@ -52,6 +53,8 @@ export function NewDegree({
   below?: ReactNode;
   /** Over the form, in the card: such as which study plan a template goes to. */
   notice?: ReactNode;
+  /** The getting started tutorial, linked under the card. */
+  guide?: string;
   /** Under the form, in the card: the recent degrees. */
   children?: ReactNode;
 }) {
@@ -79,6 +82,7 @@ export function NewDegree({
       account={account}
       onDrag={onDrag}
       below={below}
+      guide={guide}
     >
       {notice}
       <form
@@ -126,7 +130,7 @@ export function NewDegree({
           className={START_INPUT}
         />
         <p className="mt-4 mb-2 text-xs font-medium text-muted-foreground">
-          {t("Its first year in Outline")}
+          {t("Its first year in Waypoint")}
         </p>
         <YearFields {...year} split="semesters" autoFocus={false} onChange={setYear} />
         {problem && (

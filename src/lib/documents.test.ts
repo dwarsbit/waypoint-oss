@@ -44,7 +44,7 @@ describe("Start writing", () => {
     });
     expect(readDocumentRef("binder/abc")).toBeNull();
     expect(readDocumentRef("cursive/a b")).toBeNull();
-    // A document Outline can't read is kept as written.
+    // A document Waypoint can't read is kept as written.
     const kept = writeCourse(
       readCourse(course.path, written.replace("cursive/", "word/")),
     );

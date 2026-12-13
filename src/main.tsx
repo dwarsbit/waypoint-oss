@@ -61,7 +61,7 @@ async function start() {
     { sampleDegree, SAMPLE_NAME },
     { dayOf },
     { assistantTurn },
-    { OutlineServer, browserTransport, feedControl, templateControl, templateSource },
+    { WaypointServer, browserTransport, feedControl, templateControl, templateSource },
     { accountBinderSource, setBinderSource },
     { serverBinderWriter, setBinderWriter },
     { holdTab, openTab, serverDocumentSource, setDocumentSource },
@@ -102,7 +102,7 @@ async function start() {
       {updater && (
         <UpdateCard
           updater={updater}
-          app="Outline"
+          app="Waypoint"
           downloadUrl={DOWNLOAD_URL}
           openUrl={(url) => void invoke("open_in_browser", { url }).catch(() => {})}
         />
@@ -122,28 +122,28 @@ async function start() {
       ask={import.meta.env.DEV ? assistantTurn() : undefined}
       read={
         import.meta.env.DEV
-          ? (request) => new OutlineServer(browserTransport).importSyllabus(request)
+          ? (request) => new WaypointServer(browserTransport).importSyllabus(request)
           : undefined
       }
       feed={
         import.meta.env.DEV
-          ? feedControl(new OutlineServer(browserTransport), "demo")
+          ? feedControl(new WaypointServer(browserTransport), "demo")
           : undefined
       }
       calendar={
         import.meta.env.DEV
-          ? (url) => new OutlineServer(browserTransport).fetchCalendar(url)
+          ? (url) => new WaypointServer(browserTransport).fetchCalendar(url)
           : undefined
       }
       templates={
         import.meta.env.DEV
-          ? templateControl(new OutlineServer(browserTransport), "demo")
+          ? templateControl(new WaypointServer(browserTransport), "demo")
           : undefined
       }
       project={import.meta.env.DEV ? "demo" : undefined}
       templateSource={
         import.meta.env.DEV
-          ? templateSource(new OutlineServer(browserTransport))
+          ? templateSource(new WaypointServer(browserTransport))
           : undefined
       }
       openTemplate={
@@ -157,7 +157,7 @@ async function start() {
   // On a development server, the demo's readings ask the server's binders, and can go to
   // them, and its deadlines start writing on the server, to try them out.
   if (import.meta.env.DEV && !isDesktop && import.meta.env.MODE !== "web") {
-    const server = new OutlineServer(browserTransport);
+    const server = new WaypointServer(browserTransport);
     setBinderSource(
       accountBinderSource(server, (page) =>
         window.open(pageAddress(page), "_blank", "noopener"),

@@ -546,7 +546,7 @@ const deadline = (changes: Partial<Deadline>): Deadline => ({
   ...changes,
 });
 
-describe("what Outline works out", () => {
+describe("what Waypoint works out", () => {
   it("groups deadlines from today", () => {
     const today = "2027-03-16"; // A Tuesday.
     expect(groupOf(deadline({ due: "2027-03-15" }), today)).toBe("overdue");
@@ -596,7 +596,7 @@ describe("what Outline works out", () => {
 
   it("finds the years and lists every deadline of a year, soonest first", () => {
     const pages = {
-      "degree.md": "---\noutline: 1\n---\n",
+      "degree.md": "---\nwaypoint: 1\n---\n",
       "Year 2/year.md": "---\nstarts: 2027-09-01\nends: 2028-07-01\n---\n",
       "Year 1/year.md": "---\nstarts: 2026-09-01\nends: 2027-07-01\n---\n",
       "Broken/year.md": "---\nstarts: never\n---\n",

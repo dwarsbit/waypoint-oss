@@ -17,9 +17,9 @@ import {
 import { encode } from "uqr";
 import type {
   PrimerDeck,
-  OutlineTemplate,
-  OutlineTemplateChange,
-  OutlineTemplatesResponse,
+  WaypointTemplate,
+  WaypointTemplateChange,
+  WaypointTemplatesResponse,
 } from "@scholarkit/contracts";
 import {
   BUTTON,
@@ -119,7 +119,7 @@ function CopyLink({ url, className }: { url: string; className?: string }) {
 }
 
 /** The address, its QR code and the buttons to share them. */
-function Share({ template }: { template: OutlineTemplate }) {
+function Share({ template }: { template: WaypointTemplate }) {
   return (
     <div className="space-y-2">
       <p className="text-[13px] font-medium break-all">{addressLine(template.url)}</p>
@@ -246,10 +246,10 @@ export function PublishTemplateDialog({
   const [includeNotes, setIncludeNotes] = useState(false);
   const [decks, setDecks] = useState<PrimerDeck[]>([]);
   const [deck, setDeck] = useState<string | null>(null);
-  const [list, setList] = useState<OutlineTemplatesResponse | null>(null);
+  const [list, setList] = useState<WaypointTemplatesResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [published, setPublished] = useState<OutlineTemplate | null>(null);
+  const [published, setPublished] = useState<WaypointTemplate | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -666,7 +666,7 @@ const FIELD_NAMES: Record<string, () => string> = {
 const when = (at: { day: string; time: string | null }) =>
   at.time ? `${shortDay(at.day)} ${at.time}` : shortDay(at.day);
 
-function changeLine(change: OutlineTemplateChange): string {
+function changeLine(change: WaypointTemplateChange): string {
   if (change.kind === null)
     return change.change === "new" ? t("A new course") : t("The course is gone");
   if (change.change === "moved" && change.from && change.to)
@@ -692,7 +692,7 @@ const CHANGE_ICON = {
   topic: Crosshair,
 } as const;
 
-function ChangeBadge({ change }: { change: OutlineTemplateChange["change"] }) {
+function ChangeBadge({ change }: { change: WaypointTemplateChange["change"] }) {
   const label =
     change === "new"
       ? t("New")
@@ -730,7 +730,7 @@ export function PublishChangesDialog({
   onPublished,
   onClose,
 }: {
-  template: OutlineTemplate;
+  template: WaypointTemplate;
   pages: Record<string, string>;
   control: TemplateControl;
   onPublished: (own: Course[]) => void;
@@ -740,7 +740,7 @@ export function PublishChangesDialog({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [done, setDone] = useState<OutlineTemplate | null>(null);
+  const [done, setDone] = useState<WaypointTemplate | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -805,7 +805,7 @@ export function PublishChangesDialog({
         <div className="mt-3 w-[420px] max-w-full space-y-3 text-[13px]">
           <p className="text-muted-foreground">
             {t(
-              "Students who added the template get the changes the next time they open Outline, marked as changed.",
+              "Students who added the template get the changes the next time they open Waypoint, marked as changed.",
             )}
           </p>
           <div className="flex justify-end">
@@ -889,7 +889,7 @@ export function PublishChangesDialog({
             <Info className="mt-0.5 size-3.5 flex-none" aria-hidden />
             <span>
               {t(
-                "Students who added the template get these changes the next time they open Outline, marked as changed. Removed entries stay in their plans, marked as removed. Their own work isn't touched.",
+                "Students who added the template get these changes the next time they open Waypoint, marked as changed. Removed entries stay in their plans, marked as removed. Their own work isn't touched.",
               )}
             </span>
           </p>
@@ -967,9 +967,9 @@ export function TemplateSettings({
   /** This study plan; templates from others are listed after. */
   project?: string;
 }) {
-  const [templates, setTemplates] = useState<OutlineTemplate[] | null>(null);
+  const [templates, setTemplates] = useState<WaypointTemplate[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<OutlineTemplate | null>(null);
+  const [removing, setRemoving] = useState<WaypointTemplate | null>(null);
 
   useEffect(() => {
     let current = true;

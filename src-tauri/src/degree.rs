@@ -187,7 +187,7 @@ mod tests {
 
     fn temp(name: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("outline-degree-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("waypoint-degree-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         fs::canonicalize(dir).unwrap()
@@ -197,7 +197,7 @@ mod tests {
     fn reads_the_pages_of_a_degree_three_levels_deep() {
         let dir = temp("load");
         let d = dir.to_str().unwrap();
-        write_page(d, "degree.md", "---\noutline: 1\n---\n").unwrap();
+        write_page(d, "degree.md", "---\nwaypoint: 1\n---\n").unwrap();
         write_page(d, "Year 1/year.md", "year").unwrap();
         write_page(d, "Year 1/Calculus.md", "course").unwrap();
         write_page(d, "Year 1/notes/Deep.md", "deep").unwrap();

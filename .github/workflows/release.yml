@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the installers of a version and publishes its GitHub Release. Scholarkit's Outline
+# Builds the installers of a version and publishes its GitHub Release. Scholarkit's Waypoint
 # release workflow starts it: it sets the version, mirrors the release commit here with the
 # tag vX.Y.Z, and runs this on that tag. See docs/releasing.md.
 #
@@ -84,7 +84,7 @@ jobs:
             --jq ".[] | select(.tag_name == \"$TAG\" and .draft) | .id" | head -n 1)
           if [ -z "$id" ]; then
             id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
-              -f tag_name="$TAG" -f name="Outline $TAG" \
+              -f tag_name="$TAG" -f name="Waypoint $TAG" \
               -F body=@notes.md -F draft=true --jq .id)
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"

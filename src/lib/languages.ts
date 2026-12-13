@@ -1,5 +1,5 @@
 /**
- * The interface languages Outline ships: one catalog per language in
+ * The interface languages Waypoint ships: one catalog per language in
  * src/locales, loaded when it is picked. English is the source and needs
  * none. `pnpm i18n` brings the catalogs up to date with the code.
  */

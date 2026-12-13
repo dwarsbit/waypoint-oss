@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useUpgrade } from "@scholarkit/account-menu";
-import type { OutlineWeekResponse } from "@scholarkit/contracts";
+import type { WaypointWeekResponse } from "@scholarkit/contracts";
 import { BUTTON, messageOf } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { mondayOffer } from "@/lib/upgrade-offers";
@@ -11,7 +11,7 @@ import { EVENINGS } from "@/lib/reminders";
 import type { WeekEmailControl } from "@/lib/server";
 import type { Reminders } from "@/lib/use-reminders";
 
-/** Settings, General: the reminders this computer shows while Outline is open. */
+/** Settings, General: the reminders this computer shows while Waypoint is open. */
 export function ReminderSettings({ reminders }: { reminders: Reminders }) {
   const { settings, save } = reminders;
   return (
@@ -67,7 +67,7 @@ export function ReminderSettings({ reminders }: { reminders: Reminders }) {
 
 /** Settings, General: the Monday email of a degree in the account (Plus and Pro). */
 export function WeekEmailSettings({ week }: { week: WeekEmailControl }) {
-  const [state, setState] = useState<OutlineWeekResponse | null>(null);
+  const [state, setState] = useState<WaypointWeekResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 

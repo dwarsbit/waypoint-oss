@@ -40,7 +40,7 @@ import {
  */
 
 export const TEMPLATE_FILE = "template.md";
-/** The version of the template format this Outline writes. */
+/** The version of the template format this Waypoint writes. */
 export const TEMPLATE_FORMAT = 1;
 
 // ---------- template.md ----------
@@ -995,7 +995,7 @@ export function markTemplateSeen(course: Course): Course {
 
 // ---------- Following a template ----------
 
-/** "scholark.it/@a-jansen/cog-neuro": the address Outline asks the server by, "@a-jansen/cog-neuro"; null for a file's name. */
+/** "scholark.it/@a-jansen/cog-neuro": the address Waypoint asks the server by, "@a-jansen/cog-neuro"; null for a file's name. */
 export function templateAddress(source: string): string | null {
   const found = /(?:^|\/)(@[a-z0-9-]{3,30}\/[a-z0-9][a-z0-9-]{1,38}[a-z0-9])\/?$/.exec(
     source.trim(),

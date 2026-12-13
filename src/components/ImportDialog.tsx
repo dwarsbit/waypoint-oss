@@ -14,8 +14,8 @@ import {
   Upload,
 } from "lucide-react";
 import type {
-  OutlineImportRequest,
-  OutlineImportResponse,
+  WaypointImportRequest,
+  WaypointImportResponse,
   Syllabus,
 } from "@scholarkit/contracts";
 import {
@@ -63,8 +63,8 @@ const MAX_PDF_BYTES = 20 * 1024 * 1024;
 
 /** Reads a guide on the server: a PDF or a link. None where there is no account. */
 export type Importer = (
-  request: OutlineImportRequest,
-) => Promise<OutlineImportResponse>;
+  request: WaypointImportRequest,
+) => Promise<WaypointImportResponse>;
 
 /** Where the rows go: a course of the year, or a new one. */
 export type ImportTarget =
@@ -184,7 +184,7 @@ export function ImportDialog({
     "Sign in to your Scholarkit account to read a PDF or a link. Calendar files (.ics) work without one.",
   );
 
-  const context = (): OutlineImportRequest["context"] => ({
+  const context = (): WaypointImportRequest["context"] => ({
     today,
     starts: year.starts,
     ends: year.ends,
@@ -193,7 +193,7 @@ export function ImportDialog({
   });
 
   /** Sends a guide to the server, and shows what it found. */
-  const ask = async (source: OutlineImportRequest["source"], name: string) => {
+  const ask = async (source: WaypointImportRequest["source"], name: string) => {
     if (!read) return failed(signIn);
     setStage({ kind: "reading", name });
     try {
@@ -256,7 +256,7 @@ export function ImportDialog({
       chosen.type !== "application/pdf" &&
       !head.startsWith("%PDF")
     )
-      return failed(t("Outline reads PDFs and calendar files (.ics)."));
+      return failed(t("Waypoint reads PDFs and calendar files (.ics)."));
     if (chosen.size > MAX_PDF_BYTES)
       return failed(t("This PDF is larger than 20 MB. Try a link to the course page."));
     const data = toBase64(new Uint8Array(await chosen.arrayBuffer()));

@@ -11,24 +11,24 @@ import type {
   BinderItemsStatusRequest,
   BinderItemsStatusResponse,
   MobileMinVersionResponse,
-  OutlineCalendarResponse,
-  OutlineWeekResponse,
-  OutlineFeedResponse,
-  OutlineImportRequest,
-  OutlineImportResponse,
-  OutlineDocumentRequest,
-  OutlineDocumentResponse,
-  OutlineReadingsRequest,
-  OutlineNotesRequest,
-  OutlineNotesResponse,
-  OutlineReadingsResponse,
-  OutlineTemplate,
-  OutlineTemplateDeckRequest,
-  OutlineTemplateDeckResponse,
-  OutlineTemplatePublic,
-  OutlineTemplatePublish,
-  OutlineTemplatesResponse,
-  OutlineTemplateVersionRequest,
+  WaypointCalendarResponse,
+  WaypointWeekResponse,
+  WaypointFeedResponse,
+  WaypointImportRequest,
+  WaypointImportResponse,
+  WaypointDocumentRequest,
+  WaypointDocumentResponse,
+  WaypointReadingsRequest,
+  WaypointNotesRequest,
+  WaypointNotesResponse,
+  WaypointReadingsResponse,
+  WaypointTemplate,
+  WaypointTemplateDeckRequest,
+  WaypointTemplateDeckResponse,
+  WaypointTemplatePublic,
+  WaypointTemplatePublish,
+  WaypointTemplatesResponse,
+  WaypointTemplateVersionRequest,
   NotesPage,
   PrimerDecksResponse,
   ProjectProgress,
@@ -67,18 +67,18 @@ export const desktopTransport: Transport = async (method, path, body) => {
 
 /**
  * The Scholarkit server: the account and its degrees (projects of the app
- * "outline"), in the browser and in the desktop app.
+ * "waypoint"), in the browser and in the desktop app.
  */
-export class OutlineServer extends AccountServer {
+export class WaypointServer extends AccountServer {
   constructor(send: Transport) {
-    super(send, "outline", t("Sign in to your Scholarkit account first."));
+    super(send, "waypoint", t("Sign in to your Scholarkit account first."));
   }
 
   /** The oldest phone app version the server still works with: GET /api/mobile/min-version. */
   async mobileMinVersion(): Promise<string> {
     const answer = await this.call<MobileMinVersionResponse>(
       "GET",
-      "/api/mobile/min-version?app=outline",
+      "/api/mobile/min-version?app=waypoint",
     );
     return answer.min;
   }
@@ -87,13 +87,13 @@ export class OutlineServer extends AccountServer {
    * Reads a course guide, a PDF or a link, with our model (Plus and Pro), or fetches a
    * calendar a link points to. It may take a minute or two.
    */
-  importSyllabus(request: OutlineImportRequest): Promise<OutlineImportResponse> {
-    return this.call("POST", "/api/outline/import", { json: request });
+  importSyllabus(request: WaypointImportRequest): Promise<WaypointImportResponse> {
+    return this.call("POST", "/api/waypoint/import", { json: request });
   }
 
   /** Adds readings to a binder of the account, or to a new one; looks up those with a DOI or ISBN. */
-  addReadings(request: OutlineReadingsRequest): Promise<OutlineReadingsResponse> {
-    return this.call("POST", "/api/outline/readings", { json: request });
+  addReadings(request: WaypointReadingsRequest): Promise<WaypointReadingsResponse> {
+    return this.call("POST", "/api/waypoint/readings", { json: request });
   }
 
   /** Sets how far the reader is with Binder items, as when a linked reading is done. */
@@ -104,8 +104,8 @@ export class OutlineServer extends AccountServer {
   }
 
   /** Start writing: the deadline's document in Cursive or Polemic, made in the account. */
-  startDocument(request: OutlineDocumentRequest): Promise<OutlineDocumentResponse> {
-    return this.call("POST", "/api/outline/documents", { json: request });
+  startDocument(request: WaypointDocumentRequest): Promise<WaypointDocumentResponse> {
+    return this.call("POST", "/api/waypoint/documents", { json: request });
   }
 
   /** The account's Cursive and Polemic projects you can write in, newest first, to link one. */
@@ -137,15 +137,15 @@ export class OutlineServer extends AccountServer {
   }
 
   /** Take notes: a page for the lecture in the course's notes, made when there are none. */
-  takeNotes(request: OutlineNotesRequest): Promise<OutlineNotesResponse> {
-    return this.call("POST", "/api/outline/notes", { json: request });
+  takeNotes(request: WaypointNotesRequest): Promise<WaypointNotesResponse> {
+    return this.call("POST", "/api/waypoint/notes", { json: request });
   }
 
   /** Notes pages as they are now: title, words and the start of their text. */
   async readNotes(project: string, pages: NotesPageRef[]): Promise<NotesPage[]> {
     const answer = await this.call<{ pages: NotesPage[] }>(
       "POST",
-      "/api/outline/notes/read",
+      "/api/waypoint/notes/read",
       { json: { project, pages } },
     );
     return answer.pages;
@@ -153,9 +153,9 @@ export class OutlineServer extends AccountServer {
 
   /** A learning platform's calendar, fetched by the server from its link. */
   async fetchCalendar(url: string): Promise<string> {
-    const answer = await this.call<OutlineCalendarResponse>(
+    const answer = await this.call<WaypointCalendarResponse>(
       "POST",
-      "/api/outline/calendar",
+      "/api/waypoint/calendar",
       {
         json: { url },
       },
@@ -164,8 +164,8 @@ export class OutlineServer extends AccountServer {
   }
 
   /** A degree's calendar feed for the signed-in person, and whether the plan has it. */
-  feed(project: string): Promise<OutlineFeedResponse> {
-    return this.call("GET", `/api/outline/feed?${new URLSearchParams({ project })}`);
+  feed(project: string): Promise<WaypointFeedResponse> {
+    return this.call("GET", `/api/waypoint/feed?${new URLSearchParams({ project })}`);
   }
 
   /** Turns the feed on or changes it; `reset` makes a new link and ends the old one. */
@@ -173,35 +173,38 @@ export class OutlineServer extends AccountServer {
     project: string,
     lectures: boolean,
     reset = false,
-  ): Promise<OutlineFeedResponse> {
-    return this.call("POST", "/api/outline/feed", {
+  ): Promise<WaypointFeedResponse> {
+    return this.call("POST", "/api/waypoint/feed", {
       json: { project, lectures, reset },
     });
   }
 
   /** Turns the feed off: its link stops working. */
-  removeFeed(project: string): Promise<OutlineFeedResponse> {
-    return this.call("DELETE", `/api/outline/feed?${new URLSearchParams({ project })}`);
+  removeFeed(project: string): Promise<WaypointFeedResponse> {
+    return this.call(
+      "DELETE",
+      `/api/waypoint/feed?${new URLSearchParams({ project })}`,
+    );
   }
 
   /** The study plan templates the person published. */
-  templates(): Promise<OutlineTemplatesResponse> {
-    return this.call("GET", "/api/outline/templates");
+  templates(): Promise<WaypointTemplatesResponse> {
+    return this.call("GET", "/api/waypoint/templates");
   }
 
   /** Publishes a template's first version. */
-  publishTemplate(request: OutlineTemplatePublish): Promise<OutlineTemplate> {
-    return this.call("POST", "/api/outline/templates", { json: request });
+  publishTemplate(request: WaypointTemplatePublish): Promise<WaypointTemplate> {
+    return this.call("POST", "/api/waypoint/templates", { json: request });
   }
 
   /** Publishes changes to a template as its next version. */
   publishTemplateVersion(
     id: string,
-    request: OutlineTemplateVersionRequest,
-  ): Promise<OutlineTemplate> {
+    request: WaypointTemplateVersionRequest,
+  ): Promise<WaypointTemplate> {
     return this.call(
       "POST",
-      `/api/outline/templates/${encodeURIComponent(id)}/versions`,
+      `/api/waypoint/templates/${encodeURIComponent(id)}/versions`,
       {
         json: request,
       },
@@ -210,7 +213,7 @@ export class OutlineServer extends AccountServer {
 
   /** Unpublishes a template; students keep what they added. */
   async unpublishTemplate(id: string): Promise<void> {
-    await this.call("DELETE", `/api/outline/templates/${encodeURIComponent(id)}`);
+    await this.call("DELETE", `/api/waypoint/templates/${encodeURIComponent(id)}`);
   }
 
   /** Any template, by its address ("@a-jansen/cog-neuro"), at a version or the newest. */
@@ -218,7 +221,7 @@ export class OutlineServer extends AccountServer {
     address: string,
     version?: number,
     since?: number,
-  ): Promise<OutlineTemplatePublic> {
+  ): Promise<WaypointTemplatePublic> {
     const [at = "", slug = ""] = address.split("/");
     const query = new URLSearchParams();
     if (version !== undefined) query.set("version", String(version));
@@ -226,7 +229,7 @@ export class OutlineServer extends AccountServer {
     const rest = query.toString();
     return this.call(
       "GET",
-      `/api/outline/templates/${encodeURIComponent(at)}/${encodeURIComponent(slug)}${rest ? `?${rest}` : ""}`,
+      `/api/waypoint/templates/${encodeURIComponent(at)}/${encodeURIComponent(slug)}${rest ? `?${rest}` : ""}`,
     );
   }
 
@@ -235,19 +238,19 @@ export class OutlineServer extends AccountServer {
     const [at = "", slug = ""] = address.split("/");
     await this.call(
       "POST",
-      `/api/outline/templates/${encodeURIComponent(at)}/${encodeURIComponent(slug)}/added`,
+      `/api/waypoint/templates/${encodeURIComponent(at)}/${encodeURIComponent(slug)}/added`,
     );
   }
 
   /** A copy of a template's Primer deck, as a new deck of one's own. */
   templateDeck(
     address: string,
-    request: OutlineTemplateDeckRequest,
-  ): Promise<OutlineTemplateDeckResponse> {
+    request: WaypointTemplateDeckRequest,
+  ): Promise<WaypointTemplateDeckResponse> {
     const [at = "", slug = ""] = address.split("/");
     return this.call(
       "POST",
-      `/api/outline/templates/${encodeURIComponent(at)}/${encodeURIComponent(slug)}/deck`,
+      `/api/waypoint/templates/${encodeURIComponent(at)}/${encodeURIComponent(slug)}/deck`,
       { json: request },
     );
   }
@@ -258,36 +261,36 @@ export class OutlineServer extends AccountServer {
   }
 
   /** Whether the degree's Monday email is on, and the address it goes to. */
-  weekEmail(project: string): Promise<OutlineWeekResponse> {
-    return this.call("GET", `/api/outline/week?${new URLSearchParams({ project })}`);
+  weekEmail(project: string): Promise<WaypointWeekResponse> {
+    return this.call("GET", `/api/waypoint/week?${new URLSearchParams({ project })}`);
   }
 
   /** Switches the Monday email on, at 07:00 in this browser's time zone, or off. */
-  saveWeekEmail(project: string, on: boolean): Promise<OutlineWeekResponse> {
+  saveWeekEmail(project: string, on: boolean): Promise<WaypointWeekResponse> {
     let timeZone = "UTC";
     try {
       timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     } catch {
       // Left as UTC.
     }
-    return this.call("POST", "/api/outline/week", { json: { project, on, timeZone } });
+    return this.call("POST", "/api/waypoint/week", { json: { project, on, timeZone } });
   }
 }
 
 /** Study plan templates the teacher publishes from this study plan, and any template's files. */
 export interface TemplateControl {
   /** The teacher's templates, and where a new one's address starts. */
-  list(): Promise<OutlineTemplatesResponse>;
-  publish(request: Omit<OutlineTemplatePublish, "project">): Promise<OutlineTemplate>;
+  list(): Promise<WaypointTemplatesResponse>;
+  publish(request: Omit<WaypointTemplatePublish, "project">): Promise<WaypointTemplate>;
   publishVersion(
     id: string,
-    request: OutlineTemplateVersionRequest,
-  ): Promise<OutlineTemplate>;
+    request: WaypointTemplateVersionRequest,
+  ): Promise<WaypointTemplate>;
   unpublish(id: string): Promise<void>;
   /** The teacher's Primer decks, to offer one with the template. */
   decks(): Promise<PrimerDecksResponse>;
   /** A template by its address, "@a-jansen/cog-neuro", at a version or the newest. */
-  get(address: string, version?: number): Promise<OutlineTemplatePublic>;
+  get(address: string, version?: number): Promise<WaypointTemplatePublic>;
 }
 
 /** Templates students add: any template by its address, and counting an add. */
@@ -297,13 +300,13 @@ export interface TemplateSource {
     address: string,
     version?: number,
     since?: number,
-  ): Promise<OutlineTemplatePublic>;
+  ): Promise<WaypointTemplatePublic>;
   added(address: string): Promise<void>;
   /** Copies the template's Primer deck to the student: for the study plan, when it is in the account. */
-  deck(address: string, degree: string | null): Promise<OutlineTemplateDeckResponse>;
+  deck(address: string, degree: string | null): Promise<WaypointTemplateDeckResponse>;
 }
 
-export const templateSource = (server: OutlineServer): TemplateSource => ({
+export const templateSource = (server: WaypointServer): TemplateSource => ({
   get: (address, version, since) => server.template(address, version, since),
   added: (address) => server.templateAdded(address),
   deck: (address, degree) => server.templateDeck(address, { degree }),
@@ -311,7 +314,7 @@ export const templateSource = (server: OutlineServer): TemplateSource => ({
 
 /** The templates of one study plan on the server. */
 export const templateControl = (
-  server: OutlineServer,
+  server: WaypointServer,
   project: string,
 ): TemplateControl => ({
   list: () => server.templates(),
@@ -324,20 +327,20 @@ export const templateControl = (
 
 /** A degree's calendar feed, for Settings. */
 export interface FeedControl {
-  load(): Promise<OutlineFeedResponse>;
-  save(lectures: boolean, reset?: boolean): Promise<OutlineFeedResponse>;
-  remove(): Promise<OutlineFeedResponse>;
+  load(): Promise<WaypointFeedResponse>;
+  save(lectures: boolean, reset?: boolean): Promise<WaypointFeedResponse>;
+  remove(): Promise<WaypointFeedResponse>;
 }
 
 /** A degree's Monday email, for Settings. */
 export interface WeekEmailControl {
-  load(): Promise<OutlineWeekResponse>;
-  save(on: boolean): Promise<OutlineWeekResponse>;
+  load(): Promise<WaypointWeekResponse>;
+  save(on: boolean): Promise<WaypointWeekResponse>;
 }
 
 /** The Monday email of one degree on the server. */
 export const weekEmailControl = (
-  server: OutlineServer,
+  server: WaypointServer,
   project: string,
 ): WeekEmailControl => ({
   load: () => server.weekEmail(project),
@@ -345,7 +348,7 @@ export const weekEmailControl = (
 });
 
 /** The feed of one degree on the server. */
-export const feedControl = (server: OutlineServer, project: string): FeedControl => ({
+export const feedControl = (server: WaypointServer, project: string): FeedControl => ({
   load: () => server.feed(project),
   save: (lectures, reset) => server.saveFeed(project, lectures, reset),
   remove: () => server.removeFeed(project),

@@ -7,7 +7,7 @@
 /* The classes of the editor package's start page, loading screen and dialogs. */
 @source "../node_modules/@scholarkit/editor/src/components";
 
-/* ---------- Outline's color: ochre, where Cursive has rust and Binder petrol ---------- */
+/* ---------- Waypoint's color: ochre, where Cursive has rust and Binder petrol ---------- */
 /* The icon's ochre (#B5841C) is too light for text on white, and white on it: text and buttons
    take a darker one (#93680F, 4.9:1). The mark keeps the icon's. */
 :root {

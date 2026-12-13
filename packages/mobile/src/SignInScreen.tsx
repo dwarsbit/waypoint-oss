@@ -18,7 +18,7 @@ export function SignInScreen({
   /** The app's name, which no language translates. */
   name: string;
   tagline: string;
-  /** Under the buttons, such as "One Scholarkit account for Outline, Binder and Cursive." */
+  /** Under the buttons, such as "One Scholarkit account for Waypoint, Binder and Cursive." */
   accountLine: string;
   /** Opens the browser sheet; resolves once signed in, rejects with why not. */
   signIn: (create: boolean) => Promise<void>;

@@ -1,6 +1,6 @@
 # @scholarkit/mobile
 
-What every phone app shares. Outline is the first; Cursive and Binder build their phone apps on it later. The phone app is the app's own React front end in Tauri 2 on iOS and Android, so this package only holds what a phone needs and the desktop and the browser don't.
+What every phone app shares. Waypoint is the first; Cursive and Binder build their phone apps on it later. The phone app is the app's own React front end in Tauri 2 on iOS and Android, so this package only holds what a phone needs and the desktop and the browser don't.
 
 - `src/TabBar.tsx`: the bar at the foot of the screen, up to five tabs with an icon, a label and a count.
 - `src/PhoneHeader.tsx`: the top of a screen: what is open (a degree, a project), which opens the picker, and the buttons and avatar on the right.

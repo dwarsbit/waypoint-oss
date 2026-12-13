@@ -1,7 +1,7 @@
 import type { UpgradeOffer } from "@scholarkit/account-menu";
 import { t } from "@scholarkit/i18n";
 
-/** What the upgrade dialog says for each of Outline's features on Plus and Pro. */
+/** What the upgrade dialog says for each of Waypoint's features on Plus and Pro. */
 
 export const planOffer = (): UpgradeOffer => ({
   plan: "plus",
@@ -10,7 +10,7 @@ export const planOffer = (): UpgradeOffer => ({
   sentence: t(
     "The assistant drafts the steps towards a deadline, each with the day to do it by. You check them before any is added.",
   ),
-  highlight: t("Drafted plans for your deadlines in Outline"),
+  highlight: t("Drafted plans for your deadlines in Waypoint"),
   replaces: "study",
 });
 
@@ -19,9 +19,9 @@ export const importOffer = (): UpgradeOffer => ({
   feature: t("Syllabus import"),
   title: t("Get syllabus import and more with Plus"),
   sentence: t(
-    "Outline reads a course guide from a PDF or a link and adds its lectures, readings and deadlines.",
+    "Waypoint reads a course guide from a PDF or a link and adds its lectures, readings and deadlines.",
   ),
-  highlight: t("Syllabus import from a PDF or a link in Outline"),
+  highlight: t("Syllabus import from a PDF or a link in Waypoint"),
   replaces: "study",
 });
 
@@ -30,7 +30,7 @@ export const feedOffer = (): UpgradeOffer => ({
   feature: t("Calendar feed"),
   title: t("Get the calendar feed and more with Plus"),
   sentence: t("Your deadlines in the calendar app you already use, kept up to date."),
-  highlight: t("A calendar feed of your deadlines in Outline"),
+  highlight: t("A calendar feed of your deadlines in Waypoint"),
 });
 
 export const mondayOffer = (): UpgradeOffer => ({
@@ -40,5 +40,5 @@ export const mondayOffer = (): UpgradeOffer => ({
   sentence: t(
     "Deadlines, readings and weak spots for the week ahead, in your inbox every Monday.",
   ),
-  highlight: t("A Monday email of your week in Outline"),
+  highlight: t("A Monday email of your week in Waypoint"),
 });

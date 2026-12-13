@@ -948,7 +948,7 @@ export function TemplateMark({ template }: { template?: TemplateRef | null }) {
       <span
         className={cn(PILL, "flex-none bg-destructive/10 text-destructive")}
         title={t(
-          "Your teacher took it out of the template. Outline keeps it until you delete it.",
+          "Your teacher took it out of the template. Waypoint keeps it until you delete it.",
         )}
       >
         {t("Removed from the template")}

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 describe("catalogs", () => {
   it("hold every message the code uses, and only those", () => {
-    // Out of date: run `pnpm i18n` in apps/outline.
+    // Out of date: run `pnpm i18n` in apps/waypoint.
     // The editor and the update card show the shared packages' text too.
     const { changed } = extract({
       srcDir: [

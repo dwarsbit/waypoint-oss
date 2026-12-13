@@ -12,11 +12,11 @@ import { t } from "@scholarkit/i18n";
  * A project of the account on the phone: its document (Yjs), with a copy on the phone. The
  * project opens from the copy, without a connection, and every change lands in the copy first.
  * While the phone is online the document is kept in step with the server, which merges what the
- * phone changed offline with what changed elsewhere. Outline keeps its degrees this way; Cursive
+ * phone changed offline with what changed elsewhere. Waypoint keeps its degrees this way; Cursive
  * and Binder will keep their projects the same way.
  */
 
-/** A project's pages, as the apps' stores give them (Outline's `DegreeStore` is one). */
+/** A project's pages, as the apps' stores give them (Waypoint's `DegreeStore` is one). */
 export interface PageStore {
   place: "account";
   load(): Promise<Record<string, string>>;

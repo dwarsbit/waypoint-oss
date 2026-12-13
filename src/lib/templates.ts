@@ -2,7 +2,7 @@
 // changed since the version students have. The format and the work on the files are in
 // @scholarkit/degree/template; the server keeps the versions (TemplateControl).
 
-import type { OutlineTemplate, OutlineTemplateChange } from "@scholarkit/contracts";
+import type { WaypointTemplate, WaypointTemplateChange } from "@scholarkit/contracts";
 import {
   diffTemplates,
   makeTemplate,
@@ -13,10 +13,10 @@ import { readCourse, type Course } from "./year";
 
 /** The template a course of this study plan is in, if the teacher published one with it. */
 export function templateOfCourse(
-  templates: OutlineTemplate[],
+  templates: WaypointTemplate[],
   project: string | undefined,
   path: string,
-): OutlineTemplate | null {
+): WaypointTemplate | null {
   return (
     templates.find(
       (one) => (!project || one.project === project) && one.courses.includes(path),
@@ -78,9 +78,9 @@ export function templateFiles(
 export function changesSince(
   before: Record<string, string>,
   after: Record<string, string>,
-): OutlineTemplateChange[] {
+): WaypointTemplateChange[] {
   return diffTemplates(before, after).map(
-    (change: TemplateChange): OutlineTemplateChange => ({
+    (change: TemplateChange): WaypointTemplateChange => ({
       ...change,
       ...(change.from && { from: { day: change.from.day, time: change.from.time } }),
       ...(change.to && { to: { day: change.to.day, time: change.to.time } }),

@@ -70,7 +70,7 @@ runs:
           }));
         ' "$metadata"
 
-        sign_args=(sign /v /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 /dlib "$dlib" /dmdf "$metadata" /d Outline)
+        sign_args=(sign /v /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 /dlib "$dlib" /dmdf "$metadata" /d Waypoint)
 
         # Sign and verify a tiny test program.
         echo 'fn main() {}' > "$dir/signing_check.rs"

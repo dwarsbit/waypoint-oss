@@ -1,4 +1,4 @@
-// Primer's mark, as Outline shows it beside Practice in Primer: the apps' tile and page with a
+// Primer's mark, as Waypoint shows it beside Practice in Primer: the apps' tile and page with a
 // question mark, in Primer's moss green (apps/primer draws the same).
 export function PrimerMark(props: { className?: string }) {
   return (

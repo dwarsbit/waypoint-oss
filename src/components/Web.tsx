@@ -5,7 +5,7 @@ import { StartSection } from "@scholarkit/editor/components/StartPage";
 import { connectToServer } from "@scholarkit/editor/lib/sync";
 import { AppLoading, HomeMark } from "@scholarkit/editor/components/AppShell";
 import {
-  OutlineServer,
+  WaypointServer,
   browserTransport,
   feedControl,
   templateControl,
@@ -33,6 +33,7 @@ import {
 } from "@/lib/documents";
 import { t } from "@scholarkit/i18n";
 import {
+  FeedbackProvider,
   SupportProvider,
   systemDetails,
   UpgradeProvider,
@@ -47,17 +48,17 @@ import {
   setBinderSource,
 } from "@scholarkit/editor/references/binders";
 
-const server = new OutlineServer(browserTransport);
-/** The assistant's memory in Outline: the settings change it. */
+const server = new WaypointServer(browserTransport);
+/** The assistant's memory in Waypoint: the settings change it. */
 const memory = {
-  here: memoryAt(server, "Outline", {}),
+  here: memoryAt(server, "Waypoint", {}),
   onPlans: () => window.location.assign(accountPage("/account#plan")),
 };
 /** Our model, for a deadline's work-back plan. */
 const ask = assistantTurn();
 
 /** The app's name, which no language translates. */
-const APP_NAME = "Outline";
+const APP_NAME = "Waypoint";
 
 /** The account's usage for the account menu. */
 const loadUsage = () => server.usage();
@@ -121,12 +122,13 @@ function NewDegreePage({ account }: { account: Account }) {
     ADDRESS.of(id) + (template ? `?${new URLSearchParams({ template })}` : "");
 
   useEffect(() => {
-    document.title = t("New study plan · Outline");
+    document.title = t("New study plan · Waypoint");
     server.projects().then(setDegrees, () => setDegrees([]));
   }, []);
 
   return (
     <NewDegree
+      guide="https://scholarkit.app/docs/waypoint/getting-started/"
       corner={
         <HomeMark href={dashboardPage()} label={t("Scholarkit home")}>
           <Mark className="size-[22px]" />
@@ -283,13 +285,13 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
 }
 
 /**
- * Outline in the browser, on the Scholarkit server: a new degree at /projects, one degree at
+ * Waypoint in the browser, on the Scholarkit server: a new degree at /projects, one degree at
  * /projects/<id>. Signed out, it goes to the server's sign-in page and comes back.
  */
 export function Web() {
   const path = useSyncExternalStore(subscribeToAddress, () => window.location.pathname);
 
-  // One address for the list: anything else under /outline goes there.
+  // One address for the list: anything else under /waypoint goes there.
   useEffect(() => {
     const better = ADDRESS.better(path);
     if (better === null) return;
@@ -333,7 +335,7 @@ export function Web() {
       <AppLoading
         mark={<Mark className="size-[22px]" />}
         failed={Boolean(problem)}
-        status={problem ?? t("Opening Outline…")}
+        status={problem ?? t("Opening Waypoint…")}
       >
         {problem && (
           <button
@@ -355,17 +357,25 @@ export function Web() {
       plan={account.plan}
     >
       <SupportProvider
-        app="outline"
+        app="waypoint"
         account={account}
         plan={account.plan}
         details={systemDetails(__APP_VERSION__, "web")}
         send={(message) => server.contactSupport(message)}
       >
-        {id ? (
-          <OpenDegreePage key={id} id={id} account={account} />
-        ) : (
-          <NewDegreePage account={account} />
-        )}
+        <FeedbackProvider
+          app="waypoint"
+          account={account}
+          version={__APP_VERSION__}
+          send={(feedback) => server.rateExperience(feedback)}
+          shouldAsk={() => server.shouldAskRating("waypoint")}
+        >
+          {id ? (
+            <OpenDegreePage key={id} id={id} account={account} />
+          ) : (
+            <NewDegreePage account={account} />
+          )}
+        </FeedbackProvider>
       </SupportProvider>
     </UpgradeProvider>
   );

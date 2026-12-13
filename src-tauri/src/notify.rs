@@ -1,4 +1,4 @@
-// Reminders: a notification from Outline, such as the evening before a deadline. The app works
+// Reminders: a notification from Waypoint, such as the evening before a deadline. The app works
 // out when (src/lib/reminders.ts) while it is open; this only shows them.
 
 /// The longest title and text a notification gets: the system cuts them shorter anyway.
@@ -230,7 +230,7 @@ pub fn notify_cancel_all(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_notification::NotificationExt;
     #[cfg(mobile)]
     {
-        // The first time, the phone asks whether Outline may send notifications.
+        // The first time, the phone asks whether Waypoint may send notifications.
         use tauri::plugin::PermissionState;
         let notification = app.notification();
         if notification.permission_state().map_err(|e| e.to_string())? != PermissionState::Granted {

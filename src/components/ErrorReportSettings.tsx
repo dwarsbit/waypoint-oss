@@ -10,7 +10,7 @@ export function ErrorReportSettings() {
     <SettingsRow
       label={t("Send error reports")}
       description={t(
-        "When something goes wrong, Outline sends what failed and where in its code, so we can fix it. Never your text, file names or email address.",
+        "When something goes wrong, Waypoint sends what failed and where in its code, so we can fix it. Never your text, file names or email address.",
       )}
       control={
         <Switch

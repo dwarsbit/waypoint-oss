@@ -8,15 +8,15 @@ import { dayOf, type Year } from "./year";
 /** Reads a calendar link through our server. */
 export type CalendarFetcher = (url: string) => Promise<string>;
 
-/** How often the calendar is checked while Outline is open. */
+/** How often the calendar is checked while Waypoint is open. */
 const RECHECK_MS = 3 * 60 * 60_000;
-/** Opening Outline again within this checks nothing: the platform hasn't changed much. */
+/** Opening Waypoint again within this checks nothing: the platform hasn't changed much. */
 const FRESH_MS = 15 * 60_000;
 
 const checkedKey = (link: string) => {
   let hash = 5381;
   for (const char of link) hash = ((hash * 33) ^ char.charCodeAt(0)) >>> 0;
-  return `outline.platform.checked.${hash.toString(36)}`;
+  return `waypoint.platform.checked.${hash.toString(36)}`;
 };
 
 function readChecked(link: string): number | null {
@@ -61,7 +61,7 @@ export interface PlatformSync {
 }
 
 /**
- * Keeps the degree in step with its learning platform: checks the calendar when Outline opens
+ * Keeps the degree in step with its learning platform: checks the calendar when Waypoint opens
  * (unless it did a moment ago) and every three hours while it is open.
  */
 export function usePlatformSync(
