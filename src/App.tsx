@@ -34,6 +34,7 @@ import { Select } from "@scholarkit/editor/components/Select";
 import { HelpButton } from "@scholarkit/editor/components/HelpButton";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { useFaded } from "@scholarkit/editor/lib/fade";
+import { useGrowthGoal } from "@scholarkit/editor/lib/activation";
 import { dragWindow, shortcut } from "@scholarkit/editor/lib/platform";
 import { formatNumber, t, tn } from "@scholarkit/i18n";
 import { AuditView } from "@/components/AuditView";
@@ -187,6 +188,9 @@ type Dialog =
  * views and the courses, and the view on the page next to it: Today,
  * Deadlines, Tracker, Audit and Grades.
  */
+/** Waypoint's first real step (activation, for Insights): a course with this many deadlines. */
+const ACTIVATION_DEADLINES = 3;
+
 export default function App({
   store,
   name,
@@ -213,8 +217,11 @@ export default function App({
   today: fixedToday,
   year: openYear,
   phone,
+  onActivated,
 }: {
   store: DegreeStore;
+  /** Waypoint's first real step, signed in: a course with ACTIVATION_DEADLINES deadlines. */
+  onActivated?: () => void;
   /** The degree's name. */
   name: string;
   /** Where the app's icon goes: the Scholarkit home in the browser. */
@@ -272,6 +279,17 @@ export default function App({
   };
 }) {
   const degree = useDegree(store);
+  // Activation: the most deadlines one course has, once the degree is open.
+  const mostDeadlines = useMemo(
+    () =>
+      degree.pages === null
+        ? null
+        : Math.max(0, ...degree.allCourses().map((course) => course.deadlines.length)),
+    // allCourses reads the pages these are.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [degree.pages],
+  );
+  useGrowthGoal(mostDeadlines, ACTIVATION_DEADLINES, onActivated);
   const today = fixedToday ?? dayOf(new Date());
   const platform = usePlatformSync(degree, calendar, fixedToday);
   const reminders = useReminders(degree.allCourses, notify, schedule);

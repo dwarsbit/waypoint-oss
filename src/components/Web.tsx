@@ -49,6 +49,7 @@ import {
 } from "@scholarkit/editor/references/binders";
 
 const server = new WaypointServer(browserTransport);
+const reportActivation = () => void server.reportActivation();
 /** The assistant's memory in Waypoint: the settings change it. */
 const memory = {
   here: memoryAt(server, "Waypoint", {}),
@@ -259,6 +260,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       store={store}
       name={info.name}
       homeHref="/"
+      onActivated={reportActivation}
       account={accountMenu(account)}
       accountSettings={accountMenu(account, "settings")}
       ask={ask}

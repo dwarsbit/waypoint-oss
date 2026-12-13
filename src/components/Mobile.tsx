@@ -40,6 +40,7 @@ import { pageAddress } from "@scholarkit/account-menu/addresses";
  */
 
 const server = new WaypointServer(desktopTransport);
+const reportActivation = () => void server.reportActivation();
 const templates = templateSource(server);
 const ask = assistantTurn();
 // The spike's name for the phone's copies, so degrees opened then still open offline.
@@ -230,6 +231,7 @@ function DegreeView({
       name={name}
       onHome={onHome}
       homeLabel={t("Your study plans")}
+      onActivated={reportActivation}
       account={menu("header")}
       accountSettings={menu("settings")}
       ask={ask}

@@ -46,6 +46,7 @@ import { pageAddress } from "@scholarkit/account-menu/addresses";
 const notify = (title: string, body: string) => invoke<void>("notify", { title, body });
 
 const server = new WaypointServer(desktopTransport);
+const reportActivation = () => void server.reportActivation();
 const templates = templateSource(server);
 /** Our model, for a deadline's work-back plan. */
 const ask = assistantTurn();
@@ -142,10 +143,13 @@ function OpenDegree({
   accountSettings,
   memory,
   sync,
+  onActivated,
 }: {
   dir: string;
   name: string;
   onHome: () => void;
+  /** Waypoint's first real step, while signed in. */
+  onActivated?: () => void;
   account?: React.ReactNode;
   accountSettings?: React.ReactNode;
   memory?: WaypointMemory;
@@ -166,6 +170,7 @@ function OpenDegree({
       name={name}
       onHome={onHome}
       homeLabel={t("Your study plans")}
+      onActivated={onActivated}
       account={account}
       accountSettings={accountSettings}
       ask={ask}
@@ -488,6 +493,7 @@ export function Desktop() {
                 setDegree(null);
               }}
               account={header}
+              onActivated={signedIn ? reportActivation : undefined}
               accountSettings={signedIn === null ? undefined : accountMenu("settings")}
               memory={account ? waypointMemory : undefined}
               sync={sync}
