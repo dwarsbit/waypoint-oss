@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0 (unreleased)
+
+- **Drawings**: a study plan with no courses, topics or deadlines yet, or one that can't be opened, shows a drawing in Waypoint's color, in light and dark mode.
+
 ## 0.10.0 (2026-12-13)
 
 - **Waypoint**: Outline is now called Waypoint, with a new icon, a route with three stops. In the browser it is at waypoint.scholarkit.app. The desktop app is a new app called Waypoint and keeps its study plans in the Waypoint folder in your home folder: install it fresh, as Outline doesn't update to it.

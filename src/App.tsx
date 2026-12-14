@@ -732,6 +732,7 @@ export default function App({
     if (degree.problem)
       return (
         <EmptyState
+          illustration="plug"
           title={t("This study plan couldn't be opened")}
           help={degree.problem}
         />
@@ -741,7 +742,7 @@ export default function App({
       return <FirstYear onAdd={(added) => switchYear(degree.addYear(added))} />;
     if (courses.length === 0)
       return (
-        <EmptyState icon={<shown.icon aria-hidden />} title={t("No courses yet")}>
+        <EmptyState illustration="pages" title={t("No courses yet")}>
           <button
             type="button"
             className={PRIMARY_BUTTON}
@@ -856,7 +857,7 @@ export default function App({
     if (view === "audit" && audited) {
       if (audited.topics.length === 0)
         return (
-          <EmptyState icon={<Crosshair aria-hidden />} title={t("No topics yet")}>
+          <EmptyState illustration="cards" title={t("No topics yet")}>
             <button type="button" className={PRIMARY_BUTTON} onClick={addTopic}>
               {t("Add topic")}
             </button>
@@ -961,7 +962,7 @@ export default function App({
     }
     if (all.length === 0)
       return (
-        <EmptyState icon={<CalendarClock aria-hidden />} title={t("No deadlines yet")}>
+        <EmptyState illustration="calendar" title={t("No deadlines yet")}>
           <button type="button" className={PRIMARY_BUTTON} onClick={addDeadline}>
             {t("Add deadline")}
           </button>
