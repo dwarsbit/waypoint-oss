@@ -37,6 +37,7 @@ import { useFaded } from "@scholarkit/editor/lib/fade";
 import { useGrowthGoal } from "@scholarkit/editor/lib/activation";
 import { dragWindow, shortcut } from "@scholarkit/editor/lib/platform";
 import { formatNumber, t, tn } from "@scholarkit/i18n";
+import { openContextMenu } from "@scholarkit/menu";
 import { AuditView } from "@/components/AuditView";
 import { DeadlineDialog } from "@/components/DeadlineDialog";
 import { DeadlinePanel } from "@/components/DeadlinePanel";
@@ -539,6 +540,64 @@ export default function App({
         // Offline or signed out: Binder keeps its status, and the next check shows it.
       });
   };
+  /** A reading, exercise or lecture's right-click menu, on Today and in the tracker. */
+  const itemMenu = (event: React.MouseEvent, entry: DatedItem) => {
+    const { course, item } = entry;
+    const tomorrow = addDays(today, 1);
+    openContextMenu(event, [
+      {
+        label: item.done === null ? t("Mark as done") : t("Mark as not done"),
+        onSelect: () => toggleItem(entry),
+      },
+      { label: t("Edit…"), onSelect: () => openItem(entry) },
+      {
+        label: t("Move to tomorrow"),
+        disabled: item.on === tomorrow,
+        onSelect: () =>
+          degree.moveItems([{ path: course.path, id: item.id }], tomorrow),
+      },
+      "separator",
+      {
+        label: t("Delete…"),
+        destructive: true,
+        onSelect: () =>
+          setDialog({ kind: "remove-item", course: course.path, id: item.id }),
+      },
+    ]);
+  };
+  /** A course's right-click menu in the sidebar. */
+  const courseMenu = (event: React.MouseEvent, course: Course) => {
+    const path = course.path;
+    openContextMenu(event, [
+      {
+        label: t("Add to tracker…"),
+        onSelect: () => setDialog({ kind: "item", course: path, day: today }),
+      },
+      {
+        label: t("Add deadline…"),
+        onSelect: () => setDialog({ kind: "deadline", course: path }),
+      },
+      {
+        label: t("Add topic…"),
+        onSelect: () => setDialog({ kind: "topic", course: path }),
+      },
+      ...(binderWriter && unlinkedReadings(course).length > 0
+        ? [
+            {
+              label: t("Add readings to a binder…"),
+              onSelect: () => setDialog({ kind: "readings", course: path }),
+            },
+          ]
+        : []),
+      "separator",
+      { label: t("Edit course…"), onSelect: () => setDialog({ kind: "course", path }) },
+      {
+        label: t("Delete course…"),
+        destructive: true,
+        onSelect: () => setDialog({ kind: "remove-course", path }),
+      },
+    ]);
+  };
   const openItem = (entry: DatedItem) =>
     setDialog({
       kind: "item",
@@ -786,6 +845,7 @@ export default function App({
           banner={banner}
           onToggle={toggleItem}
           onOpen={openItem}
+          onMenu={itemMenu}
           onDeadline={(entry) => {
             setView("deadlines");
             setSelected(keyOf(entry));
@@ -957,6 +1017,7 @@ export default function App({
           }
           onToggle={toggleItem}
           onOpen={openItem}
+          onMenu={itemMenu}
         />
       );
     }
@@ -1203,6 +1264,7 @@ export default function App({
                         }}
                         onAdd={() => setDialog({ kind: "course" })}
                         onEdit={(path) => setDialog({ kind: "course", path })}
+                        onMenu={courseMenu}
                       />
                     )}
 
@@ -2059,6 +2121,7 @@ function CourseList({
   onFilter,
   onAdd,
   onEdit,
+  onMenu,
 }: {
   year: Year;
   courses: Course[];
@@ -2067,6 +2130,7 @@ function CourseList({
   onFilter: (path: string) => void;
   onAdd: () => void;
   onEdit: (path: string) => void;
+  onMenu: (event: React.MouseEvent, course: Course) => void;
 }) {
   const now = (course: Course) => !period || runsIn(course, year, period);
   const sorted = [...courses.filter(now), ...courses.filter((course) => !now(course))];
@@ -2091,6 +2155,7 @@ function CourseList({
               type="button"
               aria-pressed={filtered === course.path}
               onClick={() => onFilter(course.path)}
+              onContextMenu={(event) => onMenu(event, course)}
               className={cn(
                 "row w-full gap-2 px-2 pr-8 text-left",
                 filtered === course.path && "row-active",

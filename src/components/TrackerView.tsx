@@ -52,6 +52,7 @@ export function TrackerView({
   banner,
   onToggle,
   onOpen,
+  onMenu,
 }: {
   /** The Monday of the week shown. */
   week: Day;
@@ -71,6 +72,8 @@ export function TrackerView({
   banner?: React.ReactNode;
   onToggle: (entry: DatedItem) => void;
   onOpen: (entry: DatedItem) => void;
+  /** An item's right-click menu. */
+  onMenu?: (event: React.MouseEvent, entry: DatedItem) => void;
 }) {
   const summary = summarize(items, today);
   const groups: Array<{
@@ -220,6 +223,7 @@ export function TrackerView({
                     showCourse={grouping !== "course"}
                     onToggle={() => onToggle(entry)}
                     onOpen={() => onOpen(entry)}
+                    onMenu={onMenu && ((event) => onMenu(event, entry))}
                   />
                 ))}
               </div>
@@ -238,6 +242,7 @@ function ItemRow({
   showCourse,
   onToggle,
   onOpen,
+  onMenu,
 }: {
   entry: DatedItem;
   deadlines: DatedDeadline[];
@@ -245,6 +250,7 @@ function ItemRow({
   showCourse: boolean;
   onToggle: () => void;
   onOpen: () => void;
+  onMenu?: (event: React.MouseEvent) => void;
 }) {
   const { course, item } = entry;
   const done = item.done !== null;
@@ -267,6 +273,7 @@ function ItemRow({
       role="row"
       tabIndex={0}
       onClick={onOpen}
+      onContextMenu={onMenu}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
         if (event.key === "Enter") {

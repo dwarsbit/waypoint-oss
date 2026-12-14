@@ -3,6 +3,8 @@
 ## 0.11.0 (unreleased)
 
 - **Drawings**: a study plan with no courses, topics or deadlines yet, or one that can't be opened, shows a drawing in Waypoint's color, in light and dark mode.
+- **Right-click in text**: fields and notes show our own menu, with Cut, Copy, Paste and Select all, in the browser and the desktop app. Shift+right-click shows your browser's menu, with its spelling suggestions.
+- **Right-click menus**: right-click a reading, exercise or lecture on Today or in the tracker to mark it done, edit it, move it to tomorrow or delete it. Right-click a course in the sidebar to add something to it, edit it or delete it. A long press opens the menu on a touch screen.
 
 ## 0.10.0 (2026-12-13)
 

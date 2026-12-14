@@ -57,6 +57,7 @@ export function TodayView({
   banner,
   onToggle,
   onOpen,
+  onMenu,
   onDeadline,
   onAllDeadlines,
   spots,
@@ -72,6 +73,8 @@ export function TodayView({
   banner?: React.ReactNode;
   onToggle: (entry: DatedItem) => void;
   onOpen: (entry: DatedItem) => void;
+  /** An item's right-click menu. */
+  onMenu?: (event: React.MouseEvent, entry: DatedItem) => void;
   onDeadline: (entry: DatedDeadline) => void;
   onAllDeadlines: () => void;
   /** The weak spots before the exams coming up. */
@@ -112,6 +115,7 @@ export function TodayView({
                   today={today}
                   onToggle={() => onToggle(entry)}
                   onOpen={() => onOpen(entry)}
+                  onMenu={onMenu && ((event) => onMenu(event, entry))}
                 />
               ))}
         </DaySection>
@@ -136,6 +140,7 @@ export function TodayView({
                   today={today}
                   onToggle={() => onToggle(entry)}
                   onOpen={() => onOpen(entry)}
+                  onMenu={onMenu && ((event) => onMenu(event, entry))}
                 />
               ))}
             </DaySection>
@@ -269,12 +274,14 @@ function TodayRow({
   today,
   onToggle,
   onOpen,
+  onMenu,
 }: {
   entry: DatedItem;
   deadlines: DatedDeadline[];
   today: Day;
   onToggle: () => void;
   onOpen: () => void;
+  onMenu?: (event: React.MouseEvent) => void;
 }) {
   const { course, item } = entry;
   const done = item.done !== null;
@@ -301,6 +308,7 @@ function TodayRow({
       role="button"
       tabIndex={0}
       onClick={onOpen}
+      onContextMenu={onMenu}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
         if (event.key === "Enter") {
