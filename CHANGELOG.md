@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.0 (unreleased)
+## 0.11.0 (2026-12-14)
 
 - **Drawings**: a study plan with no courses, topics or deadlines yet, or one that can't be opened, shows a drawing in Waypoint's color, in light and dark mode.
 - **Right-click in text**: fields and notes show our own menu, with Cut, Copy, Paste and Select all, in the browser and the desktop app. Shift+right-click shows your browser's menu, with its spelling suggestions.
