@@ -22,7 +22,7 @@
   "dependencies": {
     "@scholarkit/editor": "workspace:*",
     "@scholarkit/i18n": "workspace:*",
-    "lucide-react": "^1.71.0",
+    "lucide-react": "^1.91.0",
     "yjs": "13.6.33"
   },
   "peerDependencies": {
@@ -33,15 +33,15 @@
   "devDependencies": {
     "@scholarkit/eslint-config": "workspace:*",
     "@scholarkit/tsconfig": "workspace:*",
-    "@tauri-apps/api": "^2.12.4",
-    "@types/react": "^19.3.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "catalog:",
     "happy-dom": "catalog:",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "catalog:",
-    "vite": "^8.3.7",
+    "vite": "^8.4.2",
     "vitest": "catalog:"
   }
 }
