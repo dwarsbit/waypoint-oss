@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.2 (unreleased)
+## 0.11.2 (2026-12-16)
 
 - **Account menu**: shows this month's cloud compile on Free and this week's on Plus, with the date it starts again. What's unlimited on your plan, such as cloud compile on Pro and review links on Plus and Pro, has no row.
 
