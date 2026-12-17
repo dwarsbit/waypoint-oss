@@ -1318,8 +1318,8 @@ export default function App({
                         <HelpButton
                           start="https://scholarkit.app/docs/waypoint/getting-started/"
                           guide={{
-                            label: t("Waypoint on scholarkit.app"),
-                            url: "https://scholarkit.app/waypoint",
+                            label: t("Waypoint documentation"),
+                            url: "https://scholarkit.app/docs/waypoint/",
                           }}
                           shortcuts={[["Mod+N", t("Add to the open view")]]}
                         />

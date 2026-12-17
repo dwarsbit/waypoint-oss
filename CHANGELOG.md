@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.3 (unreleased)
+
+- **Help**: **Waypoint documentation** in the help menu opens our new docs, with guides for setting up a semester, planning a hand-in, preparing for an exam and sharing a course as a template, a reference for every feature and a FAQ.
+
 ## 0.11.2 (2026-12-16)
 
 - **Account menu**: shows this month's cloud compile on Free and this week's on Plus, with the date it starts again. What's unlimited on your plan, such as cloud compile on Pro and review links on Plus and Pro, has no row.

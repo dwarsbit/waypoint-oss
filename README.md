@@ -17,6 +17,7 @@
 
 <p align="center">
   <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://scholarkit.app/docs/waypoint/">Docs</a> ·
   <a href="https://github.com/dwarsbit/waypoint-oss/releases">Releases</a> ·
   <a href="https://github.com/dwarsbit/binder-oss">Binder</a> ·
   <a href="https://github.com/dwarsbit/polemic-oss">Polemic</a> ·
