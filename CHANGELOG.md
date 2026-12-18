@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.12.0 (unreleased)
+## 0.12.0 (2026-12-18)
 
 - **Phone app**: buy Plus, Pro and extra AI credits in the app, through the App Store or Google Play, at the store's price in your currency. Credits come in packs of 1, 5 or 10 and don't expire. A plan bought here works in every Scholarkit app; you change or cancel it in the store. **Restore purchases** brings back what you bought with the same Apple or Google account.
 - **Phone app**: the settings show who bills your plan and when it renews, with **Manage subscription** for a plan bought in the app. **Delete account** reminds you to cancel a plan bought in the app first, since deleting the account doesn't stop the store billing it.
