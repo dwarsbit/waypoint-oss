@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.3 (unreleased)
+## 0.11.3 (2026-12-18)
 
 - **Help**: **Waypoint documentation** in the help menu opens our new docs, with guides for setting up a semester, planning a hand-in, preparing for an exam and sharing a course as a template, a reference for every feature and a FAQ.
 
