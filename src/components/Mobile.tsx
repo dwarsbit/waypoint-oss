@@ -23,8 +23,13 @@ import {
   onNoticePress,
   replaceNotices,
   setNoticeButtons,
+  StoreServer,
+  loadPhoneStore,
+  usePurchases,
   type OfflineStore,
+  type PhoneStore,
 } from "@scholarkit/mobile";
+import { UpgradeProvider } from "@scholarkit/account-menu";
 import type { Scheduler } from "@/lib/use-reminders";
 import { assistantTurn } from "@/lib/ask";
 import { primerPractice } from "@/lib/primer";
@@ -35,8 +40,8 @@ import { pageAddress } from "@scholarkit/account-menu/addresses";
 /**
  * Waypoint on the phone (the spike): signed in to the Scholarkit account, the account's degrees,
  * each kept on the phone so it opens and changes without a connection. Reminders are handed
- * to the system, so they come while Waypoint is closed. Nothing is for sale here: plans are
- * bought on the website.
+ * to the system, so they come while Waypoint is closed. Plans and AI credits are sold through the
+ * App Store or Google Play, as the stores require (@scholarkit/mobile, usePurchases).
  */
 
 const server = new WaypointServer(desktopTransport);
@@ -84,6 +89,18 @@ const openStore = () =>
   void invoke("open_in_browser", { url: "https://scholarkit.app/waypoint" }).catch(
     () => {},
   );
+
+const openLink = (url: string) =>
+  void invoke("open_in_browser", { url }).catch(() => {});
+
+/** The server's side of store purchases, and the phone's store, loaded once. */
+const storeServer = new StoreServer(desktopTransport, "waypoint");
+const BUNDLE_ID = "com.dwarsbit.waypoint";
+let phoneStore: Promise<PhoneStore | null> | null = null;
+const loadStore = () =>
+  (phoneStore ??= loadPhoneStore(
+    /Android/.test(navigator.userAgent) ? "android" : "ios",
+  ).catch(() => null));
 
 const openAccountPage = (path: string) =>
   void invoke<string>("account_server").then((url) =>
@@ -215,34 +232,63 @@ function DegreeView({
 }) {
   const feed = useMemo(() => feedControl(server, id), [id]);
   const online = useOnline(store);
+  const [phoneStore, setPhoneStore] = useState<PhoneStore | null>(null);
+  useEffect(() => {
+    void loadStore().then(setPhoneStore);
+  }, []);
+  // The plan a purchase just gave, until the account is read again.
+  const [plan, setPlan] = useState<string | null>(null);
+  const purchases = usePurchases({
+    server: storeServer,
+    store: phoneStore,
+    bundleId: BUNDLE_ID,
+    openLink,
+    openAccountPage,
+    onPlan: setPlan,
+  });
+  const shown = plan ? { ...account, plan } : account;
   const menu = (place: "header" | "settings") => (
     <AccountMenu
       place={place}
       signedIn
-      account={account}
+      account={shown}
       loadUsage={() => server.usage()}
       onManage={() => openAccountPage("/account")}
+      onUpgrade={purchases.open}
+      openLink={openLink}
       onSignOut={onSignOut}
     />
   );
   return (
-    <App
-      store={store}
-      name={name}
-      onHome={onHome}
-      homeLabel={t("Your study plans")}
-      onActivated={reportActivation}
-      account={menu("header")}
-      accountSettings={menu("settings")}
-      ask={ask}
-      practice={(course, topic) => openAccountPage(primerPractice(id, course, topic))}
-      read={(request) => server.importSyllabus(request)}
-      calendar={(url) => server.fetchCalendar(url)}
-      feed={feed}
-      templateSource={templates}
-      schedule={schedule}
-      phone={{ onDegrees: onHome, offline: !online, presses: onNoticePress }}
-    />
+    <UpgradeProvider
+      onUpgrade={purchases.open}
+      openLink={openLink}
+      plan={shown.plan ?? null}
+    >
+      <App
+        store={store}
+        name={name}
+        onHome={onHome}
+        homeLabel={t("Your study plans")}
+        onActivated={reportActivation}
+        account={menu("header")}
+        accountSettings={
+          <>
+            {menu("settings")}
+            {purchases.rows}
+          </>
+        }
+        ask={ask}
+        practice={(course, topic) => openAccountPage(primerPractice(id, course, topic))}
+        read={(request) => server.importSyllabus(request)}
+        calendar={(url) => server.fetchCalendar(url)}
+        feed={feed}
+        templateSource={templates}
+        schedule={schedule}
+        phone={{ onDegrees: onHome, offline: !online, presses: onNoticePress }}
+      />
+      {purchases.sheets}
+    </UpgradeProvider>
   );
 }
 

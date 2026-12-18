@@ -20,6 +20,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@choochmeque/tauri-plugin-iap-api": "0.9.1",
+    "@scholarkit/account-menu": "workspace:*",
+    "@scholarkit/contracts": "workspace:*",
     "@scholarkit/editor": "workspace:*",
     "@scholarkit/i18n": "workspace:*",
     "lucide-react": "^1.91.0",

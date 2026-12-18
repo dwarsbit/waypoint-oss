@@ -4,5 +4,5 @@
   "description": "Capability for the phone app's window",
   "windows": ["main"],
   "platforms": ["iOS", "android"],
-  "permissions": ["core:default", "dialog:default", "deep-link:default"]
+  "permissions": ["core:default", "dialog:default", "deep-link:default", "iap:default"]
 }

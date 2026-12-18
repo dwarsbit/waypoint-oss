@@ -120,3 +120,79 @@ describe("Chips", () => {
     expect(onChoose).toHaveBeenCalledWith("qm");
   });
 });
+
+describe("Purchase sheets", () => {
+  const store = {
+    platform: "ios" as const,
+    prices: async () => ({}),
+    buy: async () => null,
+    restore: async () => [],
+    manageAddress: () => "",
+  };
+  const price = (label: string) => ({ label, micros: null });
+
+  it("sells credit packs of 1, 5 or 10", async () => {
+    const { CreditsSheet } = await import("./Purchases");
+    const onBuy = vi.fn(async () => true);
+    const page = mount(
+      <CreditsSheet
+        prices={{
+          credit: price("€9.00"),
+          credits5: price("€45.00"),
+          credits10: price("€90.00"),
+        }}
+        store={store}
+        canBuy
+        onBuy={onBuy}
+        onClose={() => {}}
+      />,
+    );
+    const radios = [...page.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+    expect(radios.map((one) => one.textContent)).toEqual([
+      "1 credit",
+      "5 credits",
+      "10 credits",
+    ]);
+    act(() => radios[1]!.click());
+    const buy = [...page.querySelectorAll("button")].find((one) =>
+      one.textContent?.startsWith("Buy"),
+    )!;
+    expect(buy.textContent).toBe("Buy 5 credits for €45.00");
+    await act(async () => buy.click());
+    expect(onBuy).toHaveBeenCalledWith("credits5");
+  });
+
+  it("warns that deleting the account doesn't cancel a store plan", async () => {
+    const { DeleteSheet } = await import("./Purchases");
+    const page = mount(
+      <DeleteSheet
+        billing={
+          {
+            enabled: true,
+            studentPrice: true,
+            studentEmail: true,
+            plan: "plus",
+            grant: null,
+            subscription: {
+              status: "active",
+              interval: "month",
+              plan: "plus",
+              student: false,
+              renewsAt: null,
+              endsAt: null,
+              trialEndsAt: null,
+              source: "apple",
+              app: "binder",
+            },
+          } as never
+        }
+        store={store}
+        onManage={() => {}}
+        onDelete={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(page.textContent).toContain("Cancel Plus first");
+    expect(page.textContent).toContain("Apple keeps billing your subscription");
+  });
+});
