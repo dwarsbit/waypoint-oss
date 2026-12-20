@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1 (unreleased)
+
+- **Browser**: a link to a study plan that was deleted, or isn't shared with the account you're signed in with, opens a page that says so. It shows the account, with **Switch account** to sign in with another one and come back, and your recent projects.
+
 ## 0.12.0 (2026-12-18)
 
 - **Phone app**: buy Plus, Pro and extra AI credits in the app, through the App Store or Google Play, at the store's price in your currency. Credits come in packs of 1, 5 or 10 and don't expire. A plan bought here works in every Scholarkit app; you change or cancel it in the store. **Restore purchases** brings back what you bought with the same Apple or Google account.

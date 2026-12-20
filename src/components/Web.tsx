@@ -22,7 +22,9 @@ import {
   dashboardPage,
   pageAddress,
   signInPage,
+  unavailablePage,
 } from "@scholarkit/account-menu/addresses";
+import { ServerError } from "@scholarkit/editor/lib/account";
 import { serverBinderWriter, setBinderWriter } from "@/lib/binder-writes";
 import { primerPractice } from "@/lib/primer";
 import {
@@ -233,7 +235,13 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
         setInfo(degree);
         document.title = `${degree.name} · ${APP_NAME}`;
       },
-      (error: unknown) => current && setProblem(messageOf(error)),
+      (error: unknown) => {
+        if (!current) return;
+        // Deleted, or not shared with this account: the account's page says so.
+        if (error instanceof ServerError && error.status === 404)
+          window.location.replace(unavailablePage("waypoint", id));
+        else setProblem(messageOf(error));
+      },
     );
     return () => {
       current = false;
