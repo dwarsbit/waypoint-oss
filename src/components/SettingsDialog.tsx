@@ -30,7 +30,12 @@ import { ErrorReportSettings } from "./ErrorReportSettings";
 import { FeedSettings } from "./FeedSettings";
 import { TemplateSettings } from "./TemplateDialogs";
 import { PlatformSettings } from "./Platform";
-import { ReminderSettings, WeekEmailSettings } from "./ReminderSettings";
+import {
+  ReminderSettings,
+  WeekEmailSettings,
+  WeekPushSettings,
+} from "./ReminderSettings";
+import type { PhonePushControl } from "@/lib/phone-push";
 import type { Reminders } from "@/lib/use-reminders";
 import type { PlatformSync } from "@/lib/use-platform";
 import { LanguageSettings } from "./LanguageSettings";
@@ -55,6 +60,7 @@ export function SettingsDialog({
   project,
   memory,
   sync,
+  push,
 }: {
   onClose: () => void;
   /** Light, dark or the system's, kept on this device. */
@@ -77,6 +83,8 @@ export function SettingsDialog({
   memory?: WaypointMemory;
   /** Whether the degrees on this computer sync with the account: the desktop app's, signed in. */
   sync?: { on: boolean; set: (on: boolean) => void };
+  /** The Monday push on this phone: the phone app's. */
+  push?: PhonePushControl;
 }) {
   const [section, setSection] = useState("general");
   const mode = useTheme(theme);
@@ -116,7 +124,7 @@ export function SettingsDialog({
         },
         {
           title: t("Monday email"),
-          hidden: !week,
+          hidden: !week && !push,
           rows: [
             {
               id: "monday-email",
@@ -127,7 +135,12 @@ export function SettingsDialog({
               control: null,
             },
           ],
-          content: week ? <WeekEmailSettings week={week} /> : null,
+          content: (
+            <>
+              {week && <WeekEmailSettings week={week} />}
+              {push && <WeekPushSettings push={push} week={week} />}
+            </>
+          ),
         },
         {
           title: t("Error reports"),

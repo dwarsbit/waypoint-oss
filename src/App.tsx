@@ -1,3 +1,4 @@
+import type { PhonePushControl } from "@/lib/phone-push";
 import {
   useEffect,
   useMemo,
@@ -215,6 +216,7 @@ export default function App({
   memory,
   onPlans,
   sync,
+  phonePush,
   today: fixedToday,
   year: openYear,
   phone,
@@ -266,6 +268,8 @@ export default function App({
   onPlans?: () => void;
   /** The switch for syncing this computer's degrees with the account: the desktop app's. */
   sync?: { on: boolean; set: (on: boolean) => void };
+  /** The Monday push on this phone, in Settings: the phone app's. */
+  phonePush?: PhonePushControl;
   /** The day it is; the computer's today by default. */
   today?: Day;
   /** The folder of the year to open on, as the Scholarkit home links it; today's year otherwise. */
@@ -1468,6 +1472,7 @@ export default function App({
                   project={project}
                   memory={memory}
                   sync={sync}
+                  push={phonePush}
                   onClose={() => {
                     setDialog(null);
                     setTemplatesAsked((n) => n + 1);

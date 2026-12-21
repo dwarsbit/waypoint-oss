@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 (unreleased)
+
+- **Phone**: your week ahead can come as a notification on your phone, every Monday at 07:00, on Plus and Pro. Turn it on in **Settings**, under **Monday email**. A study plan changed elsewhere now syncs to your phone in the background.
+- **Phone**: before your phone asks whether Waypoint may send notifications, Waypoint says which reminders you get.
+- **Phone**: **Delete account** opens the confirmation on the account page, and after you sign in there it opens right away.
+
 ## 0.13.0 (2026-12-21)
 
 - **Help**: **Source code on GitHub** in the Help menu opens the app's public repository, where you can report a bug, suggest an idea or read the code.

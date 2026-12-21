@@ -41,6 +41,8 @@ export interface OfflineStore extends PageStore {
   online(): boolean;
   /** Called when the connection comes up or goes down. Returns a function that stops it. */
   onOnline(listener: () => void): () => void;
+  /** Connects now if it isn't: after a push said the project changed elsewhere. */
+  wake(): void;
 }
 
 const LOCAL = "phone";
@@ -141,6 +143,7 @@ export function offlineStore(
 
   return {
     place: "account",
+    wake: whenOnline,
     load: async () => {
       const kept = await cache.get(id);
       if (closed) throw new Error(t("It was closed before it opened."));

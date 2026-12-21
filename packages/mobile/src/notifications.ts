@@ -1,5 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { addPluginListener, invoke } from "@tauri-apps/api/core";
 
 /** A notification the phone shows at a set time, also while the app is closed. */
 export interface Notice {
@@ -53,22 +52,53 @@ export interface NoticePress {
   key: string;
 }
 
+/** Ids of notices shown again an hour later start here, clear of those the app sets (1 to 64). */
+const AGAIN_ID = 1_000;
+const LATER_MS = 60 * 60 * 1000;
+
+/** What tauri-plugin-notifications hands over when a button on a notice is pressed. */
+interface ActionPerformed {
+  actionId: string;
+  notification?: {
+    id?: number;
+    title?: string;
+    body?: string;
+    actionTypeId?: string;
+    extra?: Record<string, unknown>;
+  };
+}
+
 /**
- * Calls `handler` for each button pressed on a notice, also for those pressed before the app
- * was open. Returns the function that stops it.
+ * Calls `handler` for each button pressed on a notice while the app runs. "Remind me in 1 hour"
+ * (`later`) sets the notice again by itself; a tap on the notice or dismissing it is no button.
+ * Returns the function that stops it.
  */
 export function onNoticePress(handler: (press: NoticePress) => void): () => void {
   let stopped = false;
-  const take = () =>
-    void invoke<NoticePress[]>("notify_take_actions")
-      .then((pressed) => {
-        if (!stopped) pressed.forEach(handler);
-      })
-      .catch(() => {});
-  take();
-  const unlisten = listen("notice-action", take);
+  const listening = addPluginListener<ActionPerformed>(
+    "notifications",
+    "actionPerformed",
+    (performed) => {
+      if (stopped) return;
+      const notice = performed.notification ?? {};
+      const key = typeof notice.extra?.key === "string" ? notice.extra.key : "";
+      if (performed.actionId === "tap" || performed.actionId === "dismiss") return;
+      if (performed.actionId === "later") {
+        void invoke("notify_at", {
+          id: AGAIN_ID + ((notice.id ?? 0) % AGAIN_ID),
+          title: notice.title ?? "",
+          body: notice.body ?? "",
+          at: Date.now() + LATER_MS,
+          kind: notice.actionTypeId ?? null,
+          key: key || null,
+        }).catch(() => {});
+        return;
+      }
+      handler({ action: performed.actionId, key });
+    },
+  );
   return () => {
     stopped = true;
-    void unlisten.then((stop) => stop());
+    void listening.then((listener) => listener.unregister()).catch(() => {});
   };
 }

@@ -203,7 +203,8 @@ export function usePurchases(props: PurchasesProps) {
         onManage={manage}
         onDelete={() => {
           setOpened(null);
-          props.openAccountPage("/account#your-data-heading");
+          // Signing in there comes back to the confirmation, open (apps/account's account page).
+          props.openAccountPage("/account?confirm=delete");
         }}
         onClose={() => setOpened(null)}
       />
@@ -659,7 +660,7 @@ export function DeleteSheet({
     <Sheet title={t("Delete your account?")} onClose={onClose}>
       <p className="phone-sheet-sub">
         {t(
-          "Everything in your Scholarkit account goes: projects, files and your plan. You confirm it on the account page.",
+          "Everything in your Scholarkit account goes: projects, files and your plan. You confirm it on the account page: sign in there, and the confirmation opens.",
         )}
       </p>
       {storeBilled && (
@@ -680,7 +681,7 @@ export function DeleteSheet({
         </button>
       )}
       <button type="button" className="phone-button phone-danger" onClick={onDelete}>
-        {t("Delete account")}
+        {t("Continue to delete")}
       </button>
     </Sheet>
   );

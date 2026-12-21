@@ -33,6 +33,7 @@ import type {
   PrimerDecksResponse,
   ProjectProgress,
   ProjectsResponse,
+  MobilePushRequest,
 } from "@scholarkit/contracts";
 import type { AccountDocument } from "./documents";
 import type { NotesPageRef } from "./year";
@@ -258,6 +259,16 @@ export class WaypointServer extends AccountServer {
   /** One's Primer decks, to offer one with a template. */
   primerDecks(): Promise<PrimerDecksResponse> {
     return this.call("GET", "/api/primer/decks");
+  }
+
+  /** Hands the server this phone's push token and what it gets: POST /api/mobile/push. */
+  registerPush(request: MobilePushRequest): Promise<void> {
+    return this.call("POST", "/api/mobile/push", { json: request });
+  }
+
+  /** Forgets this phone's push token, after signing out there. */
+  forgetPush(token: string): Promise<void> {
+    return this.call("DELETE", "/api/mobile/push", { json: { token } });
   }
 
   /** Whether the degree's Monday email is on, and the address it goes to. */

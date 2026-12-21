@@ -14,6 +14,16 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// The upload key that signs release builds for Google Play. The release workflow writes
+// keystore.properties (keyAlias, password, storeFile) from the ANDROID_KEY_* secrets; without
+// it a release build is unsigned. See docs/releasing.md.
+val keystoreProperties = Properties().apply {
+    val propFile = rootProject.file("keystore.properties")
+    if (propFile.exists()) {
+        propFile.inputStream().use { load(it) }
+    }
+}
+
 android {
     compileSdk = 37
     namespace = "com.dwarsbit.waypoint"
@@ -24,6 +34,16 @@ android {
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+    }
+    if (keystoreProperties.containsKey("storeFile")) {
+        signingConfigs {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("password")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("password")
+            }
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -39,6 +59,9 @@ android {
             }
         }
         getByName("release") {
+            if (keystoreProperties.containsKey("storeFile")) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                enable = true
             }
@@ -81,3 +104,9 @@ dependencies {
 }
 
 apply(from = file("tauri.build.gradle.kts"))
+
+// Pushes come through Firebase, set up by google-services.json, which the release workflow
+// writes from the GOOGLE_SERVICES_JSON secret. Without it the app builds, and gets no pushes.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

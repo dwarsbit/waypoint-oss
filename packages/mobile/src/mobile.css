@@ -883,3 +883,48 @@ button.phone-plan-row:active {
   background: var(--destructive);
   color: var(--destructive-foreground, #fff);
 }
+
+/* The question before the phone's own about notifications (PushAsk.tsx). */
+.phone-ask-list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  counter-reset: ask;
+}
+.phone-ask-list > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  counter-increment: ask;
+}
+.phone-ask-list > li::before {
+  content: counter(ask);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.phone-ask-badge {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--primary-tint, var(--muted));
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.phone-ask-foot {
+  margin: 12px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: center;
+}

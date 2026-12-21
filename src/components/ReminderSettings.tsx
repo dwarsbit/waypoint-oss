@@ -8,6 +8,7 @@ import { Select } from "@scholarkit/editor/components/Select";
 import { t } from "@scholarkit/i18n";
 import { SettingsRow, Switch } from "@scholarkit/settings";
 import { EVENINGS } from "@/lib/reminders";
+import type { PhonePushControl, PhonePushState } from "@/lib/phone-push";
 import type { WeekEmailControl } from "@/lib/server";
 import type { Reminders } from "@/lib/use-reminders";
 
@@ -142,5 +143,67 @@ export function WeekEmailSettings({ week }: { week: WeekEmailControl }) {
         </p>
       )}
     </SettingsRow>
+  );
+}
+
+/**
+ * Settings, Monday: the week ahead as a notification on this phone, on Plus and Pro. Says so
+ * when the phone's own settings keep Waypoint's notifications off.
+ */
+export function WeekPushSettings({
+  push,
+  week,
+}: {
+  push: PhonePushControl;
+  /** The Monday email, which says whether the plan has the Monday week. */
+  week?: WeekEmailControl;
+}) {
+  const [state, setState] = useState<PhonePushState | null>(null);
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let current = true;
+    void push.load().then((loaded) => current && setState(loaded));
+    week?.load().then(
+      (loaded) => current && setAllowed(loaded.allowed),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [push, week]);
+  const label = t("On this phone");
+  const off = state?.permission === "denied";
+  return (
+    <SettingsRow
+      label={label}
+      badge={allowed === false ? t("Plus") : undefined}
+      description={t("Your week ahead as a notification, with how much is due")}
+      note={
+        off
+          ? t(
+              "Notifications are off for Waypoint. Turn them on in your phone's Settings to get it.",
+            )
+          : undefined
+      }
+      control={
+        state ? (
+          <Switch
+            checked={state.week && !off}
+            disabled={busy || off || allowed === false}
+            label={label}
+            onChange={(on) => {
+              setBusy(true);
+              void push.setWeek(on).then((next) => {
+                setState(next);
+                setBusy(false);
+              });
+            }}
+          />
+        ) : (
+          <span className="text-xs text-muted-foreground">{t("Loading…")}</span>
+        )
+      }
+    />
   );
 }

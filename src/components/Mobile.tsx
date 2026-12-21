@@ -12,8 +12,16 @@ import {
   templateSource,
   desktopTransport,
   feedControl,
+  weekEmailControl,
   type ServerProject,
 } from "@/lib/server";
+import {
+  answerAsk,
+  forgetPhone,
+  phonePushControl,
+  registerPhone,
+  shouldAsk,
+} from "@/lib/phone-push";
 import {
   SignInScreen,
   UpdateRequired,
@@ -21,6 +29,8 @@ import {
   needsUpdate,
   offlineStore,
   onNoticePress,
+  onPush,
+  PushAskSheet,
   replaceNotices,
   setNoticeButtons,
   StoreServer,
@@ -231,7 +241,19 @@ function DegreeView({
   onSignOut: () => Promise<void>;
 }) {
   const feed = useMemo(() => feedControl(server, id), [id]);
+  const week = useMemo(() => weekEmailControl(server, id), [id]);
+  const push = useMemo(() => phonePushControl(server, id), [id]);
   const online = useOnline(store);
+  // Pushes: the token for this study plan, the question before the phone's own (once), and a
+  // quiet push when the plan changed elsewhere, which connects now.
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    void registerPhone(server, id).catch(() => {});
+    void shouldAsk().then(setAsking);
+    return onPush((data) => {
+      if (data.kind === "refresh" && data.project === id) store.wake();
+    });
+  }, [id, store]);
   const [phoneStore, setPhoneStore] = useState<PhoneStore | null>(null);
   useEffect(() => {
     void loadStore().then(setPhoneStore);
@@ -283,11 +305,36 @@ function DegreeView({
         read={(request) => server.importSyllabus(request)}
         calendar={(url) => server.fetchCalendar(url)}
         feed={feed}
+        week={week}
+        phonePush={push}
         templateSource={templates}
         schedule={schedule}
         phone={{ onDegrees: onHome, offline: !online, presses: onNoticePress }}
       />
       {purchases.sheets}
+      {asking && (
+        <PushAskSheet
+          app="Waypoint"
+          kinds={[
+            { label: t("The evening before a deadline") },
+            { label: t("Before a lecture") },
+            { label: t("Weak spots before an exam") },
+            {
+              label: t("Your week, every Monday at 07:00"),
+              badge:
+                shown.plan === "plus" || shown.plan === "pro" ? undefined : t("Plus"),
+            },
+          ]}
+          onAllow={() => {
+            setAsking(false);
+            void answerAsk(true).then(() => registerPhone(server, id).catch(() => {}));
+          }}
+          onClose={() => {
+            setAsking(false);
+            void answerAsk(false);
+          }}
+        />
+      )}
     </UpgradeProvider>
   );
 }
@@ -328,6 +375,8 @@ export function Mobile() {
   }, [account]);
 
   const signOut = async () => {
+    // While still signed in: the server forgets this phone's pushes.
+    await forgetPhone(server);
     await invoke("account_sign_out").catch(fail);
     remember(null);
     setOpen(null);

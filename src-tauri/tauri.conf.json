@@ -94,6 +94,9 @@
           "y": 170
         }
       }
+    },
+    "iOS": {
+      "minimumSystemVersion": "16.0"
     }
   }
 }
