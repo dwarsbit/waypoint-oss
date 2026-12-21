@@ -23,6 +23,29 @@ export {
   type PushToken,
 } from "./push";
 export { PushAskSheet } from "./PushAsk";
+export {
+  offlineConnect,
+  openOffline,
+  type OfflineConnection,
+  type OfflineOptions,
+} from "./offline-connect";
+export {
+  FILE_LIMIT,
+  fileCache,
+  indexedDbFiles,
+  memoryFiles,
+  type FileBackend,
+  type FileCache,
+  type KeptFile,
+} from "./file-cache";
+export { KeyboardBar, KeyboardButton, useKeyboardInset } from "./KeyboardBar";
+export {
+  PhoneApp,
+  type OpenProject,
+  type PhoneAccount,
+  type PhoneAppProps,
+  type PhoneProject,
+} from "./PhoneApp";
 export { isOlder, needsUpdate } from "./version";
 export { TabBar, type Tab } from "./TabBar";
 export { Sheet } from "./Sheet";

@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import App from "@/App";
-import { messageOf } from "@scholarkit/editor/components/Dialog";
-import { AppLoading } from "@scholarkit/editor/components/AppShell";
-import { StartSection } from "@scholarkit/editor/components/StartPage";
 import type { Account } from "@scholarkit/editor/lib/account";
 import { connectTo, type Connect } from "@scholarkit/editor/lib/sync";
 import { t } from "@scholarkit/i18n";
@@ -13,7 +10,6 @@ import {
   desktopTransport,
   feedControl,
   weekEmailControl,
-  type ServerProject,
 } from "@/lib/server";
 import {
   answerAsk,
@@ -23,10 +19,8 @@ import {
   shouldAsk,
 } from "@/lib/phone-push";
 import {
-  SignInScreen,
-  UpdateRequired,
+  PhoneApp,
   indexedDbCache,
-  needsUpdate,
   offlineStore,
   onNoticePress,
   onPush,
@@ -37,6 +31,7 @@ import {
   loadPhoneStore,
   usePurchases,
   type OfflineStore,
+  type PhoneAccount,
   type PhoneStore,
 } from "@scholarkit/mobile";
 import { UpgradeProvider } from "@scholarkit/account-menu";
@@ -120,62 +115,6 @@ const openAccountPage = (path: string) =>
 const fail = (error: unknown): never => {
   throw new Error(typeof error === "string" ? error : String(error));
 };
-
-function remembered(): string | null {
-  try {
-    return localStorage.getItem(LAST);
-  } catch {
-    return null;
-  }
-}
-
-function remember(id: string | null) {
-  try {
-    if (id) localStorage.setItem(LAST, id);
-    else localStorage.removeItem(LAST);
-  } catch {
-    // Opens the list next time.
-  }
-}
-
-/** The account's degrees, to pick one. */
-function Degrees({
-  degrees,
-  onOpen,
-}: {
-  degrees: ServerProject[];
-  onOpen: (degree: ServerProject) => void;
-}) {
-  return (
-    <main className="min-h-dvh bg-background px-4 pt-[max(env(safe-area-inset-top),1.5rem)] pb-8 text-foreground">
-      <div className="flex items-center gap-2 px-1 pb-4">
-        <Mark className="size-7" />
-        <h1 className="text-2xl font-semibold">{t("Your study plans")}</h1>
-      </div>
-      {degrees.length === 0 ? (
-        <p className="px-1 text-muted-foreground">
-          {t("Make a study plan in the browser or the desktop app, and it shows here.")}
-        </p>
-      ) : (
-        <StartSection title={t("In your account")}>
-          <ul className="space-y-1">
-            {degrees.map((degree) => (
-              <li key={degree.id}>
-                <button
-                  type="button"
-                  className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-base hover:bg-muted"
-                  onClick={() => onOpen(degree)}
-                >
-                  {degree.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </StartSection>
-      )}
-    </main>
-  );
-}
 
 /** The "You're offline" line while the phone can't reach the server (mock 4). */
 function useOnline(store: OfflineStore) {
@@ -339,102 +278,52 @@ function DegreeView({
   );
 }
 
-export function Mobile() {
-  const [account, setAccount] = useState<Account | null | undefined>(undefined);
-  const [degrees, setDegrees] = useState<ServerProject[] | null>(null);
-  const [open, setOpen] = useState<{ id: string; name: string } | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [tooOld, setTooOld] = useState(false);
-
-  // An app the server no longer works with asks for the update first.
-  useEffect(() => {
-    void needsUpdate(__APP_VERSION__, () => server.mobileMinVersion()).then(setTooOld);
-    void buttons();
-  }, []);
-
-  useEffect(() => {
-    invoke<boolean>("account_signed_in")
-      .then((signedIn) => (signedIn ? server.me() : null))
-      .then(
-        (me) => setAccount(me ?? null),
-        // Offline: the degree last open opens from the phone's copy.
-        () => setAccount(null),
-      );
-  }, []);
-
-  useEffect(() => {
-    if (!account) return;
-    server.projects().then(
-      (list) => {
-        setDegrees(list);
-        const last = list.find((degree) => degree.id === remembered());
-        if (last) setOpen({ id: last.id, name: last.name });
-      },
-      (error: unknown) => setProblem(messageOf(error)),
-    );
-  }, [account]);
-
-  const signOut = async () => {
+/** Waypoint's side of the phone shell: its Rust sign-in and its server. */
+const account: PhoneAccount = {
+  signedIn: () => invoke<boolean>("account_signed_in"),
+  me: () => server.me(),
+  signIn: (create) => invoke<Account>("account_sign_in", { create }).catch(fail),
+  cancelSignIn: () => void invoke("account_cancel_sign_in"),
+  signOut: async () => {
     // While still signed in: the server forgets this phone's pushes.
     await forgetPhone(server);
-    await invoke("account_sign_out").catch(fail);
-    remember(null);
-    setOpen(null);
-    setDegrees(null);
-    setAccount(null);
-  };
+    await invoke<void>("account_sign_out").catch(fail);
+  },
+  projects: () => server.projects(),
+  minVersion: () => server.mobileMinVersion(),
+};
 
-  if (account === undefined)
-    return (
-      <AppLoading
-        mark={<Mark className="size-[22px]" />}
-        status={t("Opening Waypoint…")}
-      />
-    );
-  if (tooOld)
-    return <UpdateRequired icon={<Mark />} name={APP_NAME} openStore={openStore} />;
-  if (account === null)
-    return (
-      <SignInScreen
-        icon={<Mark />}
-        name={APP_NAME}
-        tagline={t("Deadlines, readings and what to review, for all your studies.")}
-        accountLine={t("One Scholarkit account for Waypoint, Binder and Cursive.")}
-        signIn={async (create) =>
-          setAccount(await invoke<Account>("account_sign_in", { create }).catch(fail))
-        }
-        cancel={() => void invoke("account_cancel_sign_in")}
-      />
-    );
-  if (open)
-    return (
-      <OpenDegree
-        key={open.id}
-        id={open.id}
-        name={open.name}
-        account={account}
-        onHome={() => {
-          remember(null);
-          setOpen(null);
-        }}
-        onSignOut={signOut}
-      />
-    );
-  if (!degrees)
-    return (
-      <AppLoading
-        mark={<Mark className="size-[22px]" />}
-        failed={Boolean(problem)}
-        status={problem ?? t("Opening your study plans…")}
-      />
-    );
+export function Mobile() {
   return (
-    <Degrees
-      degrees={degrees}
-      onOpen={(degree) => {
-        remember(degree.id);
-        setOpen({ id: degree.id, name: degree.name });
+    <PhoneApp
+      name={APP_NAME}
+      icon={<Mark className="size-7" />}
+      loadingIcon={<Mark className="size-[22px]" />}
+      version={__APP_VERSION__}
+      account={account}
+      openStore={openStore}
+      rememberKey={LAST}
+      onStart={() => void buttons()}
+      words={{
+        tagline: t("Deadlines, readings and what to review, for all your studies."),
+        accountLine: t("One Scholarkit account for Waypoint, Binder and Cursive."),
+        opening: t("Opening Waypoint…"),
+        openingList: t("Opening your study plans…"),
+        listTitle: t("Your study plans"),
+        empty: t(
+          "Make a study plan in the browser or the desktop app, and it shows here.",
+        ),
       }}
-    />
+    >
+      {({ project, account: signedIn, onHome, onSignOut }) => (
+        <OpenDegree
+          id={project.id}
+          name={project.name}
+          account={signedIn}
+          onHome={onHome}
+          onSignOut={onSignOut}
+        />
+      )}
+    </PhoneApp>
   );
 }

@@ -884,6 +884,67 @@ button.phone-plan-row:active {
   color: var(--destructive-foreground, #fff);
 }
 
+/* The bar on top of the keyboard */
+.phone-keybar {
+  position: fixed;
+  inset-inline: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: space-between;
+  height: 48px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+}
+.phone-keybar-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--foreground);
+  -webkit-tap-highlight-color: transparent;
+}
+.phone-keybar-button svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.75;
+}
+.phone-keybar-button[aria-pressed="true"] {
+  background: var(--tint-soft);
+  color: var(--tint-foreground);
+}
+
+/* A project picked from the account, before one is open */
+.phone-projects {
+  min-height: 100dvh;
+  padding: max(var(--phone-top), 24px) 16px 32px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.phone-projects-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 16px;
+}
+.phone-projects-head svg,
+.phone-projects-head img {
+  width: 28px;
+  height: 28px;
+}
+.phone-projects-head h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 650;
+}
+.phone-projects-empty {
+  padding: 0 4px;
+  color: var(--muted-foreground);
+}
+
 /* The question before the phone's own about notifications (PushAsk.tsx). */
 .phone-ask-list {
   display: grid;

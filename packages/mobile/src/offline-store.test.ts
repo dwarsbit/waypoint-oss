@@ -3,6 +3,7 @@ import * as Y from "yjs";
 import { readPages, writeDocPage } from "@scholarkit/editor/lib/project-doc";
 import type { Connect } from "@scholarkit/editor/lib/sync";
 import { offlineStore, type DocCache } from "./offline-store";
+import { offlineConnect } from "./offline-connect";
 
 const memoryCache = (): DocCache & { map: Map<string, Uint8Array> } => {
   const map = new Map<string, Uint8Array>();
@@ -108,5 +109,40 @@ describe("offlineStore", () => {
     expect(seen.at(-1)?.["year-2/quantum.md"]).toBe("# Quantum mechanics");
     expect(readPages(server)["year-2/thermo.md"]).toBe("# Thermodynamics");
     phone.close();
+  });
+});
+
+describe("offlineConnect", () => {
+  it("opens a document from the phone's copy, for stores that take a Connect", async () => {
+    const { server, state, connect } = fakeServer();
+    writeDocPage(server, "binder.md", "# Urban heat");
+    const cache = memoryCache();
+    const open = offlineConnect(connect, cache, { saveMs: 1, retryMs: 1_000 });
+
+    await expect(open("b1", new Y.Doc())).rejects.toThrow(/first time/);
+
+    state.up = true;
+    const first = new Y.Doc();
+    const online = await open("b1", first);
+    expect(online.online()).toBe(true);
+    expect(readPages(first)["binder.md"]).toBe("# Urban heat");
+    online.close();
+    await tick();
+
+    state.up = false;
+    const doc = new Y.Doc();
+    const offline = await open("b1", doc);
+    expect(offline.online()).toBe(false);
+    expect(readPages(doc)["binder.md"]).toBe("# Urban heat");
+    writeDocPage(doc, "items/okafor-2021.md", "# Okafor 2021");
+    expect(offline.unsynced()).toBe(1);
+    await tick();
+    expect(offline.unsynced()).toBe(0);
+    offline.close();
+    await tick();
+
+    const again = new Y.Doc();
+    (await open("b1", again)).close();
+    expect(readPages(again)["items/okafor-2021.md"]).toBe("# Okafor 2021");
   });
 });

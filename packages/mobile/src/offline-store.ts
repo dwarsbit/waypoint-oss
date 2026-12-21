@@ -5,8 +5,13 @@ import {
   removeFromDoc,
   writeDocPage,
 } from "@scholarkit/editor/lib/project-doc";
-import type { Connect, Connection } from "@scholarkit/editor/lib/sync";
+import type { Connect } from "@scholarkit/editor/lib/sync";
 import { t } from "@scholarkit/i18n";
+import {
+  openOffline,
+  type OfflineConnection,
+  type OfflineOptions,
+} from "./offline-connect";
 
 /**
  * A project of the account on the phone: its document (Yjs), with a copy on the phone. The
@@ -46,95 +51,25 @@ export interface OfflineStore extends PageStore {
 }
 
 const LOCAL = "phone";
-const CACHE = "cache";
 
 export function offlineStore(
   id: string,
   connect: Connect,
   cache: DocCache,
-  {
-    retryMs = 15_000,
-    saveMs = 300,
-    firstOpen = t("Connect to the internet to open this for the first time."),
-  }: {
-    /** How long after a failed connection it tries again. */
-    retryMs?: number;
-    /** How long after a change the copy is written. */
-    saveMs?: number;
-    /** Why a project never opened on this phone doesn't open offline, in the app's words. */
-    firstOpen?: string;
-  } = {},
+  options: OfflineOptions = {},
 ): OfflineStore {
   const doc = new Y.Doc();
   const listeners = new Set<(pages: Record<string, string>) => void>();
   const savedListeners = new Set<() => void>();
   const onlineListeners = new Set<() => void>();
-  let connection: Connection | null = null;
-  let connecting = false;
+  let connection: OfflineConnection | null = null;
   let closed = false;
-  let retry: ReturnType<typeof setTimeout> | undefined;
-  let saveTimer: ReturnType<typeof setTimeout> | undefined;
-  let writing: Promise<void> = Promise.resolve();
-  let unwritten = false;
-
-  const tellSaved = () => savedListeners.forEach((listener) => listener());
-  const tellOnline = () => onlineListeners.forEach((listener) => listener());
-
-  /** Writes the copy now: the whole document, so one read brings it back. */
-  const write = () => {
-    clearTimeout(saveTimer);
-    saveTimer = undefined;
-    const state = Y.encodeStateAsUpdate(doc);
-    writing = writing
-      .then(() => cache.set(id, state))
-      .catch(() => {})
-      .then(() => {
-        if (saveTimer === undefined) {
-          unwritten = false;
-          tellSaved();
-        }
-      });
-    return writing;
-  };
 
   doc.on("update", (_update: Uint8Array, origin: unknown) => {
-    if (origin === CACHE) return;
-    unwritten = true;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => void write(), saveMs);
-    tellSaved();
     if (origin === LOCAL || listeners.size === 0) return;
     const pages = readPages(doc);
     listeners.forEach((listener) => listener(pages));
   });
-
-  const online = () =>
-    connection !== null && (connection.presence?.connected?.() ?? true);
-
-  /** Opens the live connection; until it is up, tries again now and then. */
-  const goOnline = async (): Promise<void> => {
-    if (closed || connection || connecting) return;
-    connecting = true;
-    clearTimeout(retry);
-    try {
-      const opened = await connect(id, doc);
-      if (closed) {
-        opened.close();
-        return;
-      }
-      connection = opened;
-      opened.presence?.onChange(tellOnline);
-      opened.onUnsynced(tellSaved);
-      tellOnline();
-    } catch (error) {
-      if (!closed) retry = setTimeout(() => void goOnline(), retryMs);
-      throw error;
-    } finally {
-      connecting = false;
-    }
-  };
-
-  const whenOnline = () => void goOnline().catch(() => {});
 
   const change = (work: () => void) => {
     doc.transact(work, LOCAL);
@@ -143,23 +78,16 @@ export function offlineStore(
 
   return {
     place: "account",
-    wake: whenOnline,
+    wake: () => connection?.wake(),
     load: async () => {
-      const kept = await cache.get(id);
-      if (closed) throw new Error(t("It was closed before it opened."));
-      if (typeof window !== "undefined") window.addEventListener("online", whenOnline);
-      if (kept) {
-        Y.applyUpdate(doc, kept, CACHE);
-        whenOnline();
-      } else {
-        // Never opened on this phone: the first time needs the server.
-        try {
-          await goOnline();
-        } catch {
-          throw new Error(firstOpen);
-        }
-        await write();
+      const opened = await openOffline(id, doc, connect, cache, options);
+      if (closed) {
+        opened.close();
+        throw new Error(t("It was closed before it opened."));
       }
+      connection = opened;
+      opened.onUnsynced(() => savedListeners.forEach((listener) => listener()));
+      opened.onOnline(() => onlineListeners.forEach((listener) => listener()));
       if (doc.getMap("meta").get("layout") === undefined)
         doc.transact(() => doc.getMap("meta").set("layout", LAYOUT), LOCAL);
       return readPages(doc);
@@ -171,26 +99,19 @@ export function offlineStore(
     writePage: (path, source) => change(() => writeDocPage(doc, path, source)),
     remove: (path) => change(() => removeFromDoc(doc, path)),
     // Saved once the copy on the phone has it: the server gets it when it can.
-    saved: () => !unwritten,
+    saved: () => (connection?.unsynced() ?? 0) === 0,
     onSaved: (listener) => {
       savedListeners.add(listener);
       return () => savedListeners.delete(listener);
     },
-    online,
+    online: () => connection?.online() ?? false,
     onOnline: (listener) => {
       onlineListeners.add(listener);
       return () => onlineListeners.delete(listener);
     },
     close: () => {
       closed = true;
-      clearTimeout(retry);
-      if (typeof window !== "undefined")
-        window.removeEventListener("online", whenOnline);
-      if (unwritten) void write();
-      void writing.finally(() => {
-        connection?.close();
-        connection = null;
-      });
+      connection?.close();
     },
   };
 }
