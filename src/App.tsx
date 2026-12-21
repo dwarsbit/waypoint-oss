@@ -1321,6 +1321,7 @@ export default function App({
                             label: t("Waypoint documentation"),
                             url: "https://scholarkit.app/docs/waypoint/",
                           }}
+                          source="https://github.com/dwarsbit/waypoint-oss"
                           shortcuts={[["Mod+N", t("Add to the open view")]]}
                         />
                       </div>
