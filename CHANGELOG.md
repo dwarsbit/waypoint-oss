@@ -5,6 +5,8 @@
 - **Phone**: a study plan you open for the first time no longer says “You're offline” while it syncs.
 - **Phone**: before it reads a course guide or drafts a plan for the first time, Waypoint asks if that may go to Mistral, which runs the assistant's model in the EU. **Send courses to Mistral** in **Settings → Account** turns it off again.
 - **Phone**: **Change plan**, **Buy AI credits** and **Delete account** in **Settings → Account** open in front of Settings. They opened behind it.
+- **AI credits**: the bar for this month's AI fills up as you use credits, like the bars for storage and cloud compile. It showed what was left, so it looked full when you had hardly used any.
+- **Usage bars**: storage, cloud compile and AI credits turn orange from 80% used and red from 90%. From 80%, the account menu says when your credits or cloud compile reset, such as **Resets in 3 days**.
 
 ## 0.14.0 (2026-12-22)
 
