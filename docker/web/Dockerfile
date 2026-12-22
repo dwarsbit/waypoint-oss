@@ -18,6 +18,7 @@ COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/editor/package.json packages/editor/
 COPY packages/argdown/package.json packages/argdown/
+COPY packages/passages/package.json packages/passages/
 COPY packages/i18n/package.json packages/i18n/
 COPY packages/words/package.json packages/words/
 COPY packages/search/package.json packages/search/
@@ -36,6 +37,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts --filter @scholarkit/waypoin
 COPY packages/contracts packages/contracts
 COPY packages/editor packages/editor
 COPY packages/argdown packages/argdown
+COPY packages/passages packages/passages
 COPY packages/i18n packages/i18n
 COPY packages/words packages/words
 COPY packages/search packages/search
@@ -50,9 +52,9 @@ COPY packages/assistant packages/assistant
 COPY packages/mobile packages/mobile
 COPY packages/degree packages/degree
 COPY apps/waypoint apps/waypoint
-# The editor imports @scholarkit/words, @scholarkit/search and @scholarkit/argdown from their
-# build output (dist/).
-RUN pnpm --filter @scholarkit/words --filter @scholarkit/search --filter @scholarkit/argdown build
+# The editor imports @scholarkit/words, @scholarkit/search, @scholarkit/argdown and
+# @scholarkit/passages from their build output (dist/).
+RUN pnpm --filter @scholarkit/words --filter @scholarkit/search --filter @scholarkit/argdown --filter @scholarkit/passages build
 # Error reports (src/lib/monitoring.ts); without it the build sends none.
 ARG VITE_SENTRY_DSN=""
 ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
