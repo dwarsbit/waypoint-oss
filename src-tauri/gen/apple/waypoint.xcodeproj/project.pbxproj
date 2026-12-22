@@ -15,6 +15,7 @@
 		26165FCF719BFE71FFCB5BBE /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 683680355D73765F1E988B7E /* Security.framework */; };
 		69BC9A2DC82A950B630A4AFC /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 1E6FC4B47AD6F858BF7DA1CA /* assets */; };
 		93B7780D3BAC12613B54306C /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ED7F12799CC26C961D54522F /* MetalKit.framework */; };
+		945F144B1BB9C4384D52ECC4 /* Keyboard.mm in Sources */ = {isa = PBXBuildFile; fileRef = 12B5A50561DA5F30ED5BF7C9 /* Keyboard.mm */; };
 		C58C9659A2CCFF82C8832237 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 20F66C2842D42D4D15E2652E /* UIKit.framework */; };
 		CB8956080C9E305E1166CA25 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 175B9E8959B27D740D5AD444 /* Metal.framework */; };
 		DD7D077272655BB5152292DF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 5B2C3C8C894CE76DE7532057 /* LaunchScreen.storyboard */; };
@@ -24,6 +25,7 @@
 
 /* Begin PBXFileReference section */
 		0CA9F9A40B5BF637EA512F59 /* account_link.rs */ = {isa = PBXFileReference; path = account_link.rs; sourceTree = "<group>"; };
+		12B5A50561DA5F30ED5BF7C9 /* Keyboard.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = Keyboard.mm; sourceTree = "<group>"; };
 		175B9E8959B27D740D5AD444 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
 		19410818D3401534C1076038 /* crash.rs */ = {isa = PBXFileReference; path = crash.rs; sourceTree = "<group>"; };
 		1E6FC4B47AD6F858BF7DA1CA /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = assets; sourceTree = SOURCE_ROOT; };
@@ -92,6 +94,7 @@
 				E7E5A1A55CADA10FDF728120 /* Assets.xcassets */,
 				5B2C3C8C894CE76DE7532057 /* LaunchScreen.storyboard */,
 				7FB3C99A3296172505A1FA9F /* Externals */,
+				D09B8EB2CB66415C4301A003 /* ios */,
 				8F92C9E8385E8E52222F396A /* Sources */,
 				8A3770C3F6413A46CF8ED912 /* src */,
 				8782272A70459EF84068A651 /* waypoint_iOS */,
@@ -165,6 +168,15 @@
 				9760D02BA7D62ED63AE2A37F /* bindings */,
 			);
 			path = waypoint;
+			sourceTree = "<group>";
+		};
+		D09B8EB2CB66415C4301A003 /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				12B5A50561DA5F30ED5BF7C9 /* Keyboard.mm */,
+			);
+			name = ios;
+			path = ../../../packages/mobile/ios;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -263,6 +275,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				945F144B1BB9C4384D52ECC4 /* Keyboard.mm in Sources */,
 				1CA0AAB046DFE70E1AA70994 /* main.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0 (unreleased)
+
+- **Your study plans**: in the browser, Waypoint's start page now lists all your study plans, with the last edited first and a search field. The **⋯** menu next to one renames, deletes or leaves it, as on the Scholarkit home. **New study plan** opens the form in front of the list.
+- **Scholarkit home**: **New study plan** opens the form there, and **Create** takes you to the new study plan in Waypoint.
+- **Phone**: on the iPhone, the top of the screen stays in place when the keyboard opens. The whole page slid up under the clock.
+- **Phone**: tapping a field no longer zooms in on the page on the iPhone.
+
 ## 0.15.0 (2026-12-22)
 
 - **App list**: Waypoint's icon at the top left opens a list of the Scholarkit home and all six apps, so you can go from one to another. In the desktop app, the list starts with **Your study plans** and opens the other apps in your browser. From an open study plan in the browser, it leads to the Scholarkit home again; the icon went to the page for a new study plan.

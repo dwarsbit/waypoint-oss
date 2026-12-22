@@ -12,6 +12,7 @@ import {
   splitYear,
   writeYear,
   YEAR_FILE,
+  type Split,
   yearFolderFor,
   type Year,
 } from "@/lib/year";
@@ -61,6 +62,70 @@ export const filesOf = (year: FirstYear) =>
       .map(({ name, starts, ends }) => ({ name: name.trim(), starts, ends })),
   });
 
+/** The form for a new degree: its name and its first year. */
+export function DegreeForm({
+  onCreate,
+  links,
+}: {
+  /** Makes the degree with these files, and opens it. */
+  onCreate: (name: string, files: Record<string, string>) => Promise<void>;
+  /** At the foot, left of Create: Open folder… */
+  links?: ReactNode;
+}) {
+  const [name, setName] = useState("");
+  const [year, setYear] = useState(firstYear);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        // An empty name has nothing to create: point at the field.
+        if (name.trim() === "") return nameInput.current?.focus();
+        const wrong = firstYearProblem(year);
+        if (wrong) return setProblem(wrong);
+        setBusy(true);
+        setProblem(null);
+        onCreate(name.trim(), filesOf(year)).catch((error: unknown) => {
+          setProblem(messageOf(error));
+          setBusy(false);
+        });
+      }}
+    >
+      <input
+        ref={nameInput}
+        autoFocus
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        placeholder={t("Name, such as Physics bachelor")}
+        aria-label={t("Study plan name")}
+        maxLength={120}
+        className={START_INPUT}
+      />
+      <p className="mt-4 mb-2 text-xs font-medium text-muted-foreground">
+        {t("Its first year in Waypoint")}
+      </p>
+      <YearFields {...year} split="semesters" autoFocus={false} onChange={setYear} />
+      {problem && (
+        <p className="mt-2 text-xs text-destructive" role="alert">
+          {problem}
+        </p>
+      )}
+      <StartFooter
+        create={
+          <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
+            {t("Create")}
+          </button>
+        }
+      >
+        {links}
+      </StartFooter>
+    </form>
+  );
+}
+
 /**
  * The page with no degree open: "New study plan", with the degree's name and its
  * first year, the same in the browser and the desktop app. The desktop app
@@ -92,12 +157,6 @@ export function NewDegree({
   /** Under the form, in the card: the recent degrees. */
   children?: ReactNode;
 }) {
-  const [name, setName] = useState("");
-  const [year, setYear] = useState(firstYear);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const nameInput = useRef<HTMLInputElement>(null);
-
   return (
     <StartPage
       mark={<Mark className="size-11" />}
@@ -109,58 +168,19 @@ export function NewDegree({
       guide={guide}
     >
       {notice}
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          // An empty name has nothing to create: point at the field.
-          if (name.trim() === "") return nameInput.current?.focus();
-          const wrong = firstYearProblem(year);
-          if (wrong) return setProblem(wrong);
-          setBusy(true);
-          setProblem(null);
-          onCreate(name.trim(), filesOf(year)).catch((error: unknown) => {
-            setProblem(messageOf(error));
-            setBusy(false);
-          });
-        }}
-      >
-        <input
-          ref={nameInput}
-          autoFocus
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder={t("Name, such as Physics bachelor")}
-          aria-label={t("Study plan name")}
-          maxLength={120}
-          className={START_INPUT}
-        />
-        <p className="mt-4 mb-2 text-xs font-medium text-muted-foreground">
-          {t("Its first year in Waypoint")}
-        </p>
-        <YearFields {...year} split="semesters" autoFocus={false} onChange={setYear} />
-        {problem && (
-          <p className="mt-2 text-xs text-destructive" role="alert">
-            {problem}
-          </p>
-        )}
-        <StartFooter
-          create={
-            <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
-              {t("Create")}
-            </button>
-          }
-        >
-          {links}
-        </StartFooter>
-      </form>
+      <DegreeForm onCreate={onCreate} links={links} />
       {children}
     </StartPage>
   );
 }
 
-/** Two semesters, as most years have. */
-const splitPeriods = (starts: string, ends: string): PeriodRow[] =>
-  splitYear({ starts, ends }, "semesters", periodNames()).map((period) => ({
+/** The year in equal periods: two semesters, as most years have, unless chosen otherwise. */
+export const splitPeriods = (
+  starts: string,
+  ends: string,
+  split: Split = "semesters",
+): PeriodRow[] =>
+  splitYear({ starts, ends }, split, periodNames()).map((period) => ({
     ...period,
     was: null,
   }));

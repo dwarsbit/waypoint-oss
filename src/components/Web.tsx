@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import App from "@/App";
-import { BUTTON, messageOf } from "@scholarkit/editor/components/Dialog";
-import { StartSection } from "@scholarkit/editor/components/StartPage";
+import { BUTTON, Dialog, messageOf } from "@scholarkit/editor/components/Dialog";
 import { connectToServer } from "@scholarkit/editor/lib/sync";
 import { AppLoading } from "@scholarkit/editor/components/AppShell";
 import {
@@ -16,7 +15,9 @@ import {
 } from "@/lib/server";
 import { serverStore, whenSaved } from "@/lib/store";
 import { templateAddress } from "@scholarkit/degree/template";
+import { DEGREE_FILE } from "@/lib/year";
 import { webAddresses } from "@/lib/web-address";
+import { useProjectStart } from "@scholarkit/account-menu/starts";
 import {
   accountPage,
   pageAddress,
@@ -36,13 +37,15 @@ import { t } from "@scholarkit/i18n";
 import {
   AppSwitcher,
   FeedbackProvider,
+  ProjectsPage,
   SupportProvider,
   systemDetails,
   UpgradeProvider,
 } from "@scholarkit/account-menu";
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
-import { NewDegree } from "./NewDegree";
+import { DegreeForm, filesOf, NewDegree, splitPeriods } from "./NewDegree";
+import { SPLIT_OPTIONS, spanProblem } from "./Forms";
 import { assistantTurn } from "@/lib/ask";
 import { memoryAt } from "@scholarkit/editor/lib/memory";
 import {
@@ -103,11 +106,14 @@ function go(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/** Writes a new degree's first files and waits until the server has them. */
+/**
+ * Writes a new degree's first files and waits until the server has them. A degree that has files
+ * already stays as it is.
+ */
 async function fill(id: string, files: Record<string, string>) {
   const store = serverStore(id, connectToServer);
   try {
-    await store.load();
+    if ((await store.load())[DEGREE_FILE] !== undefined) return;
     for (const [path, source] of Object.entries(files))
       await store.writePage(path, source);
     await whenSaved(store);
@@ -122,20 +128,68 @@ const templateInAddress = () =>
   undefined;
 
 /**
- * A new degree, made in the account, with the account's other degrees under it. With a
- * template in the address, the student chooses the study plan it goes to, or makes one.
+ * The account's study plans, and New study plan. With a template in the address, the student
+ * chooses the study plan it goes to, or makes one.
  */
-function NewDegreePage({ account }: { account: Account }) {
-  const [degrees, setDegrees] = useState<ServerProject[] | null>(null);
+function Degrees({ account }: { account: Account }) {
   const [template] = useState(templateInAddress);
   const to = (id: string) =>
     ADDRESS.of(id) + (template ? `?${new URLSearchParams({ template })}` : "");
+  const create = async (name: string, files: Record<string, string>) => {
+    const degree = await server.createProject(name, "online");
+    await fill(degree.id, files);
+    go(to(degree.id));
+  };
 
+  return (
+    <ProjectsPage
+      appName={APP_NAME}
+      kind="plan"
+      client={server}
+      userId={account.id}
+      mark={<Mark className="size-9" />}
+      corner={switcher}
+      account={accountMenu(account)}
+      notice={
+        template && (
+          <p className={NOTICE}>
+            {t(
+              "Choose the study plan to add the template {template} to, or make a new one.",
+              { template },
+            )}
+          </p>
+        )
+      }
+      hrefOf={to}
+      onOpen={(id) => go(to(id))}
+      start={<FirstDegree account={account} template={template} onCreate={create} />}
+      dialog={(close) => (
+        <Dialog title={t("New study plan")} onClose={close} className="new-project">
+          <div className="mt-3">
+            <DegreeForm onCreate={create} />
+          </div>
+        </Dialog>
+      )}
+    />
+  );
+}
+
+const NOTICE =
+  "mb-4 rounded-lg border border-tint-edge bg-tint-soft px-3 py-2 text-[13px]";
+
+/** The page of an account with no study plans yet: the form for the first one. */
+function FirstDegree({
+  account,
+  template,
+  onCreate,
+}: {
+  account: Account;
+  template?: string;
+  onCreate: (name: string, files: Record<string, string>) => Promise<void>;
+}) {
   useEffect(() => {
     document.title = t("New study plan · Waypoint");
-    server.projects().then(setDegrees, () => setDegrees([]));
   }, []);
-
   return (
     <NewDegree
       guide="https://scholarkit.app/docs/waypoint/getting-started/"
@@ -143,45 +197,51 @@ function NewDegreePage({ account }: { account: Account }) {
       account={accountMenu(account)}
       notice={
         template && (
-          <p className="mb-4 rounded-lg border border-tint-edge bg-tint-soft px-3 py-2 text-[13px]">
-            {degrees !== null && degrees.length > 0
-              ? t(
-                  "Choose the study plan to add the template {template} to, or make a new one.",
-                  { template },
-                )
-              : t("Make a study plan first. The template {template} comes in next.", {
-                  template,
-                })}
+          <p className={NOTICE}>
+            {t("Make a study plan first. The template {template} comes in next.", {
+              template,
+            })}
           </p>
         )
       }
-      onCreate={async (name, files) => {
-        const degree = await server.createProject(name, "online");
-        await fill(degree.id, files);
-        go(to(degree.id));
-      }}
+      onCreate={onCreate}
+    />
+  );
+}
+
+/**
+ * A degree at its address. One just made on the Scholarkit home gets its first year first; only
+ * its owner can write it, and only when the degree has no files.
+ */
+function DegreeAt({ id, account }: { id: string; account: Account }) {
+  const start = useProjectStart(id, async ({ year }) => {
+    if (!year || spanProblem(year.starts, year.ends)) return;
+    const { role } = await server.project(id);
+    if (role !== "owner") return;
+    const split = SPLIT_OPTIONS().find(({ value }) => value === year.split)?.value;
+    await fill(
+      id,
+      filesOf({ ...year, periods: splitPeriods(year.starts, year.ends, split) }),
+    );
+  });
+  if (start === "ready") return <OpenDegreePage id={id} account={account} />;
+  const problem = start === "filling" ? null : start.problem;
+  return (
+    <AppLoading
+      mark={<Mark className="size-[22px]" />}
+      failed={problem !== null}
+      status={problem ?? t("Opening your study plan…")}
     >
-      {degrees !== null && degrees.length > 0 && (
-        <StartSection title={t("Your study plans")}>
-          <ul className="-mx-1 space-y-0.5">
-            {degrees.map((degree) => (
-              <li key={degree.id}>
-                <a
-                  href={to(degree.id)}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    go(to(degree.id));
-                  }}
-                  className="flex items-baseline gap-3 rounded-md px-2.5 py-1.5 hover:bg-muted"
-                >
-                  <span className="min-w-0 flex-1 truncate text-sm">{degree.name}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </StartSection>
+      {problem !== null && (
+        <button
+          type="button"
+          className={BUTTON}
+          onClick={() => window.location.reload()}
+        >
+          {t("Try again")}
+        </button>
       )}
-    </NewDegree>
+    </AppLoading>
   );
 }
 
@@ -298,7 +358,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
 }
 
 /**
- * Waypoint in the browser, on the Scholarkit server: a new degree at /projects, one degree at
+ * Waypoint in the browser, on the Scholarkit server: the account's degrees at /projects, one at
  * /projects/<id>. Signed out, it goes to the server's sign-in page and comes back.
  */
 export function Web() {
@@ -308,7 +368,11 @@ export function Web() {
   useEffect(() => {
     const better = ADDRESS.better(path);
     if (better === null) return;
-    window.history.replaceState(null, "", better + window.location.search);
+    window.history.replaceState(
+      null,
+      "",
+      better + window.location.search + window.location.hash,
+    );
     window.dispatchEvent(new PopStateEvent("popstate"));
   }, [path]);
   const [account, setAccount] = useState<Account | null>(null);
@@ -384,9 +448,9 @@ export function Web() {
           shouldAsk={() => server.shouldAskRating("waypoint")}
         >
           {id ? (
-            <OpenDegreePage key={id} id={id} account={account} />
+            <DegreeAt key={id} id={id} account={account} />
           ) : (
-            <NewDegreePage account={account} />
+            <Degrees account={account} />
           )}
         </FeedbackProvider>
       </SupportProvider>
