@@ -5,6 +5,8 @@
 - **Phone**: your week ahead can come as a notification on your phone, every Monday at 07:00, on Plus and Pro. Turn it on in **Settings**, under **Monday email**. A study plan changed elsewhere now syncs to your phone in the background.
 - **Phone**: before your phone asks whether Waypoint may send notifications, Waypoint says which reminders you get.
 - **Phone**: **Delete account** opens the confirmation on the account page, and after you sign in there it opens right away.
+- **Phone**: signing out clears your study plans and reminders from your phone, after sending the changes you made to your account. If it can't send them, it says which study plans and asks first.
+- **Android**: your sign-in is encrypted by the phone's own key store, and nothing from Waypoint goes into a Google backup or to a new phone. You stay signed in when you update.
 
 ## 0.13.0 (2026-12-21)
 

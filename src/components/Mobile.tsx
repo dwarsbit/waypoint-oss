@@ -31,6 +31,7 @@ import {
   loadPhoneStore,
   usePurchases,
   type OfflineStore,
+  type KeptCopies,
   type PhoneAccount,
   type PhoneStore,
 } from "@scholarkit/mobile";
@@ -293,6 +294,14 @@ const account: PhoneAccount = {
   minVersion: () => server.mobileMinVersion(),
 };
 
+/** What signing out sends to the account and then clears from the phone. */
+const kept: KeptCopies = {
+  docs: cache,
+  server,
+  // The reminders handed to the phone name deadlines and courses.
+  clear: () => replaceNotices([]),
+};
+
 export function Mobile() {
   return (
     <PhoneApp
@@ -301,6 +310,7 @@ export function Mobile() {
       loadingIcon={<Mark className="size-[22px]" />}
       version={__APP_VERSION__}
       account={account}
+      kept={kept}
       openStore={openStore}
       rememberKey={LAST}
       onStart={() => void buttons()}
