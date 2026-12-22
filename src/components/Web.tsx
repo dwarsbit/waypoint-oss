@@ -3,7 +3,7 @@ import App from "@/App";
 import { BUTTON, messageOf } from "@scholarkit/editor/components/Dialog";
 import { StartSection } from "@scholarkit/editor/components/StartPage";
 import { connectToServer } from "@scholarkit/editor/lib/sync";
-import { AppLoading, HomeMark } from "@scholarkit/editor/components/AppShell";
+import { AppLoading } from "@scholarkit/editor/components/AppShell";
 import {
   WaypointServer,
   browserTransport,
@@ -19,7 +19,6 @@ import { templateAddress } from "@scholarkit/degree/template";
 import { webAddresses } from "@/lib/web-address";
 import {
   accountPage,
-  dashboardPage,
   pageAddress,
   signInPage,
   unavailablePage,
@@ -35,6 +34,7 @@ import {
 } from "@/lib/documents";
 import { t } from "@scholarkit/i18n";
 import {
+  AppSwitcher,
   FeedbackProvider,
   SupportProvider,
   systemDetails,
@@ -68,6 +68,13 @@ const loadUsage = () => server.usage();
 
 /** The app's addresses on its own host: the list at /projects, one at /projects/<id>. */
 const ADDRESS = webAddresses(import.meta.env.BASE_URL);
+
+/** Waypoint's icon at the top left, with the list of Scholarkit's apps. */
+const switcher = (
+  <AppSwitcher app="waypoint">
+    <Mark className="size-[22px]" />
+  </AppSwitcher>
+);
 
 /** The avatar at the end of the header, as in the desktop app. */
 const accountMenu = (account: Account, place?: "settings") => (
@@ -132,11 +139,7 @@ function NewDegreePage({ account }: { account: Account }) {
   return (
     <NewDegree
       guide="https://scholarkit.app/docs/waypoint/getting-started/"
-      corner={
-        <HomeMark href={dashboardPage()} label={t("Scholarkit home")}>
-          <Mark className="size-[22px]" />
-        </HomeMark>
-      }
+      corner={switcher}
       account={accountMenu(account)}
       notice={
         template && (
@@ -267,7 +270,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
     <App
       store={store}
       name={info.name}
-      homeHref="/"
+      switcher={switcher}
       onActivated={reportActivation}
       account={accountMenu(account)}
       accountSettings={accountMenu(account, "settings")}

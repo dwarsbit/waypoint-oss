@@ -3,7 +3,9 @@ import { Cloud, FolderOpen } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import App from "@/App";
 import { AccountDialog } from "@/components/AccountDialog";
+import { Mark } from "@/components/Mark";
 import {
+  AppSwitcher,
   FeedbackProvider,
   SupportProvider,
   systemDetails,
@@ -168,8 +170,15 @@ function OpenDegree({
     <App
       store={store}
       name={name}
-      onHome={onHome}
-      homeLabel={t("Your study plans")}
+      switcher={
+        <AppSwitcher
+          app="waypoint"
+          openPage={openAccountPage}
+          list={{ label: t("Your study plans"), onSelect: onHome }}
+        >
+          <Mark className="size-[22px]" />
+        </AppSwitcher>
+      }
       onActivated={onActivated}
       account={account}
       accountSettings={accountSettings}

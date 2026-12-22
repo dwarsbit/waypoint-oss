@@ -23,7 +23,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { SendTurn } from "@scholarkit/assistant";
-import { HomeMark } from "@scholarkit/editor/components/AppShell";
 import { ConfirmDialog } from "@scholarkit/editor/components/ConfirmDialog";
 import { EmptyState } from "@scholarkit/editor/components/EmptyState";
 import {
@@ -196,9 +195,7 @@ const ACTIVATION_DEADLINES = 3;
 export default function App({
   store,
   name,
-  homeHref,
-  onHome,
-  homeLabel,
+  switcher,
   account,
   accountSettings,
   ask,
@@ -227,10 +224,8 @@ export default function App({
   onActivated?: () => void;
   /** The degree's name. */
   name: string;
-  /** Where the app's icon goes: the Scholarkit home in the browser. */
-  homeHref?: string;
-  onHome?: () => void;
-  homeLabel?: string;
+  /** The app's icon with the list of Scholarkit's apps, at the top left; the plain icon without it. */
+  switcher?: ReactNode;
   /** The avatar at the end of the header, or Sign in. None in the demo. */
   account?: ReactNode;
   /** The Account section of the settings. None in the demo. */
@@ -1168,13 +1163,11 @@ export default function App({
                       className="sidebar-head flex h-11 flex-none items-center gap-1 px-2 text-sm font-semibold"
                       onPointerDown={dragWindow}
                     >
-                      <HomeMark
-                        href={homeHref}
-                        onClick={onHome}
-                        label={homeLabel ?? t("Scholarkit home")}
-                      >
-                        <Mark className="size-[22px]" />
-                      </HomeMark>
+                      {switcher ?? (
+                        <span className="mr-1 flex-none">
+                          <Mark className="size-[22px]" />
+                        </span>
+                      )}
                       <span className="min-w-0 flex-1 truncate">{name}</span>
                     </div>
 

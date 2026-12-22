@@ -244,8 +244,6 @@ function DegreeView({
       <App
         store={store}
         name={name}
-        onHome={onHome}
-        homeLabel={t("Your study plans")}
         onActivated={reportActivation}
         account={menu("header")}
         accountSettings={
