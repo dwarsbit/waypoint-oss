@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.1 (unreleased)
+
+- **Phone**: **Settings** no longer scrolls sideways.
+- **Phone**: the switch for the assistant in **Settings** is now called **Enable AI assistant**. The line under it says what goes to Mistral.
+- **Phone**: **Settings** has one row to buy AI credits, **Buy AI credits**. **Buy credits** above it did the same.
+- **Empty views**: a tracker week or a list of deadlines with nothing in it says so in the middle, also on the phone. It said so at the top.
+
 ## 0.16.0 (2026-12-22)
 
 - **Your study plans**: in the browser, Waypoint's start page now lists all your study plans, with the last edited first and a search field. The **⋯** menu next to one renames, deletes or leaves it, as on the Scholarkit home. **New study plan** opens the form in front of the list.

@@ -155,7 +155,7 @@ export function DeadlinesView({
       </div>
 
       {shown.length === 0 ? (
-        <p className="px-5 py-8 text-center text-[13px] text-muted-foreground">
+        <p className="my-auto px-5 py-8 text-center text-[13px] text-muted-foreground">
           {t("No deadlines to show")}
         </p>
       ) : (

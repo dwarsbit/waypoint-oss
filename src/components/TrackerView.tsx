@@ -195,7 +195,7 @@ export function TrackerView({
       {banner && <div className="px-5 pt-3">{banner}</div>}
 
       {items.length === 0 ? (
-        <p className="px-5 py-10 text-center text-[13px] text-muted-foreground">
+        <p className="my-auto px-5 py-10 text-center text-[13px] text-muted-foreground">
           {t("Nothing in the tracker this week.")}
         </p>
       ) : (
