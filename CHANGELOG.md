@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.15.0 (unreleased)
+## 0.15.0 (2026-12-22)
 
 - **App list**: Waypoint's icon at the top left opens a list of the Scholarkit home and all six apps, so you can go from one to another. In the desktop app, the list starts with **Your study plans** and opens the other apps in your browser. From an open study plan in the browser, it leads to the Scholarkit home again; the icon went to the page for a new study plan.
 - **Phone**: the list of study plans has a new look. Your study plans show when each was last edited, and study plans shared with you are in a group of their own.
