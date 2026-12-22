@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.16.1 (unreleased)
+## 0.16.1 (2026-12-22)
 
 - **Phone**: **Settings** no longer scrolls sideways.
 - **Phone**: the switch for the assistant in **Settings** is now called **Enable AI assistant**. The line under it says what goes to Mistral.
