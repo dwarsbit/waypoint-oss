@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.1 (unreleased)
+
+- **Phone**: a study plan you open for the first time no longer says “You're offline” while it syncs.
+
 ## 0.14.0 (2026-12-22)
 
 - **Phone**: your week ahead can come as a notification on your phone, every Monday at 07:00, on Plus and Pro. Turn it on in **Settings**, under **Monday email**. A study plan changed elsewhere now syncs to your phone in the background.
