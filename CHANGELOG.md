@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.14.0 (unreleased)
+## 0.14.0 (2026-12-22)
 
 - **Phone**: your week ahead can come as a notification on your phone, every Monday at 07:00, on Plus and Pro. Turn it on in **Settings**, under **Monday email**. A study plan changed elsewhere now syncs to your phone in the background.
 - **Phone**: before your phone asks whether Waypoint may send notifications, Waypoint says which reminders you get.
