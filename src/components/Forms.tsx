@@ -368,7 +368,7 @@ export const periodNames = (): Record<Exclude<Split, "none">, string> => ({
   blocks: t("Block"),
 });
 
-const SPLIT_OPTIONS = (): Array<{ value: Split; label: string }> => [
+export const SPLIT_OPTIONS = (): Array<{ value: Split; label: string }> => [
   { value: "none", label: t("Not split") },
   { value: "semesters", label: t("Two semesters") },
   { value: "trimesters", label: t("Three trimesters") },

@@ -27,6 +27,40 @@ export function firstFiles(year: Omit<Year, "folder">): Record<string, string> {
   };
 }
 
+/** A first year as the form starts with it: this one, in two semesters. */
+export function firstYear(): FirstYear {
+  const thisYear = new Date().getFullYear();
+  const starts = `${thisYear}-09-01`;
+  const ends = `${thisYear + 1}-07-04`;
+  return { name: t("Year 1"), starts, ends, periods: splitPeriods(starts, ends) };
+}
+
+/** The first year as the form has it. */
+export interface FirstYear {
+  name: string;
+  starts: string;
+  ends: string;
+  periods: PeriodRow[];
+}
+
+/** What is wrong with a first year as filled in, or null. */
+export const firstYearProblem = (year: FirstYear) =>
+  (year.name.trim() ? null : t("Give the year a name.")) ??
+  spanProblem(year.starts, year.ends);
+
+/** The first files of a degree with the year as filled in. */
+export const filesOf = (year: FirstYear) =>
+  firstFiles({
+    name: year.name.trim(),
+    starts: year.starts,
+    ends: year.ends,
+    periods: year.periods
+      .filter(
+        (period) => period.name.trim() && !spanProblem(period.starts, period.ends),
+      )
+      .map(({ name, starts, ends }) => ({ name: name.trim(), starts, ends })),
+  });
+
 /**
  * The page with no degree open: "New study plan", with the degree's name and its
  * first year, the same in the browser and the desktop app. The desktop app
@@ -58,18 +92,8 @@ export function NewDegree({
   /** Under the form, in the card: the recent degrees. */
   children?: ReactNode;
 }) {
-  const thisYear = new Date().getFullYear();
   const [name, setName] = useState("");
-  const [year, setYear] = useState(() => {
-    const starts = `${thisYear}-09-01`;
-    const ends = `${thisYear + 1}-07-04`;
-    return {
-      name: t("Year 1"),
-      starts,
-      ends,
-      periods: splitPeriods(starts, ends),
-    };
-  });
+  const [year, setYear] = useState(firstYear);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const nameInput = useRef<HTMLInputElement>(null);
@@ -90,30 +114,11 @@ export function NewDegree({
           event.preventDefault();
           // An empty name has nothing to create: point at the field.
           if (name.trim() === "") return nameInput.current?.focus();
-          const wrong =
-            (year.name.trim() ? null : t("Give the year a name.")) ??
-            spanProblem(year.starts, year.ends);
+          const wrong = firstYearProblem(year);
           if (wrong) return setProblem(wrong);
           setBusy(true);
           setProblem(null);
-          onCreate(
-            name.trim(),
-            firstFiles({
-              name: year.name.trim(),
-              starts: year.starts,
-              ends: year.ends,
-              periods: year.periods
-                .filter(
-                  (period) =>
-                    period.name.trim() && !spanProblem(period.starts, period.ends),
-                )
-                .map(({ name: periodName, starts, ends }) => ({
-                  name: periodName.trim(),
-                  starts,
-                  ends,
-                })),
-            }),
-          ).catch((error: unknown) => {
+          onCreate(name.trim(), filesOf(year)).catch((error: unknown) => {
             setProblem(messageOf(error));
             setBusy(false);
           });

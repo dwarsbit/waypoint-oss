@@ -3,6 +3,10 @@
 ## 0.15.0 (unreleased)
 
 - **App list**: Waypoint's icon at the top left opens a list of the Scholarkit home and all six apps, so you can go from one to another. In the desktop app, the list starts with **Your study plans** and opens the other apps in your browser. From an open study plan in the browser, it leads to the Scholarkit home again; the icon went to the page for a new study plan.
+- **Phone**: the list of study plans has a new look. Your study plans show when each was last edited, and study plans shared with you are in a group of their own.
+- **Phone**: make a study plan on your phone with **New study plan**, from a name and its first year.
+- **Phone**: tap your picture on the list of study plans for your plan, usage, AI credits and **Sign out**. Before, you had to open a study plan first.
+- **Phone**: Waypoint opens without a connection and lists the study plans it last knew. It asked you to sign in.
 - **Phone**: a study plan you open for the first time no longer says “You're offline” while it syncs.
 - **Phone**: before it reads a course guide or drafts a plan for the first time, Waypoint asks if that may go to Mistral, which runs the assistant's model in the EU. **Send courses to Mistral** in **Settings → Account** turns it off again.
 - **Phone**: **Change plan**, **Buy AI credits** and **Delete account** in **Settings → Account** open in front of Settings. They opened behind it.

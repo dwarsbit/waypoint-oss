@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+} from "react";
+import { GraduationCap } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import App from "@/App";
 import type { Account } from "@scholarkit/editor/lib/account";
@@ -20,8 +28,8 @@ import {
   shouldAsk,
 } from "@/lib/phone-push";
 import {
-  AiConsentSettings,
-  AiConsentSheet,
+  AccountButton,
+  AccountSide,
   PhoneApp,
   indexedDbCache,
   offlineStore,
@@ -32,21 +40,22 @@ import {
   setNoticeButtons,
   StoreServer,
   loadPhoneStore,
-  usePurchases,
   withAiConsent,
   type OfflineStore,
   type KeptCopies,
+  type OpenAccount,
   type PhoneAccount,
   type PhoneStore,
 } from "@scholarkit/mobile";
 import { AssistantError } from "@scholarkit/assistant";
-import { UpgradeProvider } from "@scholarkit/account-menu";
 import type { Scheduler } from "@/lib/use-reminders";
 import { assistantTurn } from "@/lib/ask";
 import { notAllowedText } from "@/lib/plan";
 import { primerPractice } from "@/lib/primer";
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
+import { NewPhoneDegree } from "./phone/NewPhoneDegree";
+import { PhoneSettings } from "./phone/PhoneSettings";
 import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 /**
@@ -127,6 +136,70 @@ const openAccountPage = (path: string) =>
     invoke("open_in_browser", { url: pageAddress(path, url) }),
   );
 
+const loadUsage = () => server.usage();
+
+/** The account's menu and settings, on the list of study plans and in an open one. */
+function Side({
+  account,
+  onSignOut,
+  onPlan,
+  children,
+}: OpenAccount & Pick<ComponentProps<typeof AccountSide>, "children">) {
+  return (
+    <AccountSide
+      account={account}
+      server={storeServer}
+      loadStore={loadStore}
+      bundleId={BUNDLE_ID}
+      openLink={openLink}
+      openAccountPage={openAccountPage}
+      onPlan={onPlan}
+      use="course"
+      menu={(place, upgrade) => (
+        <AccountMenu
+          place={place}
+          signedIn
+          account={account}
+          loadUsage={loadUsage}
+          onManage={() => openAccountPage("/account")}
+          onUpgrade={upgrade}
+          openLink={openLink}
+          onSignOut={onSignOut}
+        />
+      )}
+    >
+      {children}
+    </AccountSide>
+  );
+}
+
+/** The avatar on the list of study plans: the account, before one is open. */
+function ListAccount(props: OpenAccount) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Side {...props}>
+      {({ settings }) => (
+        <>
+          <AccountButton account={props.account} onClick={() => setOpen(true)} />
+          {open && (
+            <PhoneSettings
+              account={settings}
+              version={__APP_VERSION__}
+              onClose={() => setOpen(false)}
+            />
+          )}
+        </>
+      )}
+    </Side>
+  );
+}
+
+/** A study plan of the account, from the phone's copy and in step with the server. */
+const degreeStore = (id: string) =>
+  offlineStore(id, connectPhone, cache, {
+    firstOpen: t("Connect to the internet to open this study plan for the first time."),
+  });
+
 const fail = (error: unknown): never => {
   throw new Error(typeof error === "string" ? error : String(error));
 };
@@ -142,22 +215,16 @@ function OpenDegree({
   account,
   onHome,
   onSignOut,
+  onPlan,
 }: {
   id: string;
   name: string;
   account: Account;
   onHome: () => void;
   onSignOut: () => Promise<void>;
+  onPlan: (plan: string) => void;
 }) {
-  const store = useMemo(
-    () =>
-      offlineStore(id, connectPhone, cache, {
-        firstOpen: t(
-          "Connect to the internet to open this study plan for the first time.",
-        ),
-      }),
-    [id],
-  );
+  const store = useMemo(() => degreeStore(id), [id]);
   // Closed a moment after unmount: React runs effects twice in development, and the second run
   // keeps the same store, which must still be open.
   const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -175,6 +242,7 @@ function OpenDegree({
       account={account}
       onHome={onHome}
       onSignOut={onSignOut}
+      onPlan={onPlan}
     />
   );
 }
@@ -186,6 +254,7 @@ function DegreeView({
   account,
   onHome,
   onSignOut,
+  onPlan,
 }: {
   store: OfflineStore;
   id: string;
@@ -193,6 +262,7 @@ function DegreeView({
   account: Account;
   onHome: () => void;
   onSignOut: () => Promise<void>;
+  onPlan: (plan: string) => void;
 }) {
   const feed = useMemo(() => feedControl(server, id), [id]);
   const week = useMemo(() => weekEmailControl(server, id), [id]);
@@ -208,64 +278,31 @@ function DegreeView({
       if (data.kind === "refresh" && data.project === id) store.wake();
     });
   }, [id, store]);
-  const [phoneStore, setPhoneStore] = useState<PhoneStore | null>(null);
-  useEffect(() => {
-    void loadStore().then(setPhoneStore);
-  }, []);
-  // The plan a purchase just gave, until the account is read again.
-  const [plan, setPlan] = useState<string | null>(null);
-  const purchases = usePurchases({
-    server: storeServer,
-    store: phoneStore,
-    bundleId: BUNDLE_ID,
-    openLink,
-    openAccountPage,
-    onPlan: setPlan,
-  });
-  const shown = plan ? { ...account, plan } : account;
-  const menu = (place: "header" | "settings") => (
-    <AccountMenu
-      place={place}
-      signedIn
-      account={shown}
-      loadUsage={() => server.usage()}
-      onManage={() => openAccountPage("/account")}
-      onUpgrade={purchases.open}
-      openLink={openLink}
-      onSignOut={onSignOut}
-    />
-  );
   return (
-    <UpgradeProvider
-      onUpgrade={purchases.open}
-      openLink={openLink}
-      plan={shown.plan ?? null}
-    >
-      <App
-        store={store}
-        name={name}
-        onActivated={reportActivation}
-        account={menu("header")}
-        accountSettings={
-          <>
-            {menu("settings")}
-            {purchases.rows}
-            <AiConsentSettings use="course" />
-          </>
-        }
-        ask={ask}
-        practice={(course, topic) => openAccountPage(primerPractice(id, course, topic))}
-        read={readGuide}
-        calendar={(url) => server.fetchCalendar(url)}
-        feed={feed}
-        week={week}
-        phonePush={push}
-        templateSource={templates}
-        schedule={schedule}
-        phone={{ onDegrees: onHome, offline: !online, presses: onNoticePress }}
-      />
-      {purchases.sheets}
-      <AiConsentSheet use="course" openLink={openLink} />
+    <>
+      <Side account={account} onSignOut={onSignOut} onPlan={onPlan}>
+        {({ menu, settings }) => (
+          <App
+            store={store}
+            name={name}
+            onActivated={reportActivation}
+            account={menu}
+            accountSettings={settings}
+            ask={ask}
+            practice={(course, topic) =>
+              openAccountPage(primerPractice(id, course, topic))
+            }
+            read={readGuide}
+            calendar={(url) => server.fetchCalendar(url)}
+            feed={feed}
+            week={week}
+            phonePush={push}
+            templateSource={templates}
+            schedule={schedule}
+            phone={{ onDegrees: onHome, offline: !online, presses: onNoticePress }}
+          />
+        )}
+      </Side>
       {asking && (
         <PushAskSheet
           app="Waypoint"
@@ -276,7 +313,9 @@ function DegreeView({
             {
               label: t("Your week, every Monday at 07:00"),
               badge:
-                shown.plan === "plus" || shown.plan === "pro" ? undefined : t("Plus"),
+                account.plan === "plus" || account.plan === "pro"
+                  ? undefined
+                  : t("Plus"),
             },
           ]}
           onAllow={() => {
@@ -289,7 +328,7 @@ function DegreeView({
           }}
         />
       )}
-    </UpgradeProvider>
+    </>
   );
 }
 
@@ -333,19 +372,28 @@ export function Mobile() {
         accountLine: t("One Scholarkit account for Waypoint, Binder and Cursive."),
         opening: t("Opening Waypoint…"),
         openingList: t("Opening your study plans…"),
+        title: t("Study plans"),
         listTitle: t("Your study plans"),
-        empty: t(
-          "Make a study plan in the browser or the desktop app, and it shows here.",
+        empty: t("No study plans yet"),
+        offline: t(
+          "The study plans you opened on this phone still open. Connect to make a new one.",
         ),
+        create: t("New study plan"),
       }}
+      tile={<GraduationCap />}
+      menu={(open) => <ListAccount {...open} />}
+      newProject={(sheet) => (
+        <NewPhoneDegree server={server} openStore={degreeStore} {...sheet} />
+      )}
     >
-      {({ project, account: signedIn, onHome, onSignOut }) => (
+      {({ project, account: signedIn, onHome, onSignOut, onPlan }) => (
         <OpenDegree
           id={project.id}
           name={project.name}
           account={signedIn}
           onHome={onHome}
           onSignOut={onSignOut}
+          onPlan={onPlan}
         />
       )}
     </PhoneApp>
