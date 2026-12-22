@@ -1,6 +1,6 @@
 [package]
 name = "waypoint"
-version = "0.15.0"
+version = "0.16.0"
 description = "Waypoint - plan your courses: deadlines, readings and what to review"
 authors = ["Leon"]
 edition = "2021"

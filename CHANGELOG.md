@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.16.0 (unreleased)
+## 0.16.0 (2026-12-22)
 
 - **Your study plans**: in the browser, Waypoint's start page now lists all your study plans, with the last edited first and a search field. The **⋯** menu next to one renames, deletes or leaves it, as on the Scholarkit home. **New study plan** opens the form in front of the list.
 - **Scholarkit home**: **New study plan** opens the form there, and **Create** takes you to the new study plan in Waypoint.
