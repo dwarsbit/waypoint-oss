@@ -1,8 +1,10 @@
 # Changelog
 
-## 0.14.1 (unreleased)
+## 0.15.0 (unreleased)
 
 - **Phone**: a study plan you open for the first time no longer says “You're offline” while it syncs.
+- **Phone**: before it reads a course guide or drafts a plan for the first time, Waypoint asks if that may go to Mistral, which runs the assistant's model in the EU. **Send courses to Mistral** in **Settings → Account** turns it off again.
+- **Phone**: **Change plan**, **Buy AI credits** and **Delete account** in **Settings → Account** open in front of Settings. They opened behind it.
 
 ## 0.14.0 (2026-12-22)
 

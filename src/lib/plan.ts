@@ -215,6 +215,10 @@ export const planNeedsPlan = (error: unknown) =>
 export const planUsedUp = (error: unknown) =>
   error instanceof AssistantError && error.code === "used_up";
 
+/** Why nothing reached the model: the person didn't allow sending to Mistral. */
+export const notAllowedText = () =>
+  t("Nothing was sent. Allow sending to Mistral to use the assistant.");
+
 /** Why a plan couldn't be drafted, for the person. */
 export function planProblem(error: unknown): string {
   if (error instanceof PlanError)
@@ -235,6 +239,8 @@ export function planProblem(error: unknown): string {
       return t("This deadline's notes are too long. Shorten them and try again.");
     case "offline":
       return t("The server can't be reached. Check your connection.");
+    case "not_allowed":
+      return notAllowedText();
     case "off":
     case "model_unavailable":
       return t("The assistant isn't available right now. Try again later.");

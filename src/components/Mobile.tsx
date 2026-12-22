@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import App from "@/App";
 import type { Account } from "@scholarkit/editor/lib/account";
 import { connectTo, type Connect } from "@scholarkit/editor/lib/sync";
+import type { WaypointImportRequest } from "@scholarkit/contracts";
 import { t } from "@scholarkit/i18n";
 import {
   WaypointServer,
@@ -19,6 +20,8 @@ import {
   shouldAsk,
 } from "@/lib/phone-push";
 import {
+  AiConsentSettings,
+  AiConsentSheet,
   PhoneApp,
   indexedDbCache,
   offlineStore,
@@ -30,14 +33,17 @@ import {
   StoreServer,
   loadPhoneStore,
   usePurchases,
+  withAiConsent,
   type OfflineStore,
   type KeptCopies,
   type PhoneAccount,
   type PhoneStore,
 } from "@scholarkit/mobile";
+import { AssistantError } from "@scholarkit/assistant";
 import { UpgradeProvider } from "@scholarkit/account-menu";
 import type { Scheduler } from "@/lib/use-reminders";
 import { assistantTurn } from "@/lib/ask";
+import { notAllowedText } from "@/lib/plan";
 import { primerPractice } from "@/lib/primer";
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
@@ -53,7 +59,15 @@ import { pageAddress } from "@scholarkit/account-menu/addresses";
 const server = new WaypointServer(desktopTransport);
 const reportActivation = () => void server.reportActivation();
 const templates = templateSource(server);
-const ask = assistantTurn();
+/** Why a guide wasn't read or a plan not drafted: the person didn't allow it. */
+const notAllowed = () =>
+  new AssistantError("not_allowed", "Sending to Mistral isn't allowed.");
+// Nothing goes to the model before the person allows it, once.
+const ask = withAiConsent(assistantTurn(), notAllowed);
+const readGuide = withAiConsent(
+  (request: WaypointImportRequest) => server.importSyllabus(request),
+  () => new Error(notAllowedText()),
+);
 // The spike's name for the phone's copies, so degrees opened then still open offline.
 const cache = indexedDbCache("waypoint-offline", "degrees");
 const LAST = "waypoint.phone.degree";
@@ -238,11 +252,12 @@ function DegreeView({
           <>
             {menu("settings")}
             {purchases.rows}
+            <AiConsentSettings use="course" />
           </>
         }
         ask={ask}
         practice={(course, topic) => openAccountPage(primerPractice(id, course, topic))}
-        read={(request) => server.importSyllabus(request)}
+        read={readGuide}
         calendar={(url) => server.fetchCalendar(url)}
         feed={feed}
         week={week}
@@ -252,6 +267,7 @@ function DegreeView({
         phone={{ onDegrees: onHome, offline: !online, presses: onNoticePress }}
       />
       {purchases.sheets}
+      <AiConsentSheet use="course" openLink={openLink} />
       {asking && (
         <PushAskSheet
           app="Waypoint"
