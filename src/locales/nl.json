@@ -179,7 +179,9 @@
   "Go back": "Terug",
   "Add to {target}": "Aan {target} toevoegen",
   "{count} credits": "{count} studiepunten",
+  "Your teacher took this back. Waypoint keeps it until you delete it.": "Je docent heeft dit teruggetrokken. Waypoint bewaart het tot je het verwijdert.",
   "Your teacher took it out of the template. Waypoint keeps it until you delete it.": "Je docent heeft het uit het sjabloon gehaald. Waypoint bewaart het tot je het verwijdert.",
+  "Taken back": "Teruggetrokken",
   "Removed from the template": "Uit het sjabloon gehaald",
   "New": "Nieuw",
   "Your teacher moved it from {day}.": "Je docent heeft het verplaatst van {day}.",
@@ -187,6 +189,7 @@
   "{count} new": "{count} nieuw",
   "{count} moved": "{count} verplaatst",
   "{count} removed": "{count} verdwenen",
+  "Work from your teachers in Primer": "Werk van je docenten in Primer",
   "{teacher} changed {template}": "{teacher} heeft {template} gewijzigd",
   "Your teachers changed their templates": "Je docenten hebben hun sjablonen gewijzigd",
   "What you wrote stays as it was.": "Wat je schreef blijft zoals het was.",
@@ -485,6 +488,8 @@
   "Done today": "Vandaag klaar",
   "Done {day}": "Klaar {day}",
   "{day} {time}": "{day} {time}",
+  "Open in Primer": "Openen in Primer",
+  "Open the recording": "Opname openen",
   "{count} things from earlier aren't done yet in {course}.": {
     "one": "{count} ding van eerder is nog niet klaar in {course}.",
     "other": "{count} dingen van eerder zijn nog niet klaar in {course}."
@@ -838,7 +843,6 @@
   },
   "{name} due {day}": "{name} moet af {day}",
   "about {time}": "ongeveer {time}",
-  "Open the recording": "Opname openen",
   "{done} of {count} steps": {
     "one": "{done} van {count} stap",
     "other": "{done} van {count} stappen"

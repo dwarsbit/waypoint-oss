@@ -940,18 +940,29 @@ function CourseRows({
 }
 
 /** What the teacher changed on an entry, until it is seen. */
-export function TemplateMark({ template }: { template?: TemplateRef | null }) {
+export function TemplateMark({
+  template,
+  quiz,
+}: {
+  template?: TemplateRef | null;
+  /** The quiz it is, for one a teacher gave in Primer. */
+  quiz?: string;
+}) {
   const change = template?.change;
   if (!change) return null;
   if (change.kind === "removed")
     return (
       <span
         className={cn(PILL, "flex-none bg-destructive/10 text-destructive")}
-        title={t(
-          "Your teacher took it out of the template. Waypoint keeps it until you delete it.",
-        )}
+        title={
+          quiz
+            ? t("Your teacher took this back. Waypoint keeps it until you delete it.")
+            : t(
+                "Your teacher took it out of the template. Waypoint keeps it until you delete it.",
+              )
+        }
       >
-        {t("Removed from the template")}
+        {quiz ? t("Taken back") : t("Removed from the template")}
       </span>
     );
   return change.kind === "new" ? (
@@ -981,10 +992,13 @@ export function TemplateBanner({
 }) {
   const counts = { added: 0, moved: 0, removed: 0 };
   const sources = new Set<string>();
+  // Quizzes and assignments come from the teacher's class in Primer, not from a new version of the template.
+  let quizzesOnly = true;
   for (const course of courses)
     for (const entry of [...course.deadlines, ...course.items, ...course.topics]) {
       const change = entry.template?.change;
       if (!change || (change.kind === "removed" && change.seen)) continue;
+      if (!("quiz" in entry && entry.quiz)) quizzesOnly = false;
       if (course.template) sources.add(course.template.source);
       if (change.kind === "new") counts.added++;
       else if (change.kind === "moved") counts.moved++;
@@ -1014,17 +1028,21 @@ export function TemplateBanner({
       />
       <span className="min-w-0 flex-1 basis-60">
         <span className="font-semibold">
-          {first && about.length === 1
-            ? t("{teacher} changed {template}", {
-                teacher: first.by,
-                template: first.name,
-              })
-            : t("Your teachers changed their templates")}
+          {quizzesOnly
+            ? t("Work from your teachers in Primer")
+            : first && about.length === 1
+              ? t("{teacher} changed {template}", {
+                  teacher: first.by,
+                  template: first.name,
+                })
+              : t("Your teachers changed their templates")}
         </span>
         : {parts}. {t("What you wrote stays as it was.")}
-        {note && <span className="mt-0.5 block text-muted-foreground">“{note}”</span>}
+        {note && !quizzesOnly && (
+          <span className="mt-0.5 block text-muted-foreground">“{note}”</span>
+        )}
       </span>
-      {first && about.length === 1 && (
+      {first && about.length === 1 && !quizzesOnly && (
         <a
           className={BUTTON + " inline-flex items-center"}
           href={first.url}

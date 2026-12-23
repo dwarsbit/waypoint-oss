@@ -9,7 +9,8 @@
     "./year": "./src/year.ts",
     "./tracker": "./src/tracker.ts",
     "./audit": "./src/audit.ts",
-    "./template": "./src/template.ts"
+    "./template": "./src/template.ts",
+    "./class-work": "./src/class-work.ts"
   },
   "scripts": {
     "lint": "eslint .",

@@ -200,7 +200,7 @@ export function useDegree(store: DegreeStore) {
       const deadlines = added
         ? [...course.deadlines, saved]
         : course.deadlines.map((deadline) =>
-            deadline.id === draft.id ? saved : deadline,
+            deadline.id === draft.id ? { ...deadline, ...saved } : deadline,
           );
       writeCourseFile({ ...course, deadlines });
       // Read back, for the id the file gives it.
@@ -254,7 +254,8 @@ export function useDegree(store: DegreeStore) {
               ? -1
               : items.findIndex((item) => item.id === draft.id);
           if (at < 0) items = [...items, saved];
-          else items[at] = saved;
+          // The form knows nothing of the template or the platform an item came from.
+          else items[at] = { ...items[at], ...saved };
         }
         return { ...course, items };
       });

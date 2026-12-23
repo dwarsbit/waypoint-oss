@@ -8,6 +8,8 @@ import {
 import { toBase64 } from "@scholarkit/editor/lib/project-doc";
 import { t } from "@scholarkit/i18n";
 import type {
+  CourseWork,
+  CourseWorkResponse,
   BinderItemsStatusRequest,
   BinderItemsStatusResponse,
   MobileMinVersionResponse,
@@ -234,6 +236,17 @@ export class WaypointServer extends AccountServer {
     );
   }
 
+  /** What the teacher gave the classes of a template's course in Primer. */
+  async courseWork(address: string, course: string): Promise<CourseWork[]> {
+    const query = new URLSearchParams({ template: address, course });
+    return (
+      await this.call<CourseWorkResponse>(
+        "GET",
+        `/api/primer/course-work?${query.toString()}`,
+      )
+    ).work;
+  }
+
   /** Counts one more add of a template. Who added it is never kept. */
   async templateAdded(address: string): Promise<void> {
     const [at = "", slug = ""] = address.split("/");
@@ -313,6 +326,8 @@ export interface TemplateSource {
     since?: number,
   ): Promise<WaypointTemplatePublic>;
   added(address: string): Promise<void>;
+  /** The quizzes a course of the template got in Primer. It needs an account. */
+  work(address: string, course: string): Promise<CourseWork[]>;
   /** Copies the template's Primer deck to the student: for the study plan, when it is in the account. */
   deck(address: string, degree: string | null): Promise<WaypointTemplateDeckResponse>;
 }
@@ -320,6 +335,7 @@ export interface TemplateSource {
 export const templateSource = (server: WaypointServer): TemplateSource => ({
   get: (address, version, since) => server.template(address, version, since),
   added: (address) => server.templateAdded(address),
+  work: (address, course) => server.courseWork(address, course),
   deck: (address, degree) => server.templateDeck(address, { degree }),
 });
 

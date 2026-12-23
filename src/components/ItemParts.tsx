@@ -95,10 +95,13 @@ export function whenText(item: TrackerItem, today: Day): string {
   return item.time ? t("{day} {time}", { day, time: item.time }) : day;
 }
 
-/** A link to a lecture's recording, when it has one that is a link. */
-export function recordingLink(item: TrackerItem): string | null {
+/** Where an item opens: a teacher's quiz or assignment, or a lecture's recording when that is a link. */
+export function itemLink(item: TrackerItem): { href: string; label: string } | null {
+  if (item.quiz) return { href: item.quiz, label: t("Open in Primer") };
   const value = item.recording.trim();
-  return /^https?:\/\/\S+$/i.test(value) ? value : null;
+  return /^https?:\/\/\S+$/i.test(value)
+    ? { href: value, label: t("Open the recording") }
+    : null;
 }
 
 /**

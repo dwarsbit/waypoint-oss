@@ -28,7 +28,7 @@ import {
   ITEM_ICONS,
   itemKey,
   progressText,
-  recordingLink,
+  itemLink,
   whenText,
 } from "./ItemParts";
 
@@ -259,7 +259,7 @@ function ItemRow({
         (one) => one.course.path === course.path && one.deadline.title === item.for,
       )?.deadline
     : undefined;
-  const link = recordingLink(item);
+  const link = itemLink(item);
   const progress =
     item.progress && item.kind !== "lecture" ? (
       <Bar
@@ -330,18 +330,18 @@ function ItemRow({
         {progress}
         <span className="truncate">{progressText(item)}</span>
         <CalendarMark calendar={item.calendar} />
-        <TemplateMark template={item.template} />
+        <TemplateMark template={item.template} quiz={item.quiz} />
         <BinderChip item={item} />
         <NotesButton course={course} item={item} />
         {link && (
           <a
-            href={link}
+            href={link.href}
             target="_blank"
             rel="noreferrer"
             onClick={(event) => event.stopPropagation()}
             className="flex-none text-tint-foreground hover:underline"
-            aria-label={t("Open the recording")}
-            title={t("Open the recording")}
+            aria-label={link.label}
+            title={link.label}
           >
             <ExternalLink className="size-3.5" aria-hidden />
           </a>

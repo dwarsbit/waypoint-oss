@@ -179,7 +179,9 @@
   "Go back": "Zurück",
   "Add to {target}": "Zu {target} hinzufügen",
   "{count} credits": "{count} Leistungspunkte",
+  "Your teacher took this back. Waypoint keeps it until you delete it.": "Deine Lehrperson hat das zurückgezogen. Waypoint behält es, bis du es löschst.",
   "Your teacher took it out of the template. Waypoint keeps it until you delete it.": "Deine Lehrkraft hat es aus der Vorlage genommen. Waypoint behält es, bis du es löschst.",
+  "Taken back": "Zurückgezogen",
   "Removed from the template": "Aus der Vorlage entfernt",
   "New": "Neu",
   "Your teacher moved it from {day}.": "Deine Lehrkraft hat es vom {day} verschoben.",
@@ -187,6 +189,7 @@
   "{count} new": "{count} neu",
   "{count} moved": "{count} verschoben",
   "{count} removed": "{count} entfernt",
+  "Work from your teachers in Primer": "Arbeit von deinen Lehrpersonen in Primer",
   "{teacher} changed {template}": "{teacher} hat {template} geändert",
   "Your teachers changed their templates": "Deine Lehrkräfte haben ihre Vorlagen geändert",
   "What you wrote stays as it was.": "Was du geschrieben hast, bleibt, wie es war.",
@@ -485,6 +488,8 @@
   "Done today": "Heute erledigt",
   "Done {day}": "Erledigt {day}",
   "{day} {time}": "{day} {time}",
+  "Open in Primer": "In Primer öffnen",
+  "Open the recording": "Aufzeichnung öffnen",
   "{count} things from earlier aren't done yet in {course}.": {
     "one": "{count} Sache von vorher ist in {course} noch nicht erledigt.",
     "other": "{count} Sachen von vorher sind in {course} noch nicht erledigt."
@@ -838,7 +843,6 @@
   },
   "{name} due {day}": "{name} fällig {day}",
   "about {time}": "etwa {time}",
-  "Open the recording": "Aufzeichnung öffnen",
   "{done} of {count} steps": {
     "one": "{done} von {count} Schritt",
     "other": "{done} von {count} Schritten"

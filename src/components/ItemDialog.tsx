@@ -119,6 +119,7 @@ export function ItemDialog({
             // The lecture's notes page stays linked: Take notes links it, not this dialog.
             page: kind === "lecture" ? (item?.page ?? null) : null,
             ...(kind === "reading" ? splitWorkId(workId) : {}),
+            ...(item?.quiz ? { quiz: item.quiz } : {}),
             done: item?.done ?? null,
             notes: notes.trim(),
             otherLines: item?.otherLines ?? [],

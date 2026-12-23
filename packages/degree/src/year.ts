@@ -404,6 +404,8 @@ export interface Course {
   subject?: QuizSubject | null;
   /** The template it was added from; null or absent for none. */
   template?: CourseTemplate | null;
+  /** The quizzes a teacher gave with that template which Waypoint put in; absent for none. */
+  quizzes?: CourseQuiz[];
   deadlines: Deadline[];
   /** Its readings, exercises and lectures, as the file has them. */
   items: TrackerItem[];
@@ -503,6 +505,8 @@ export interface TrackerItem {
   calendar?: CalendarRef | null;
   /** The template it comes from, and what the teacher changed until it is seen. */
   template?: TemplateRef | null;
+  /** For an exercise: the address of the teacher's quiz in Primer it is. */
+  quiz?: string;
   /** The day it was done; null while it isn't. */
   done: Day | null;
   notes: string;
@@ -628,6 +632,49 @@ function readPeriodMap(value: string): Record<string, string> {
 const writePeriodMap = (map: Record<string, string>) =>
   Object.entries(map)
     .map(([from, to]) => `${from} = ${to}`)
+    .join(", ");
+
+/** A teacher's quiz or assignment Waypoint put in a course (class-work.ts), as it was then. */
+export interface CourseQuiz {
+  /** Its id, which its tracker item has as `Template`. */
+  id: string;
+  /** The day and time it was due; null for none. */
+  due: { day: Day; time: string | null } | null;
+  /** The day of the last result that was counted; null before one. */
+  answered: Day | null;
+  /** For an assignment: the day it was first seen as handed in. */
+  handedIn?: Day;
+}
+
+const COURSE_QUIZ =
+  /^([A-Za-z0-9_-]{1,40})(?:[ \t]+due[ \t]+(\d{4}-\d{2}-\d{2})(?:[ \t]+(\d{2}:\d{2}))?)?(?:[ \t]+handed in[ \t]+(\d{4}-\d{2}-\d{2}))?(?:[ \t]+answered[ \t]+(\d{4}-\d{2}-\d{2}))?$/;
+
+/** "Ab12 due 2027-03-23, Cd34 due 2027-03-30 17:00 answered 2027-03-29", as `quizzes` holds it; null when it can't be read. */
+function readCourseQuizzes(value: string): CourseQuiz[] | null {
+  const found = value.split(",").map((one) => COURSE_QUIZ.exec(one.trim()));
+  if (found.some((one) => !one)) return null;
+  return found.map((one) => {
+    const [, id, day, time, handedIn, answered] = one!;
+    return {
+      id,
+      due:
+        day && isDay(day) ? { day, time: time && TIME.test(time) ? time : null } : null,
+      answered: answered && isDay(answered) ? answered : null,
+      ...(handedIn && isDay(handedIn) ? { handedIn } : {}),
+    };
+  });
+}
+
+const writeCourseQuizzes = (quizzes: CourseQuiz[]) =>
+  quizzes
+    .map(({ id, due, answered, handedIn }) =>
+      [
+        id,
+        ...(due ? [`due ${due.day}${due.time ? ` ${due.time}` : ""}`] : []),
+        ...(handedIn ? [`handed in ${handedIn}`] : []),
+        ...(answered ? [`answered ${answered}`] : []),
+      ].join(" "),
+    )
     .join(", ");
 
 /** A page of a course's notes: its file id, and its path then, which finds it when its id changed. */
@@ -831,6 +878,7 @@ const ITEM_KEYS: Record<string, keyof TrackerItem> = {
   binder: "binder",
   doi: "doi",
   isbn: "isbn",
+  quiz: "quiz",
   "notes page": "page",
   calendar: "calendar",
   "calendar change": "calendar",
@@ -931,6 +979,7 @@ function readItem(title: string, lines: string[]): Omit<TrackerItem, "id"> | nul
         } else if (key === "where" || key === "recording" || key === "for")
           item[key] = value;
         else if ((key === "doi" || key === "isbn") && value) item[key] = value;
+        else if (key === "quiz" && /^https?:\/\/\S+$/.test(value)) item.quiz = value;
         else item.otherLines.push(line);
         continue;
       }
@@ -959,6 +1008,7 @@ function writeItem(item: TrackerItem): string {
     ...(item.for.trim() ? [`- For: ${item.for.trim()}`] : []),
     ...(item.doi?.trim() ? [`- DOI: ${item.doi.trim()}`] : []),
     ...(item.isbn?.trim() ? [`- ISBN: ${item.isbn.trim()}`] : []),
+    ...(item.quiz ? [`- Quiz: ${item.quiz}`] : []),
     ...(item.binder ? [`- Binder: ${writeBinderRef(item.binder)}`] : []),
     ...(item.page ? [`- Notes page: ${writeNotesPageRef(item.page)}`] : []),
     ...calendarLines(item.calendar?.id ? item.calendar : null),
@@ -1133,6 +1183,7 @@ export function readCourse(path: string, source: string): Course {
   let notes: string | null = null;
   let platform = "";
   let subject: QuizSubject | null = null;
+  let quizzes: CourseQuiz[] = [];
   const template: CourseTemplate = {
     source: "",
     version: 0,
@@ -1153,6 +1204,7 @@ export function readCourse(path: string, source: string): Course {
     const notesAt = known("notes", line);
     const platformAt = /^platform:[ \t]*(.*?)[ \t]*$/i.exec(line)?.[1];
     const subjectAt = known("subject", line)?.trim().toLowerCase();
+    const quizzesAt = /^quizzes:[ \t]*(.*?)[ \t]*$/i.exec(line)?.[1];
     const templateKey =
       /^template( version| course| periods| updates)?:[ \t]*(.*?)[ \t]*$/i.exec(line);
     if (templateKey) {
@@ -1165,7 +1217,9 @@ export function readCourse(path: string, source: string): Course {
       else if (which === "updates") template.updates = !/^(off|no|false)$/i.test(value);
       else if (!which && value) template.source = value;
       else properties.push(line);
-    } else if (grading !== undefined && readScale(grading)) scale = readScale(grading);
+    } else if (quizzesAt && readCourseQuizzes(unquote(quizzesAt)))
+      quizzes = readCourseQuizzes(unquote(quizzesAt)) ?? [];
+    else if (grading !== undefined && readScale(grading)) scale = readScale(grading);
     else if (passing !== undefined && passing.trim()) pass = passing.trim();
     else if (aim !== undefined && aim.trim()) goal = aim.trim();
     else if (worth !== undefined && /^\d+(?:[.,]\d+)?$/.test(worth.trim()))
@@ -1242,6 +1296,7 @@ export function readCourse(path: string, source: string): Course {
     platform,
     subject,
     template: template.source ? template : null,
+    ...(quizzes.length > 0 ? { quizzes } : {}),
     deadlines: withIds(deadlines),
     items: withIds(items),
     properties: properties.join("\n"),
@@ -1322,6 +1377,9 @@ export function writeCourse(course: Course): string {
             : []),
           ...(course.template.updates ? [] : ["template updates: off"]),
         ]
+      : []),
+    ...(course.quizzes?.length
+      ? [`quizzes: ${JSON.stringify(writeCourseQuizzes(course.quizzes))}`]
       : []),
     ...(course.properties ? [course.properties] : []),
   ];

@@ -180,6 +180,7 @@ The front matter:
 | `template version` | The version of the template the course has, as `5`.                                                                                                                                                                                                       |
 | `template course`  | The course's file in the template, as `"2026–27/Cognitive neuroscience.md"`.                                                                                                                                                                              |
 | `template periods` | The template's periods that a period of this year stands for, when their names differ, as `"Semester 2 = Block 3"`. Optional.                                                                                                                             |
+| `quizzes`          | What the teacher gave in Primer and Waypoint put in the course, comma-separated: `<id> due YYYY-MM-DD HH:MM handed in YYYY-MM-DD answered YYYY-MM-DD`, quoted. Optional. Waypoint writes it; see [Work from a teacher](#work-from-a-teacher).             |
 | `template updates` | `off` when the course no longer follows the teacher's changes. Without it, it does.                                                                                                                                                                       |
 
 The file's name is the course's name when the course is made. Renaming
@@ -237,6 +238,7 @@ reading, an exercise or a lecture. Its text is its name. A list of
 | `ISBN`            | For a reading: its ISBN, when it has no DOI. Optional. **Add to Binder** looks the reading up by it.                                         |
 | `Binder`          | For a reading: the Binder item it is, in your Scholarkit account, as `<binder id>/<item id> · <item path>`. Optional.                        |
 | `Notes page`      | For a lecture: its page in the course's `notes`, as `<file id> · <page path>`. Waypoint writes it on **Take notes**. Optional.               |
+| `Quiz`            | For a teacher's quiz or assignment in Primer: its address. Waypoint writes it; see [Work from a teacher](#work-from-a-teacher). Optional.    |
 | `Calendar`        | The learning platform's event it comes from, as for a deadline. Optional.                                                                    |
 | `Calendar change` | What the platform changed, as for a deadline. Optional.                                                                                      |
 | `Template`        | The entry's id in its template, as for a deadline. Optional.                                                                                 |
@@ -362,7 +364,7 @@ which courses of a group to add.
 
 A template leaves out what is the teacher's own: grades, statuses, done
 days and ticked steps, checks, `goal`, `notes`, `Document`, `Notes page`,
-`Binder`, `Calendar` and the learning platform link. Pages to read keep
+`Binder`, `Calendar`, `quizzes` and the learning platform link. Pages to read keep
 their number, not how far the teacher got. The notes under deadlines,
 items and topics are left out unless the teacher includes them.
 
@@ -399,6 +401,32 @@ where the student kept what the template had:
 
 **Mark as seen** takes `new` and `moved from` off, and makes `removed` into
 `removed, seen`, as for the learning platform.
+
+### Work from a teacher
+
+A teacher's class in Primer can follow a course of their template. Waypoint
+asks for what those classes were given as often as it checks the template,
+with `template updates` not `off`, and puts it in the student's course. With
+a student account linked to the Scholarkit account that is in one of the
+classes, only that class counts.
+
+- A quiz or an assignment with a due date is an `exercise` in the tracker on
+  that day, with its address as `Quiz`, its id as `Template` and
+  `Template change: new`. Work without one isn't in the tracker.
+- When the teacher moves the due date, work the student kept on that day
+  moves too, with `Template change: moved from YYYY-MM-DD`.
+- Work the student deleted doesn't come back. Work the teacher took back
+  stays, with `Template change: removed`, unless it was done.
+- A quiz that was answered is `Done` on that day, and its score is a check of
+  its topic: the one with the same `Template` id, else with the same name.
+  Each day counts once, and only once the right answers show.
+- An assignment is `Done` on the day it was handed in. Its points are a check
+  of its topic, on the day the teacher gave it back.
+
+`quizzes` in the front matter keeps the day each of them had, when an
+assignment was handed in and when a result was last counted, so Waypoint
+knows what the student changed. Work with a due date outside the course's
+year is left out.
 
 ## What Waypoint works out
 

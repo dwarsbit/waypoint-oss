@@ -179,7 +179,9 @@
   "Go back": "Go back",
   "Add to {target}": "Add to {target}",
   "{count} credits": "{count} credits",
+  "Your teacher took this back. Waypoint keeps it until you delete it.": "Your teacher took this back. Waypoint keeps it until you delete it.",
   "Your teacher took it out of the template. Waypoint keeps it until you delete it.": "Your teacher took it out of the template. Waypoint keeps it until you delete it.",
+  "Taken back": "Taken back",
   "Removed from the template": "Removed from the template",
   "New": "New",
   "Your teacher moved it from {day}.": "Your teacher moved it from {day}.",
@@ -187,6 +189,7 @@
   "{count} new": "{count} new",
   "{count} moved": "{count} moved",
   "{count} removed": "{count} removed",
+  "Work from your teachers in Primer": "Work from your teachers in Primer",
   "{teacher} changed {template}": "{teacher} changed {template}",
   "Your teachers changed their templates": "Your teachers changed their templates",
   "What you wrote stays as it was.": "What you wrote stays as it was.",
@@ -485,6 +488,8 @@
   "Done today": "Done today",
   "Done {day}": "Done {day}",
   "{day} {time}": "{day} {time}",
+  "Open in Primer": "Open in Primer",
+  "Open the recording": "Open the recording",
   "{count} things from earlier aren't done yet in {course}.": {
     "one": "{count} thing from earlier isn't done yet in {course}.",
     "other": "{count} things from earlier aren't done yet in {course}."
@@ -838,7 +843,6 @@
   },
   "{name} due {day}": "{name} due {day}",
   "about {time}": "about {time}",
-  "Open the recording": "Open the recording",
   "{done} of {count} steps": {
     "one": "{done} of {count} step",
     "other": "{done} of {count} steps"

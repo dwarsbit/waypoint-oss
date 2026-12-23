@@ -155,8 +155,8 @@ export function withTemplateIds(
 /**
  * A course as it goes in a template: what everyone taking it shares, and none
  * of what is the teacher's own (grades, statuses, done days, checks, linked
- * documents, notes pages, Binder items, learning platform events). Notes come
- * along only when asked for.
+ * documents, notes pages, Binder items, learning platform events, another
+ * teacher's quizzes). Notes come along only when asked for.
  */
 export function templateCourse(course: Course, includeNotes = false): Course {
   const notes = (text: string) => (includeNotes ? text : "");
@@ -167,6 +167,7 @@ export function templateCourse(course: Course, includeNotes = false): Course {
     goal: "",
     notes: null,
     template: null,
+    quizzes: [],
     deadlines: course.deadlines.map((deadline) => ({
       ...deadline,
       grade: undefined,
@@ -177,16 +178,18 @@ export function templateCourse(course: Course, includeNotes = false): Course {
       notes: notes(deadline.notes),
       steps: deadline.steps.map((step) => ({ ...step, done: false })),
     })),
-    items: course.items.map((item) => ({
-      ...item,
-      progress: item.progress ? { done: 0, total: item.progress.total } : null,
-      binder: null,
-      page: null,
-      calendar: null,
-      template: ref(item),
-      done: null,
-      notes: notes(item.notes),
-    })),
+    items: course.items
+      .filter((item) => !item.quiz)
+      .map((item) => ({
+        ...item,
+        progress: item.progress ? { done: 0, total: item.progress.total } : null,
+        binder: null,
+        page: null,
+        calendar: null,
+        template: ref(item),
+        done: null,
+        notes: notes(item.notes),
+      })),
     topics: course.topics.map((topic) => ({
       ...topic,
       template: ref(topic),

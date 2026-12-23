@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { WaypointTemplatePublic } from "@scholarkit/contracts";
+import type { CourseWork, WaypointTemplatePublic } from "@scholarkit/contracts";
+import { followClassWork } from "@scholarkit/degree/class-work";
 import { followTemplate, templateAddress } from "@scholarkit/degree/template";
 import type { TemplateSource } from "./server";
 import type { OpenDegree } from "./use-degree";
@@ -41,6 +42,31 @@ function writeChecked(at: number) {
     localStorage.setItem(CHECKED, String(at));
   } catch {
     // A private window: it checks again next time.
+  }
+}
+
+/** Puts the quizzes teachers gave in Primer in the courses added from their template. */
+async function putQuizzes(
+  source: TemplateSource,
+  address: string,
+  courses: Course[],
+  degree: { readonly current: OpenDegree },
+) {
+  for (const { path, template } of courses) {
+    if (!template?.course) continue;
+    let work: CourseWork[];
+    try {
+      work = await source.work(address, template.course);
+    } catch {
+      // Signed out or offline: the courses stay as they are.
+      return;
+    }
+    const { years } = degree.current;
+    const year = years.find((one) => isCoursePath(path, one.folder));
+    // The course as it is now: the student may have changed it while this ran.
+    const own = degree.current.allCourses().find((one) => one.path === path);
+    const next = own && year && followClassWork(own, year, work);
+    if (next) degree.current.putCourses([next]);
   }
 }
 
@@ -94,7 +120,10 @@ export function useTemplateFollow(
             .reverse(),
         });
         const behind = courses.filter((one) => one.template!.version < newest.version);
-        if (behind.length === 0) continue;
+        if (behind.length === 0) {
+          await putQuizzes(source, templateAddress(address)!, courses, latest);
+          continue;
+        }
         const versions = new Map<number, Record<string, string>>();
         const changed: Course[] = [];
         for (const course of behind) {
@@ -126,6 +155,7 @@ export function useTemplateFollow(
           if (followed) changed.push(followed.course);
         }
         latest.current.putCourses(changed);
+        await putQuizzes(source, templateAddress(address)!, courses, latest);
       }
       setNews(found);
       const at = Date.now();

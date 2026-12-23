@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0 (unreleased)
+
+- **Quizzes from your teacher**: when you follow a teacher's template, the quizzes they give their class in Primer show in your tracker on the day they're due, with a link to open them.
+- **Templates and learning platform**: a deadline or tracker item you edit keeps following your teacher's template and your learning platform. It stopped following them after an edit.
+
 ## 0.17.0 (2026-12-23)
 
 - **Download the apps**: in the browser, a new button above **Settings** opens a dialog with the desktop app. It offers the installer for your computer first, with the other systems and formats in its menu. The phone app for iPhone and Android is there as **Coming soon**.

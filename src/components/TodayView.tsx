@@ -34,7 +34,7 @@ import {
   ITEM_ICONS,
   itemKey,
   progressText,
-  recordingLink,
+  itemLink,
   BinderChip,
 } from "./ItemParts";
 
@@ -291,7 +291,7 @@ function TodayRow({
         (one) => one.course.path === course.path && one.deadline.title === item.for,
       )?.deadline
     : undefined;
-  const link = recordingLink(item);
+  const link = itemLink(item);
   const details = [
     item.time ?? "",
     item.kind === "lecture" ? item.where : "",
@@ -340,7 +340,7 @@ function TodayRow({
         </span>
       </span>
       <CalendarMark calendar={item.calendar} />
-      <TemplateMark template={item.template} />
+      <TemplateMark template={item.template} quiz={item.quiz} />
       <BinderChip item={item} />
       <NotesButton course={course} item={item} />
       {item.progress && item.kind !== "lecture" && !done && (
@@ -352,13 +352,13 @@ function TodayRow({
       )}
       {link && (
         <a
-          href={link}
+          href={link.href}
           target="_blank"
           rel="noreferrer"
           onClick={(event) => event.stopPropagation()}
           className="flex-none rounded-md p-1 text-tint-foreground hover:bg-muted"
-          aria-label={t("Open the recording")}
-          title={t("Open the recording")}
+          aria-label={link.label}
+          title={link.label}
         >
           <ExternalLink className="size-3.5" aria-hidden />
         </a>

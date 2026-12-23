@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
+import { ExternalLink } from "lucide-react";
 import { CheckBox } from "@scholarkit/mobile";
 import { t } from "@scholarkit/i18n";
 import { courseColor } from "@/lib/labels";
 import type { DatedItem } from "@/lib/tracker";
-import { BinderChip, ITEM_ICONS } from "../ItemParts";
+import { BinderChip, ITEM_ICONS, itemLink } from "../ItemParts";
 import { NotesButton } from "../LectureNotes";
 import { CalendarMark } from "../Platform";
 import { TemplateMark } from "../AddTemplate";
@@ -30,6 +31,7 @@ export function PhoneItem({
   const { course, item } = entry;
   const done = item.done !== null;
   const Icon = ITEM_ICONS[item.kind];
+  const quiz = item.quiz ? itemLink(item) : null;
   return (
     <div
       role="button"
@@ -65,9 +67,21 @@ export function PhoneItem({
         </Meta>
       </span>
       <CalendarMark calendar={item.calendar} />
-      <TemplateMark template={item.template} />
+      <TemplateMark template={item.template} quiz={item.quiz} />
       <BinderChip item={item} />
       <NotesButton course={course} item={item} />
+      {quiz && (
+        <a
+          href={quiz.href}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(event) => event.stopPropagation()}
+          className="grid size-9 flex-none place-items-center text-tint-foreground"
+          aria-label={quiz.label}
+        >
+          <ExternalLink className="size-4" aria-hidden />
+        </a>
+      )}
     </div>
   );
 }
