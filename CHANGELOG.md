@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.18.0 (unreleased)
+## 0.18.0 (2026-12-23)
 
 - **Quizzes from your teacher**: when you follow a teacher's template, the quizzes they give their class in Primer show in your tracker on the day they're due, with a link to open them.
 - **Templates and learning platform**: a deadline or tracker item you edit keeps following your teacher's template and your learning platform. It stopped following them after an edit.
