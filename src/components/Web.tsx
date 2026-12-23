@@ -37,6 +37,7 @@ import { t } from "@scholarkit/i18n";
 import {
   AppSwitcher,
   FeedbackProvider,
+  onAccountChange,
   ProjectsPage,
   SupportProvider,
   systemDetails,
@@ -292,22 +293,27 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
 
   useEffect(() => {
     let current = true;
-    server.project(id).then(
-      (degree) => {
-        if (!current) return;
-        setInfo(degree);
-        document.title = `${degree.name} · ${APP_NAME}`;
-      },
-      (error: unknown) => {
-        if (!current) return;
-        // Deleted, or not shared with this account: the account's page says so.
-        if (error instanceof ServerError && error.status === 404)
-          window.location.replace(unavailablePage("waypoint", id));
-        else setProblem(messageOf(error));
-      },
-    );
+    const read = () =>
+      server.project(id).then(
+        (degree) => {
+          if (!current) return;
+          setInfo(degree);
+          document.title = `${degree.name} · ${APP_NAME}`;
+        },
+        (error: unknown) => {
+          if (!current) return;
+          // Deleted, or not shared with this account: the account's page says so.
+          if (error instanceof ServerError && error.status === 404)
+            window.location.replace(unavailablePage("waypoint", id));
+          else setProblem(messageOf(error));
+        },
+      );
+    void read();
+    // Renamed elsewhere.
+    const stop = onAccountChange(["projects"], read);
     return () => {
       current = false;
+      stop();
     };
   }, [id]);
 

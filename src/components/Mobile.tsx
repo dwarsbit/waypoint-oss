@@ -56,7 +56,7 @@ import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
 import { NewPhoneDegree } from "./phone/NewPhoneDegree";
 import { PhoneSettings } from "./phone/PhoneSettings";
-import { pageAddress } from "@scholarkit/account-menu/addresses";
+import { fromPhone, pageAddress } from "@scholarkit/account-menu/addresses";
 
 /**
  * Waypoint on the phone (the spike): signed in to the Scholarkit account, the account's degrees,
@@ -131,9 +131,10 @@ const loadStore = () =>
     /Android/.test(navigator.userAgent) ? "android" : "ios",
   ).catch(() => null));
 
+/** Opens a page of the account in the browser, without the plans and credits it sells there. */
 const openAccountPage = (path: string) =>
   void invoke<string>("account_server").then((url) =>
-    invoke("open_in_browser", { url: pageAddress(path, url) }),
+    invoke("open_in_browser", { url: pageAddress(fromPhone(path), url) }),
   );
 
 const loadUsage = () => server.usage();

@@ -15,6 +15,7 @@ import {
   GraduationCap,
   LayoutTemplate,
   ListChecks,
+  MonitorSmartphone,
   PanelLeft,
   Pencil,
   Plus,
@@ -22,6 +23,7 @@ import {
   Sun,
   type LucideIcon,
 } from "lucide-react";
+import { DownloadApps } from "@scholarkit/account-menu";
 import type { SendTurn } from "@scholarkit/assistant";
 import { ConfirmDialog } from "@scholarkit/editor/components/ConfirmDialog";
 import { EmptyState } from "@scholarkit/editor/components/EmptyState";
@@ -1301,6 +1303,15 @@ export default function App({
                           setDialog({ kind: "add-template" });
                         }}
                       />
+                      <DownloadApps app="waypoint">
+                        {(open, label) => (
+                          <NavRow
+                            icon={<MonitorSmartphone className={ICON} aria-hidden />}
+                            label={label}
+                            onClick={open}
+                          />
+                        )}
+                      </DownloadApps>
                       <div className="flex items-center gap-1">
                         <div className="min-w-0 flex-1">
                           <NavRow
