@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.17.0 (unreleased)
+## 0.17.0 (2026-12-23)
 
 - **Download the apps**: in the browser, a new button above **Settings** opens a dialog with the desktop app. It offers the installer for your computer first, with the other systems and formats in its menu. The phone app for iPhone and Android is there as **Coming soon**.
 - **Your study plans**: in the browser, a study plan that is made, renamed, shared with you or deleted on your phone or in another window shows right away. You had to reload the page. An open study plan takes its new name too.
