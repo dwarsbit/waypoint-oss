@@ -4,6 +4,7 @@
 
 - **Quizzes from your teacher**: when you follow a teacher's template, the quizzes they give their class in Primer show in your tracker on the day they're due, with a link to open them.
 - **Templates and learning platform**: a deadline or tracker item you edit keeps following your teacher's template and your learning platform. It stopped following them after an edit.
+- **Phone app**: a long press in a field shows only your phone's own menu, with Cut, Copy and Paste. Waypoint's right-click menu showed on top of it.
 
 ## 0.17.0 (2026-12-23)
 
