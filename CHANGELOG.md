@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.21.0 (unreleased)
+## 0.21.0 (2026-12-24)
 
 - **App list**: the list behind Waypoint's icon at the top left has Automata, Figure and Logic too.
 - **Assistant**: its sign is now an outlined spark, and its icons have the same line as the others in Waypoint.
