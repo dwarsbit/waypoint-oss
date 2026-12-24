@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.19.0 (unreleased)
+## 0.19.0 (2026-12-24)
 
 - **Answered quizzes**: with a student account linked to your Scholarkit account, a quiz you answered or an assignment you handed in is ticked off in your tracker, and what you got right counts in Audit.
 
