@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.22.0 (unreleased)
+## 0.22.0 (2026-12-24)
 
 - **Phone app**: every button, row and tab shows that you pressed it, and your phone gives a light tap when you switch tabs or tick something off.
 - **Phone app**: a short message at the foot of the screen confirms what you did, such as **Deadline added**. After you tick something off or hand a deadline in, it has **Undo**.
