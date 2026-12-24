@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.0 (unreleased)
+
+- **App list**: the list behind Waypoint's icon at the top left has Automata, Figure and Logic too.
+- **Assistant**: its sign is now an outlined spark, and its icons have the same line as the others in Waypoint.
+
 ## 0.20.0 (2026-12-24)
 
 - **Loading screen**: the four shapes of the Scholarkit icon go round while Waypoint opens. A ring turned there. They stand still when your device asks for less motion.
