@@ -11,7 +11,7 @@ import "./index.css";
 // Light, Dark or the system's, from Settings, before the first paint.
 import "./lib/theme";
 import { pageAddress } from "@scholarkit/account-menu/addresses";
-import { ContextMenuHost } from "@scholarkit/menu";
+import { ContextMenuHost, TooltipHost } from "@scholarkit/menu";
 
 // After a deploy, an open page can ask for a code file that only the other version has. Reload
 // once to get the version now served, and say so if the app still can't start, instead of
@@ -166,6 +166,7 @@ async function start() {
     <React.StrictMode>
       {app}
       {!isPhone && <ContextMenuHost />}
+      {!isPhone && <TooltipHost />}
     </React.StrictMode>,
   );
 }

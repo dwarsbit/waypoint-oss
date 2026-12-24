@@ -144,7 +144,7 @@ function NextDeadline({
       <button
         type="button"
         onClick={onOpen}
-        className="mt-1.5 block w-full truncate text-left text-xl font-semibold tracking-tight"
+        className="mt-1.5 block w-full truncate text-left text-xl font-semibold tracking-tight transition-opacity duration-200 active:opacity-45 active:duration-75"
       >
         {deadline.title}
       </button>

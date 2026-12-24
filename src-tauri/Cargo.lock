@@ -3582,6 +3582,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "scholarkit-tauri"
+version = "0.1.0"
+dependencies = [
+ "android-native-keyring-store",
+ "base64 0.22.1",
+ "getrandom 0.3.4",
+ "keyring",
+ "keyring-core",
+ "libc",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tauri",
+ "tauri-plugin-deep-link",
+ "tauri-plugin-notifications",
+ "tauri-plugin-opener",
+ "url",
+]
+
+[[package]]
 name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4411,6 +4432,20 @@ dependencies = [
  "thiserror 2.0.21",
  "toml",
  "url",
+]
+
+[[package]]
+name = "tauri-plugin-haptics"
+version = "2.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4ab6c843ce8255031547e6332c348ad8f2fbcb703f17b52a1a0dfacc5ad0e00"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -5251,13 +5286,9 @@ dependencies = [
 name = "waypoint"
 version = "0.21.0"
 dependencies = [
- "android-native-keyring-store",
  "base64 0.22.1",
- "getrandom 0.3.4",
- "keyring",
- "keyring-core",
- "libc",
  "reqwest 0.12.28",
+ "scholarkit-tauri",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -5265,6 +5296,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-deep-link",
  "tauri-plugin-dialog",
+ "tauri-plugin-haptics",
  "tauri-plugin-iap",
  "tauri-plugin-notification",
  "tauri-plugin-notifications",

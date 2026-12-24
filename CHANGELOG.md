@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.22.0 (unreleased)
+
+- **Phone app**: every button, row and tab shows that you pressed it, and your phone gives a light tap when you switch tabs or tick something off.
+- **Phone app**: a short message at the foot of the screen confirms what you did, such as **Deadline added**. After you tick something off or hand a deadline in, it has **Undo**.
+- **Phone app**: each tab keeps its place while you look at another, and tabs fade into each other.
+- **Phone app**: on Android, the Back button closes the sheet that is open or goes back to the list of topics. It left Waypoint.
+- **Phone app**: a sheet slides away when it closes, and you can drag it down by its handle.
+- **Phone app**: while your list of study plans opens, the screen shows grey rows where the list comes, and the list fades in. Pull it down to load it again. A check comes into its box when you tick something off.
+- **Phone app**: a line shows under the header once the list under it is scrolled. On Android, the screen while Waypoint starts has Waypoint's own background, in light and dark.
+- **Phone app**: when your sign-in ends while Waypoint is open, the sign-in screen shows right away and says so. Requests failed one by one until you opened the app again. What you changed on the phone is still there once you sign in again.
+- **Phone app**: when another account signs in on the phone, what the phone kept for the account before is removed first, and the new account is asked about AI itself.
+- **Phone app**: ending the phone's session from your account page, or with a new password, also stops the notifications on that phone.
+- **Phone app**: the form for a study plan's first year fits the screen and sits under the title. It ran off the right edge. In a narrow window or on the phone, each period's name gets its own line, so its days are no longer cut short.
+- **Tooltips**: the name of a button now shows in Waypoint's own style, sooner than the grey one of your system, and also when you reach the button with **Tab**.
+- **Download the apps**: the menu with the other systems shows in full. The edge of the dialog could cut off its top.
+- **App list**: a line sets the smaller apps, from Rapport on, apart in the list behind Waypoint's icon.
+
 ## 0.21.0 (2026-12-24)
 
 - **App list**: the list behind Waypoint's icon at the top left has Automata, Figure and Logic too.

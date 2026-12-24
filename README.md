@@ -153,7 +153,7 @@ pnpm build:web    # the browser app, into dist-web
   **Waypoint web image** workflow pushes to
   `ghcr.io/dwarsbit/scholarkit-waypoint-web`
 - `src-tauri`: the desktop app, which signs in to the Scholarkit account
-  (`account.rs`, with the token in the system's credential store).
+  (`packages/tauri-shared`, with the token in the system's credential store).
   `WAYPOINT_SERVER` sets another server, such as `http://localhost:3000` for
   a server on this computer.
 - `src-tauri/tauri.conf.json`: the desktop app's content security policy.

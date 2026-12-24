@@ -401,6 +401,10 @@ function yearProblem(name: string, starts: string, ends: string, periods: Period
   return null;
 }
 
+/** A period's day: half of the line under the name on a narrow screen. */
+const PERIOD_DAY =
+  "flex-1 px-2 max-[480px]:order-last max-[480px]:flex-none max-[480px]:basis-[calc(50%-3px)]";
+
 /**
  * A year's name, days and periods. Picking a split fills in periods of near
  * equal length, whose names and days can then be changed.
@@ -501,25 +505,32 @@ export function YearFields({
               });
             };
             return (
-              <li key={index} className="flex items-center gap-1.5">
+              // On a narrow screen the name gets its own line, so the days stay readable.
+              <li
+                key={index}
+                className="flex items-center gap-1.5 max-[480px]:flex-wrap max-[480px]:pb-2"
+              >
                 <input
                   value={period.name}
                   maxLength={40}
                   aria-label={t("Name of period {number}", { number: index + 1 })}
                   onChange={(event) => set({ name: event.target.value })}
-                  className={cn(BOX, "w-28 flex-none px-2.5")}
+                  className={cn(
+                    BOX,
+                    "w-28 flex-none px-2.5 max-[480px]:w-[calc(100%-38px)]",
+                  )}
                 />
                 <DateField
                   value={period.starts}
                   aria-label={t("First day of {name}", { name: period.name })}
                   onChange={(day) => set({ starts: day })}
-                  className={cn(BOX, "flex-1 px-2")}
+                  className={cn(BOX, PERIOD_DAY)}
                 />
                 <DateField
                   value={period.ends}
                   aria-label={t("Last day of {name}", { name: period.name })}
                   onChange={(day) => set({ ends: day })}
-                  className={cn(BOX, "flex-1 px-2")}
+                  className={cn(BOX, PERIOD_DAY)}
                 />
                 <button
                   type="button"

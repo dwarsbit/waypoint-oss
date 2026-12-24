@@ -68,7 +68,7 @@ export function TrackerPhone({
       <div className="flex items-center gap-1 px-3 pt-5 pb-2 text-[13px] font-semibold text-muted-foreground">
         <button
           type="button"
-          className="grid size-9 flex-none place-items-center rounded-full"
+          className="grid size-9 flex-none place-items-center rounded-full transition-colors duration-200 active:bg-muted active:duration-75"
           aria-label={t("Previous week")}
           onClick={onPrevious}
         >
@@ -77,7 +77,7 @@ export function TrackerPhone({
         <span className="min-w-0 flex-1 truncate text-center">{weekLabel}</span>
         <button
           type="button"
-          className="grid size-9 flex-none place-items-center rounded-full"
+          className="grid size-9 flex-none place-items-center rounded-full transition-colors duration-200 active:bg-muted active:duration-75"
           aria-label={t("Next week")}
           onClick={onNext}
         >

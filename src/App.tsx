@@ -1,4 +1,5 @@
 import type { PhonePushControl } from "@/lib/phone-push";
+import { TabViews, haptic, toast, useBack } from "@scholarkit/mobile";
 import {
   useEffect,
   useMemo,
@@ -131,6 +132,7 @@ import {
   type Span,
   type Year,
   type Topic,
+  type DatedDeadline,
 } from "@/lib/year";
 
 /** Waypoint's five views of a year. */
@@ -456,6 +458,10 @@ export default function App({
     null;
   const exam = audited ? nextExam(audited, today) : null;
   const topic = audited?.topics.find((one) => one.id === topicId) ?? null;
+  // On the phone, Android's Back button closes what is open over the view: a dialog first, then
+  // the audit's topic.
+  useBack(Boolean(phone) && dialog !== null, () => setDialog(null), true);
+  useBack(Boolean(phone) && view === "audit" && topic !== null, () => setTopicId(null));
   const addTopic = () =>
     setDialog(audited ? { kind: "topic", course: audited.path } : { kind: "course" });
   /** Practice in Primer: the open topic, or else the weakest the next exam covers. */
@@ -526,6 +532,12 @@ export default function App({
     degree.changeItem(entry.course.path, entry.item.id, (item) =>
       toggleDone(item, today),
     );
+    // On the phone a done one leaves the list: the message says so, and brings it back.
+    if (phone && entry.item.done === null)
+      toast(t("Marked as done"), {
+        undo: () =>
+          latestToggle.current({ ...entry, item: { ...entry.item, done: today } }),
+      });
     // A linked reading done here is Processed in Binder; ticked off again, it is To read.
     const ref = entry.item.kind === "reading" ? entry.item.binder : null;
     if (!ref || !binderWriter) return;
@@ -541,6 +553,25 @@ export default function App({
         // Offline or signed out: Binder keeps its status, and the next check shows it.
       });
   };
+  /** Hands a deadline in from Today on the phone; the message takes it back. */
+  const handIn = (entry: DatedDeadline) => {
+    const { path } = entry.course;
+    const { id, status } = entry.deadline;
+    degree.changeDeadline(path, id, (current) => ({ ...current, status: "handed-in" }));
+    haptic("success");
+    toast(t("Marked as handed in"), {
+      undo: () =>
+        latestDegree.current.changeDeadline(path, id, (current) => ({
+          ...current,
+          status,
+        })),
+    });
+  };
+  // The newest one, for the message's Undo: it knows what Binder was told meanwhile.
+  const latestToggle = useRef(toggleItem);
+  useEffect(() => {
+    latestToggle.current = toggleItem;
+  });
   /** A reading, exercise or lecture's right-click menu, on Today and in the tracker. */
   const itemMenu = (event: React.MouseEvent, entry: DatedItem) => {
     const { course, item } = entry;
@@ -788,7 +819,8 @@ export default function App({
     );
   };
 
-  const body = (() => {
+  /** What a view shows. The phone keeps each opened view as it was; elsewhere one shows. */
+  const bodyOf = (view: View) => {
     if (degree.problem)
       return (
         <EmptyState
@@ -799,7 +831,12 @@ export default function App({
       );
     if (!degree.pages) return <EmptyState title={t("Opening…")} />;
     if (!year)
-      return <FirstYear onAdd={(added) => switchYear(degree.addYear(added))} />;
+      return (
+        <FirstYear
+          phone={Boolean(phone)}
+          onAdd={(added) => switchYear(degree.addYear(added))}
+        />
+      );
     if (courses.length === 0)
       return (
         <EmptyState illustration="pages" title={t("No courses yet")}>
@@ -825,12 +862,7 @@ export default function App({
             setView("deadlines");
             setSelected(keyOf(entry));
           }}
-          onHandIn={(entry) =>
-            degree.changeDeadline(entry.course.path, entry.deadline.id, (current) => ({
-              ...current,
-              status: "handed-in",
-            }))
-          }
+          onHandIn={handIn}
           onWeek={() => {
             setTrackerWeek(null);
             setView("tracker");
@@ -1103,7 +1135,8 @@ export default function App({
         )}
       </div>
     );
-  })();
+  };
+  const body = phone ? null : bodyOf(view);
 
   const editingCourse =
     dialog?.kind === "course" && dialog.path
@@ -1156,7 +1189,14 @@ export default function App({
                   onDegrees={phone.onDegrees}
                   onSettings={() => setDialog({ kind: "settings" })}
                 >
-                  {body}
+                  <TabViews
+                    active={view}
+                    views={
+                      Object.fromEntries(
+                        allViews.map((entry) => [entry.id, () => bodyOf(entry.id)]),
+                      ) as Record<View, () => ReactNode>
+                    }
+                  />
                 </PhoneLayout>
               ) : (
                 <>
@@ -1546,10 +1586,20 @@ export default function App({
                   onDeadline={(path, draft) => {
                     degree.saveDeadline(path, draft);
                     setDialog(null);
+                    haptic("success");
+                    toast(t("Deadline added"));
                   }}
                   onItem={(path, draft) => {
                     degree.saveItems(path, [draft]);
                     setDialog(null);
+                    haptic("success");
+                    toast(
+                      draft.kind === "reading"
+                        ? t("Reading added")
+                        : draft.kind === "exercise"
+                          ? t("Exercise added")
+                          : t("Lecture added"),
+                    );
                   }}
                 />
               )}
@@ -2205,7 +2255,14 @@ function CourseList({
 }
 
 /** A degree with no year yet: its first one. */
-function FirstYear({ onAdd }: { onAdd: (year: Omit<Year, "folder">) => void }) {
+function FirstYear({
+  phone = false,
+  onAdd,
+}: {
+  /** On the phone the form sits under the view's title, as wide as the screen. */
+  phone?: boolean;
+  onAdd: (year: Omit<Year, "folder">) => void;
+}) {
   const [draft, setDraft] = useState<{
     name: string;
     starts: string;
@@ -2213,9 +2270,15 @@ function FirstYear({ onAdd }: { onAdd: (year: Omit<Year, "folder">) => void }) {
     periods: PeriodRow[];
   }>({ name: "", starts: "", ends: "", periods: [] });
   return (
-    <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-6">
+    <div
+      className={
+        phone
+          ? "phone-scroll px-5 pt-2 pb-6"
+          : "grid min-h-0 flex-1 place-items-center overflow-y-auto p-6"
+      }
+    >
       <form
-        className="w-[420px] max-w-full"
+        className="w-full max-w-[420px]"
         onSubmit={(event) => {
           event.preventDefault();
           if (
@@ -2241,7 +2304,7 @@ function FirstYear({ onAdd }: { onAdd: (year: Omit<Year, "folder">) => void }) {
         <p className="mt-1 mb-3 text-[13px] text-muted-foreground">
           {t("A year has its own days, its periods and its courses.")}
         </p>
-        <YearFields {...draft} onChange={setDraft} />
+        <YearFields {...draft} autoFocus={!phone} onChange={setDraft} />
         <button type="submit" className={cn(PRIMARY_BUTTON, "mt-4")}>
           {t("Add year")}
         </button>
