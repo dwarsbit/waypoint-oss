@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.0 (unreleased)
+
+- **AI apps**: an AI app you connected to your account can now add deadlines and readings to a course, and change the day, status or grade of what is there. It can't remove anything. This is off until you turn it on when you connect the app.
+
 ## 0.22.0 (2026-12-24)
 
 - **Phone app**: every button, row and tab shows that you pressed it, and your phone gives a light tap when you switch tabs or tick something off.

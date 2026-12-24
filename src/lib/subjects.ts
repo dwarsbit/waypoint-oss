@@ -14,6 +14,8 @@ export const SUBJECT_LABELS: Record<QuizSubject, string> = {
   economics: msg("Economics and business"),
   law: msg("Law"),
   humanities: msg("Humanities and languages"),
+  computing: msg("Computer science"),
+  logic: msg("Logic and critical thinking"),
   general: msg("Other"),
 };
 
