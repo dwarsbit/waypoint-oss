@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0 (unreleased)
+
+- **Answered quizzes**: with a student account linked to your Scholarkit account, a quiz you answered or an assignment you handed in is ticked off in your tracker, and what you got right counts in Audit.
+
 ## 0.18.0 (2026-12-23)
 
 - **Quizzes from your teacher**: when you follow a teacher's template, the quizzes they give their class in Primer show in your tracker on the day they're due, with a link to open them.
