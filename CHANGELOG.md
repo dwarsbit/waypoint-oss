@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.23.0 (unreleased)
+## 0.23.0 (2026-12-27)
 
 - **AI apps**: an AI app you connected to your account can now add deadlines and readings to a course, and change the day, status or grade of what is there. It can't remove anything. This is off until you turn it on when you connect the app.
 
