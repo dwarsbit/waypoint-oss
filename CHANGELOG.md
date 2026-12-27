@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.24.0 (unreleased)
+## 0.24.0 (2026-12-27)
 
 - **Plan my week**: the new **Week** page spreads your readings, exercises, plan steps and weak spots over the days, within the hours you can study. Nothing lands after its deadline. Drag things to another day, change a single day's hours, and **Plan again** or **Undo** at any time. **Today** shows what you planned on its day, and offers to plan the rest of the week again when something didn't get done.
 - **Plan my week**: with Plus and Pro, say what your week is like, such as "Keep Thursday light", and the assistant changes the hours and plans again. It can also estimate how long things take, which you check first, and draft the steps for a hand-in that has none.
