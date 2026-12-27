@@ -14,6 +14,7 @@ describe("catalogs", () => {
         "node_modules/@scholarkit/settings/src",
         "node_modules/@scholarkit/mobile/src",
         "node_modules/@scholarkit/menu/src",
+        "node_modules/@scholarkit/assistant/src/Floating.tsx",
       ],
       localesDir: "src/locales",
       check: true,

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.24.0 (unreleased)
+
+- **Plan my week**: the new **Week** page spreads your readings, exercises, plan steps and weak spots over the days, within the hours you can study. Nothing lands after its deadline. Drag things to another day, change a single day's hours, and **Plan again** or **Undo** at any time. **Today** shows what you planned on its day, and offers to plan the rest of the week again when something didn't get done.
+- **Plan my week**: with Plus and Pro, say what your week is like, such as "Keep Thursday light", and the assistant changes the hours and plans again. It can also estimate how long things take, which you check first, and draft the steps for a hand-in that has none.
+- **Phone app**: **My week**, from Today, shows each day with its lectures, deadlines and what you planned. Tap something to move it to another day or change how long it takes.
+- **Calendar feed**: **Your week too** adds your planned week to your calendar, as one event a day.
+- **App list**: Automata, Figure and Logic have new icons, with a white page like the other apps, in the list behind Waypoint's icon.
+- **New study plan**: the dates it suggests are now those of the year you are in. From January to July 4, it suggested a year that hadn't started yet.
+
 ## 0.23.0 (2026-12-27)
 
 - **AI apps**: an AI app you connected to your account can now add deadlines and readings to a course, and change the day, status or grade of what is there. It can't remove anything. This is off until you turn it on when you connect the app.

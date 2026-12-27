@@ -1,11 +1,15 @@
+import type { ReactNode } from "react";
 import { Check, ChevronRight, Flag, PenLine } from "lucide-react";
 import { Section } from "@scholarkit/mobile";
 import { formatDate, t } from "@scholarkit/i18n";
 import { courseColor, kindLabel, nearDay } from "@/lib/labels";
-import { onDay, type DatedItem } from "@/lib/tracker";
+import type { DatedItem } from "@/lib/tracker";
+import { thingsOn, type Planned } from "@/lib/week-plan";
 import { addDays, dateOf, mondayOf, type DatedDeadline, type Day } from "@/lib/year";
 import { itemKey, progressText } from "../ItemParts";
+import { plannedDetails } from "../WeekParts";
 import { Meta, PhoneItem } from "./PhoneItem";
+import { PlannedItem } from "./WeekPhone";
 
 /** How many of the week's other things Today shows before "All". */
 const SHOWN = 4;
@@ -24,6 +28,10 @@ export function TodayPhone({
   onDeadline,
   onHandIn,
   onWeek,
+  planned,
+  onTogglePlanned,
+  onOpenPlanned,
+  onMyWeek,
 }: {
   today: Day;
   items: DatedItem[];
@@ -38,18 +46,21 @@ export function TodayPhone({
   onHandIn: (entry: DatedDeadline) => void;
   /** Opens the week in the Tracker. */
   onWeek: () => void;
+  /** What Plan my week planned: it shows on those days, not on its own. */
+  planned: Planned[];
+  onTogglePlanned: (one: Planned) => void;
+  onOpenPlanned: (one: Planned) => void;
+  /** Opens the planned week, or plans it; none when there is nothing to plan. */
+  onMyWeek?: () => void;
 }) {
   const next = deadlines.find(
     (entry) => entry.deadline.status !== "handed-in" && entry.deadline.due >= today,
   );
-  const todays = onDay(items, today);
-  const lectures = todays.filter((entry) => entry.item.kind === "lecture");
-  const toDo = todays.filter((entry) => entry.item.kind !== "lecture");
+  const todays = thingsOn(items, planned, today);
+  const lectures = todays.items.filter((entry) => entry.item.kind === "lecture");
+  const toDo = todays.items.filter((entry) => entry.item.kind !== "lecture");
   const sunday = addDays(mondayOf(today), 6);
-  const later = items.filter(
-    (entry) =>
-      entry.item.kind !== "lecture" && entry.item.on > today && entry.item.on <= sunday,
-  );
+  const hasPlan = planned.some((one) => one.sitting.day <= sunday);
 
   const row = (entry: DatedItem, check: boolean) => (
     <PhoneItem
@@ -69,6 +80,29 @@ export function TodayPhone({
     />
   );
 
+  const plannedRow = (one: Planned, n: number) => (
+    <PlannedItem
+      key={`${one.key}#${one.sitting.day}#${n}`}
+      planned={one}
+      details={[
+        one.sitting.day === today ? "" : nearDay(one.sitting.day, today),
+        ...plannedDetails(one),
+      ]}
+      onToggle={() => onTogglePlanned(one)}
+      onOpen={() => onOpenPlanned(one)}
+    />
+  );
+  const later: ReactNode[] = [];
+  for (let day = addDays(today, 1); day <= sunday; day = addDays(day, 1)) {
+    const things = thingsOn(items, planned, day);
+    later.push(
+      ...things.planned.map(plannedRow),
+      ...things.items
+        .filter((entry) => entry.item.kind !== "lecture")
+        .map((entry) => row(entry, true)),
+    );
+  }
+
   return (
     <div className="phone-scroll">
       {next && (
@@ -85,8 +119,9 @@ export function TodayPhone({
           {lectures.map((entry) => row(entry, false))}
         </Section>
       )}
-      {toDo.length > 0 && (
+      {todays.planned.length + toDo.length > 0 && (
         <Section title={t("To do today")}>
+          {todays.planned.map(plannedRow)}
           {toDo.map((entry) => row(entry, true))}
         </Section>
       )}
@@ -97,19 +132,30 @@ export function TodayPhone({
             <button
               type="button"
               className="phone-link inline-flex items-center"
-              onClick={onWeek}
+              onClick={hasPlan && onMyWeek ? onMyWeek : onWeek}
             >
-              {t("All {count}", { count: later.length })}
+              {hasPlan && onMyWeek
+                ? t("My week")
+                : t("All {count}", { count: later.length })}
               <ChevronRight className="size-3.5" aria-hidden />
             </button>
           }
         >
-          {later.slice(0, SHOWN).map((entry) => row(entry, true))}
+          {later.slice(0, SHOWN)}
         </Section>
       )}
-      {!next && todays.length === 0 && later.length === 0 && (
-        <p className="phone-empty">{t("Nothing planned for today.")}</p>
+      {onMyWeek && (!hasPlan || later.length === 0) && (
+        <p className="pt-4 text-center">
+          <button type="button" className="phone-link" onClick={onMyWeek}>
+            {hasPlan ? t("My week") : t("Plan my week")}
+          </button>
+        </p>
       )}
+      {!next &&
+        todays.items.length + todays.planned.length === 0 &&
+        later.length === 0 && (
+          <p className="phone-empty">{t("Nothing planned for today.")}</p>
+        )}
     </div>
   );
 }

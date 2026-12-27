@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, type LucideIcon } from "lucide-react";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { formatDate, formatList, t, tn } from "@scholarkit/i18n";
 import {
@@ -17,13 +17,15 @@ import { ConfidenceBars, TONE_TEXT } from "./AuditView";
 import { NotesButton } from "./LectureNotes";
 import { CalendarMark } from "./Platform";
 import { TemplateMark } from "./AddTemplate";
-import type { WeakSpot } from "@/lib/audit";
-import { minutesLeft, onDay, type DatedItem } from "@/lib/tracker";
+import { nextExam, type WeakSpot } from "@/lib/audit";
+import { minutesLeft, type DatedItem } from "@/lib/tracker";
+import { thingsOn, type DayThings, type Planned } from "@/lib/week-plan";
 import {
   addDays,
   dateOf,
   KINDS,
   mondayOf,
+  type Course,
   type DatedDeadline,
   type Day,
   type DeadlineKind,
@@ -37,6 +39,7 @@ import {
   itemLink,
   BinderChip,
 } from "./ItemParts";
+import { PlannedBox, plannedTitle, WORK_ICONS } from "./WeekParts";
 
 /** How many days after today Today looks ahead. */
 const AHEAD = 6;
@@ -58,6 +61,9 @@ export function TodayView({
   onToggle,
   onOpen,
   onMenu,
+  planned,
+  onTogglePlanned,
+  onOpenPlanned,
   onDeadline,
   onAllDeadlines,
   spots,
@@ -75,6 +81,10 @@ export function TodayView({
   onOpen: (entry: DatedItem) => void;
   /** An item's right-click menu. */
   onMenu?: (event: React.MouseEvent, entry: DatedItem) => void;
+  /** What Plan my week planned: it shows on those days, not on its own. */
+  planned: Planned[];
+  onTogglePlanned: (one: Planned) => void;
+  onOpenPlanned: (one: Planned) => void;
   onDeadline: (entry: DatedDeadline) => void;
   onAllDeadlines: () => void;
   /** The weak spots before the exams coming up. */
@@ -83,9 +93,36 @@ export function TodayView({
   onAudit: () => void;
 }) {
   const open = deadlines.filter((entry) => entry.deadline.status !== "handed-in");
-  const todays = onDay(items, today);
-  const left = todays.filter((entry) => entry.item.done === null);
-  const minutes = minutesLeft(todays);
+  const totals = dayTotals(thingsOn(items, planned, today));
+  const rows = (day: Day) => {
+    const things = thingsOn(items, planned, day);
+    const row = (entry: DatedItem) => (
+      <TodayRow
+        key={itemKey(entry)}
+        entry={entry}
+        deadlines={deadlines}
+        today={today}
+        onToggle={() => onToggle(entry)}
+        onOpen={() => onOpen(entry)}
+        onMenu={onMenu && ((event) => onMenu(event, entry))}
+      />
+    );
+    // At their times first, then what is planned, then the rest of the day.
+    const timed = things.items.filter(({ item }) => item.time !== null);
+    return [
+      ...timed.map(row),
+      ...things.planned.map((one, n) => (
+        <PlannedRow
+          key={`${one.key}#${n}`}
+          planned={one}
+          today={today}
+          onToggle={() => onTogglePlanned(one)}
+          onOpen={() => onOpenPlanned(one)}
+        />
+      )),
+      ...things.items.filter((entry) => !timed.includes(entry)).map(row),
+    ];
+  };
 
   return (
     <div className="today min-h-0 flex-1 overflow-y-auto">
@@ -95,33 +132,23 @@ export function TodayView({
 
         <DaySection
           title={
-            todays.length > 0
+            totals.count > 0
               ? t("{done} of {count} done", {
-                  done: todays.length - left.length,
-                  count: todays.length,
+                  done: totals.count - totals.left,
+                  count: totals.count,
                 })
               : t("Nothing planned")
           }
           note=""
-          end={minutes ? t("{time} left", { time: duration(minutes) }) : ""}
+          end={
+            totals.minutes ? t("{time} left", { time: duration(totals.minutes) }) : ""
+          }
         >
-          {todays.length === 0
-            ? null
-            : todays.map((entry) => (
-                <TodayRow
-                  key={itemKey(entry)}
-                  entry={entry}
-                  deadlines={deadlines}
-                  today={today}
-                  onToggle={() => onToggle(entry)}
-                  onOpen={() => onOpen(entry)}
-                  onMenu={onMenu && ((event) => onMenu(event, entry))}
-                />
-              ))}
+          {rows(today)}
         </DaySection>
 
         {Array.from({ length: AHEAD }, (_, n) => addDays(today, n + 1)).map((day) => {
-          const things = onDay(items, day);
+          const things = rows(day);
           const due = open.filter((entry) => entry.deadline.due === day);
           if (things.length === 0 && due.length === 0) return null;
           const parts = [
@@ -132,17 +159,7 @@ export function TodayView({
           ];
           return (
             <DaySection key={day} title={longDay(day)} note={parts.join(", ")}>
-              {things.map((entry) => (
-                <TodayRow
-                  key={itemKey(entry)}
-                  entry={entry}
-                  deadlines={deadlines}
-                  today={today}
-                  onToggle={() => onToggle(entry)}
-                  onOpen={() => onOpen(entry)}
-                  onMenu={onMenu && ((event) => onMenu(event, entry))}
-                />
-              ))}
+              {things}
             </DaySection>
           );
         })}
@@ -230,17 +247,31 @@ function WeekLine({ open, today }: { open: DatedDeadline[]; today: Day }) {
 }
 
 /** What is left today, for next to the date: "3 things, about 2 h". Nothing when the day is empty. */
-export function todaySummary(items: DatedItem[], today: Day): string {
-  const todays = onDay(items, today);
-  if (todays.length === 0) return "";
-  const left = todays.filter((entry) => entry.item.done === null);
-  if (left.length === 0) return t("all done");
-  const minutes = minutesLeft(todays);
+export function todaySummary(
+  items: DatedItem[],
+  planned: Planned[],
+  today: Day,
+): string {
+  const { count, left, minutes } = dayTotals(thingsOn(items, planned, today));
+  if (count === 0) return "";
+  if (left === 0) return t("all done");
   return minutes
-    ? tn(left.length, "{count} thing, about {time}", "{count} things, about {time}", {
+    ? tn(left, "{count} thing, about {time}", "{count} things, about {time}", {
         time: duration(minutes),
       })
-    : tn(left.length, "{count} thing", "{count} things");
+    : tn(left, "{count} thing", "{count} things");
+}
+
+/** How many things a day has, how many are left, and about how long those take. */
+function dayTotals({ items, planned }: DayThings) {
+  const open = planned.filter((one) => !one.done);
+  return {
+    count: items.length + planned.length,
+    left: items.filter((entry) => entry.item.done === null).length + open.length,
+    minutes:
+      (minutesLeft(items) ?? 0) +
+      open.reduce((sum, one) => sum + one.sitting.minutes, 0),
+  };
 }
 
 function DaySection({
@@ -304,6 +335,130 @@ function TodayRow({
       : "",
   ].filter(Boolean);
   return (
+    <Row
+      box={<DoneBox item={item} onToggle={onToggle} />}
+      icon={Icon}
+      title={item.title}
+      done={done}
+      course={course}
+      details={details}
+      onOpen={onOpen}
+      onMenu={onMenu}
+    >
+      <CalendarMark calendar={item.calendar} />
+      <TemplateMark template={item.template} quiz={item.quiz} />
+      <BinderChip item={item} />
+      <NotesButton course={course} item={item} />
+      {item.progress && item.kind !== "lecture" && !done && (
+        <Bar
+          done={item.progress.done}
+          total={item.progress.total}
+          className="today-bar w-16 flex-none"
+        />
+      )}
+      {link && <RowLink {...link} />}
+    </Row>
+  );
+}
+
+/** Something Plan my week put on this day: a reading, a step of a plan, a topic to review. */
+function PlannedRow({
+  planned,
+  today,
+  onToggle,
+  onOpen,
+}: {
+  planned: Planned;
+  today: Day;
+  onToggle: () => void;
+  onOpen: () => void;
+}) {
+  const { course, item, deadline, topic } = planned;
+  const towards =
+    deadline ??
+    course.deadlines.find((one) => one.title === (item?.for || topic?.for || "\n")) ??
+    (topic ? nextExam(course, today) : null);
+  const link = item ? itemLink(item) : null;
+  const details = [
+    item && progressText(item) !== item.where ? progressText(item) : "",
+    towards && towards.status !== "handed-in"
+      ? t("{name} due {day}", { name: towards.title, day: nearDay(towards.due, today) })
+      : "",
+    t("about {time}", { time: duration(planned.sitting.minutes) }),
+    planned.parts > 1
+      ? t("part {part} of {count}", { part: planned.part, count: planned.parts })
+      : "",
+  ].filter(Boolean);
+  return (
+    <Row
+      box={<PlannedBox planned={planned} onToggle={onToggle} />}
+      icon={WORK_ICONS[planned.sitting.kind]}
+      title={plannedTitle(planned)}
+      done={planned.done}
+      course={course}
+      details={details}
+      onOpen={onOpen}
+    >
+      {item && (
+        <>
+          <CalendarMark calendar={item.calendar} />
+          <TemplateMark template={item.template} quiz={item.quiz} />
+          <BinderChip item={item} />
+          <NotesButton course={course} item={item} />
+          {item.progress && item.kind !== "lecture" && !planned.done && (
+            <Bar
+              done={item.progress.done}
+              total={item.progress.total}
+              className="today-bar w-16 flex-none"
+            />
+          )}
+        </>
+      )}
+      {link && <RowLink {...link} />}
+    </Row>
+  );
+}
+
+/** Where a row's thing is: a quiz in Primer, or a recording. */
+function RowLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      onClick={(event) => event.stopPropagation()}
+      className="flex-none rounded-md p-1 text-tint-foreground hover:bg-muted"
+      aria-label={label}
+      title={label}
+    >
+      <ExternalLink className="size-3.5" aria-hidden />
+    </a>
+  );
+}
+
+function Row({
+  box,
+  icon: Icon,
+  title,
+  done,
+  course,
+  details,
+  onOpen,
+  onMenu,
+  children,
+}: {
+  box: React.ReactNode;
+  icon: LucideIcon;
+  title: string;
+  done: boolean;
+  course: Course;
+  details: string[];
+  onOpen: () => void;
+  onMenu?: (event: React.MouseEvent) => void;
+  /** At the row's end: where it came from, how far it is, its links. */
+  children?: React.ReactNode;
+}) {
+  return (
     <div
       role="button"
       tabIndex={0}
@@ -318,7 +473,7 @@ function TodayRow({
       }}
       className="flex min-h-14 cursor-pointer items-center gap-3 border-b py-2 text-[13px] hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
     >
-      <DoneBox item={item} onToggle={onToggle} />
+      {box}
       <span className="grid size-7 flex-none place-items-center rounded-md border bg-background text-muted-foreground">
         <Icon className="size-3.5" aria-hidden />
       </span>
@@ -329,7 +484,7 @@ function TodayRow({
             done && "text-muted-foreground line-through",
           )}
         >
-          {item.title}
+          {title}
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <span
@@ -339,30 +494,7 @@ function TodayRow({
           <span className="truncate">{[course.title, ...details].join(" · ")}</span>
         </span>
       </span>
-      <CalendarMark calendar={item.calendar} />
-      <TemplateMark template={item.template} quiz={item.quiz} />
-      <BinderChip item={item} />
-      <NotesButton course={course} item={item} />
-      {item.progress && item.kind !== "lecture" && !done && (
-        <Bar
-          done={item.progress.done}
-          total={item.progress.total}
-          className="today-bar w-16 flex-none"
-        />
-      )}
-      {link && (
-        <a
-          href={link.href}
-          target="_blank"
-          rel="noreferrer"
-          onClick={(event) => event.stopPropagation()}
-          className="flex-none rounded-md p-1 text-tint-foreground hover:bg-muted"
-          aria-label={link.label}
-          title={link.label}
-        >
-          <ExternalLink className="size-3.5" aria-hidden />
-        </a>
-      )}
+      {children}
     </div>
   );
 }

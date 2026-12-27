@@ -10,7 +10,9 @@ import {
 } from "react";
 import {
   BookPlus,
+  CalendarCheck,
   CalendarClock,
+  CalendarDays,
   Crosshair,
   FileUp,
   GraduationCap,
@@ -58,6 +60,10 @@ import { ItemDialog } from "@/components/ItemDialog";
 import { LinkNotes } from "@/components/LectureNotes";
 import { itemKey, SlippedBanner } from "@/components/ItemParts";
 import { Mark } from "@/components/Mark";
+import { PlanNotice } from "@/components/PlanNotice";
+import { WeekAsk } from "@/components/WeekAsk";
+import { StudyHoursDialog, WeekOffer } from "@/components/WeekParts";
+import { WeekView } from "@/components/WeekView";
 import { PhoneLayout } from "@/components/PhoneLayout";
 import { PlanDialog } from "@/components/PlanDialog";
 import { PrimerMark } from "@/components/PrimerMark";
@@ -69,6 +75,7 @@ import { TodayView, todaySummary } from "@/components/TodayView";
 import { DeadlinesPhone } from "@/components/phone/DeadlinesPhone";
 import { TodayPhone } from "@/components/phone/TodayPhone";
 import { TrackerPhone } from "@/components/phone/TrackerPhone";
+import { HoursSheet, WeekSheet } from "@/components/phone/WeekPhone";
 import { AuditPhone } from "@/components/phone/AuditPhone";
 import { QuickAdd, type AddWhat } from "@/components/phone/QuickAdd";
 import { TrackerView, type Grouping } from "@/components/TrackerView";
@@ -87,7 +94,7 @@ import {
 } from "@scholarkit/degree/template";
 import { creditsOf, standingOf } from "@/lib/grades";
 import { confidenceOf, gapSteps, nextExam, roomyDays, weakSpots } from "@/lib/audit";
-import { courseColor, dayRange, longDay } from "@/lib/labels";
+import { courseColor, dayRange, duration, longDay } from "@/lib/labels";
 import { saveBeforeSwitch } from "@/lib/languages";
 import { whenSaved, type DegreeStore } from "@/lib/store";
 import {
@@ -110,6 +117,14 @@ import type {
 } from "@/lib/server";
 import type { WaypointTemplate } from "@scholarkit/contracts";
 import { useDegree, type OpenDegree } from "@/lib/use-degree";
+import { countPlanned, useWeek, type PlanInput } from "@/lib/use-week";
+import {
+  keyOf as workKey,
+  missedIn,
+  plannedIn,
+  type Planned,
+  type Work,
+} from "@/lib/week-plan";
 import { usePlatformSync, type CalendarFetcher } from "@/lib/use-platform";
 import { useReminders, type Notifier, type Scheduler } from "@/lib/use-reminders";
 import { markSeen, platformName } from "@/lib/platform";
@@ -135,15 +150,16 @@ import {
   type DatedDeadline,
 } from "@/lib/year";
 
-/** Waypoint's five views of a year. */
-export type View = "today" | "deadlines" | "tracker" | "audit" | "grades";
+/** Waypoint's views of a year. The phone, with five tabs, opens the week from Today. */
+export type View = "today" | "week" | "deadlines" | "tracker" | "audit" | "grades";
 
 const ICON = "size-3.5";
 
 /** Each view's name and icon. */
-function views(): { id: View; label: string; icon: LucideIcon }[] {
+function views(phone: boolean): { id: View; label: string; icon: LucideIcon }[] {
   return [
     { id: "today", label: t("Today"), icon: Sun },
+    ...(phone ? [] : [{ id: "week" as const, label: t("Week"), icon: CalendarDays }]),
     { id: "deadlines", label: t("Deadlines"), icon: CalendarClock },
     { id: "tracker", label: t("Tracker"), icon: ListChecks },
     { id: "audit", label: t("Audit"), icon: Crosshair },
@@ -181,8 +197,13 @@ type Dialog =
   | { kind: "remove-course"; path: string }
   | { kind: "remove-year"; folder: string }
   | { kind: "import" }
-  | { kind: "plan"; course: string; id: string }
+  // `back` returns to the phone's week.
+  | { kind: "plan"; course: string; id: string; back?: boolean }
   | { kind: "settings" }
+  // The study hours; `plan` is the week to plan once they are set, `back` returns to the week.
+  | { kind: "study-hours"; plan?: Day; back?: boolean }
+  // The week, on the phone.
+  | { kind: "week" }
   | { kind: "publish-template"; course: string }
   | { kind: "template-changes"; id: string }
   | { kind: "add-template"; address?: string }
@@ -207,7 +228,7 @@ export default function App({
   read,
   calendar,
   feed,
-  week,
+  week: weekEmail,
   templates,
   project,
   templateSource,
@@ -303,7 +324,8 @@ export default function App({
   // The Monday of the week the tracker shows; null for this week.
   const [trackerWeek, setTrackerWeek] = useState<Day | null>(null);
   const [grouping, setGrouping] = useState<Grouping>("kind");
-  const [dismissed, setDismissed] = useState(readDismissed);
+  const [dismissed, setDismissed] = useState(() => readNotNow(DISMISSED));
+  const [weekNotNow, setWeekNotNow] = useState(() => readNotNow(WEEK_NOT_NOW));
   const [navOpen, setNavOpen] = useState(false);
   const [chosenYear, setChosenYear] = useState<string | null>(openYear ?? null);
   // The period the strip shows, by name; "" for the whole year; null for today's.
@@ -400,7 +422,25 @@ export default function App({
   const items = useMemo(() => itemsOf(courses), [courses]);
   const thisMonday = mondayOf(today);
   const shownMonday = trackerWeek ?? thisMonday;
-  const late = year ? slipped(items, today, year.starts) : [];
+  const week = useWeek({
+    degree,
+    courses,
+    year,
+    today,
+    onToggleItem: (entry) => latestToggle.current(entry),
+  });
+  // What slipped and has a day in the week plan again isn't late anymore.
+  const planned = new Set(
+    week.planned.flatMap((one) =>
+      !one.sitting.done && one.sitting.day >= today ? [one.key] : [],
+    ),
+  );
+  const late = year
+    ? slipped(items, today, year.starts).filter(
+        ({ course, item }) =>
+          !planned.has(workKey(course, { kind: item.kind, of: item.id, deadline: "" })),
+      )
+    : [];
   const lateKey = late.map(itemKey).join("\n");
   const moveTo = roomiestDay(items, today);
   const period = year
@@ -410,7 +450,7 @@ export default function App({
   const span: Span | null = period ?? year;
   const selectedEntry = all.find((entry) => keyOf(entry) === selected) ?? null;
 
-  const allViews = views();
+  const allViews = views(Boolean(phone));
   const shown = allViews.find((entry) => entry.id === view) ?? allViews[0];
   const soon = all.filter(
     (entry) =>
@@ -435,10 +475,9 @@ export default function App({
   /** A new reading, exercise or lecture: today, or the first day of the week the tracker shows. */
   const addItem = () => {
     const course = courseForNew();
-    const day =
-      view === "tracker" && trackerWeek !== null && trackerWeek !== thisMonday
-        ? trackerWeek
-        : today;
+    const monday =
+      view === "tracker" ? trackerWeek : view === "week" ? week.monday : null;
+    const day = monday !== null && monday !== thisMonday ? monday : today;
     setDialog(course ? { kind: "item", course, day } : { kind: "course" });
   };
   const spots = weakSpots(
@@ -637,7 +676,118 @@ export default function App({
       id: entry.item.id,
       day: entry.item.on,
     });
-  const banner =
+  /** Opens what the week plans: a reading or exercise, a deadline's plan, or a topic. */
+  const openWork = ({
+    course,
+    kind,
+    of,
+    towards,
+  }: Pick<Work, "course" | "kind" | "of" | "towards">) => {
+    if (kind === "review") {
+      if (phone) setDialog(null);
+      setView("audit");
+      setAuditCourse(course.path);
+      setTopicId(of);
+    } else if (kind === "step") {
+      if (!towards) return;
+      if (phone) setDialog(null);
+      setView("deadlines");
+      setSelected(keyOf({ course, deadline: towards }));
+    } else {
+      const item = course.items.find((one) => one.id === of);
+      if (item) openItem({ course, item });
+    }
+  };
+  const openPlanned = ({ course, sitting, deadline }: Planned) =>
+    openWork({
+      course,
+      kind: sitting.kind,
+      of: sitting.of,
+      towards: deadline ?? null,
+    });
+  const weekNotice = week.change?.monday === week.monday && (
+    <PlanNotice change={week.change} onDismiss={week.dismissChange} />
+  );
+  /** The assistant over the week, once the study hours are set; none in the demo. */
+  const weekAsk =
+    ask && week.study.hours && !week.shown.past ? (
+      <WeekAsk
+        key={week.monday}
+        week={week.shown}
+        control={week}
+        courses={courses}
+        deadlines={all}
+        today={today}
+        send={ask}
+        onSteps={({ course, deadline }) =>
+          setDialog({
+            kind: "plan",
+            course: course.path,
+            id: deadline.id,
+            back: Boolean(phone),
+          })
+        }
+        // The phone's week says it at the top.
+        notice={phone ? undefined : weekNotice}
+        phone={Boolean(phone)}
+      />
+    ) : undefined;
+  /** Plans a week and shows it; the first time, it asks for the study hours. */
+  const planWeekOf = (monday: Day, input: PlanInput = {}) => {
+    if (!(input.study ?? week.study).hours)
+      return setDialog({ kind: "study-hours", plan: monday });
+    week.plan(monday, input);
+    week.show(monday);
+    if (phone) haptic("success");
+    setDialog(phone ? { kind: "week" } : null);
+    if (!phone) setView("week");
+  };
+  // On Today: the offer to plan the week, or to plan it again after something was missed.
+  const missed = missedIn(week.current.planned, today);
+  const missedKey = missed.map(({ key }) => key).join("\n");
+  const canPlan = week.current.hours.some(
+    (minutes, n) => minutes > 0 && addDays(thisMonday, n) >= today,
+  );
+  const notNow = (key: string) => () => {
+    setWeekNotNow(key);
+    writeNotNow(WEEK_NOT_NOW, key);
+  };
+  const againBanner =
+    missed.length > 0 && canPlan && weekNotNow !== missedKey ? (
+      <WeekOffer
+        again
+        text={tn(
+          countPlanned(missed).things,
+          "{count} planned thing isn't done yet. Plan the rest of your week again?",
+          "{count} planned things aren't done yet. Plan the rest of your week again?",
+        )}
+        action={t("Plan again")}
+        onAccept={() => planWeekOf(thisMonday)}
+        onDismiss={notNow(missedKey)}
+      />
+    ) : null;
+  const planBanner =
+    week.current.planned.length === 0 &&
+    week.current.work.length >= 2 &&
+    canPlan &&
+    weekNotNow !== thisMonday ? (
+      <WeekOffer
+        text={tn(
+          week.current.work.length,
+          "There is {count} thing to do this week, about {time}. Spread it over your days?",
+          "There are {count} things to do this week, about {time}. Spread them over your days?",
+          {
+            time: duration(
+              week.current.work.reduce((sum, one) => sum + one.minutes, 0),
+            ),
+          },
+        )}
+        action={t("Plan my week")}
+        onAccept={() => planWeekOf(thisMonday)}
+        onDismiss={notNow(thisMonday)}
+      />
+    ) : null;
+  const slippedBanner =
     late.length > 0 && dismissed !== lateKey ? (
       <SlippedBanner
         entries={late}
@@ -651,10 +801,17 @@ export default function App({
         }
         onDismiss={() => {
           setDismissed(lateKey);
-          writeDismissed(lateKey);
+          writeNotNow(DISMISSED, lateKey);
         }}
       />
     ) : null;
+  const banner = againBanner ?? slippedBanner;
+  const todayBanner = againBanner ?? planBanner ?? slippedBanner;
+  // This week and the start of the next, as far as Today looks ahead.
+  const todayPlanned = [
+    ...week.current.planned,
+    ...plannedIn(courses, addDays(thisMonday, 7)),
+  ];
 
   // What the learning platform changed, over Deadlines and the Tracker.
   const calendarBanner = platform ? (
@@ -855,7 +1012,17 @@ export default function App({
           today={today}
           items={items}
           deadlines={all}
-          banner={banner}
+          banner={todayBanner}
+          planned={todayPlanned}
+          onTogglePlanned={week.toggle}
+          onOpenPlanned={openPlanned}
+          onMyWeek={
+            week.current.planned.length > 0
+              ? () => setDialog({ kind: "week" })
+              : week.current.work.length > 0 && canPlan && !planBanner
+                ? () => planWeekOf(thisMonday)
+                : undefined
+          }
           onToggle={toggleItem}
           onOpen={openItem}
           onDeadline={(entry) => {
@@ -875,10 +1042,13 @@ export default function App({
           today={today}
           items={items}
           deadlines={all}
-          banner={banner}
+          banner={todayBanner}
           onToggle={toggleItem}
           onOpen={openItem}
           onMenu={itemMenu}
+          planned={todayPlanned}
+          onTogglePlanned={week.toggle}
+          onOpenPlanned={openPlanned}
           onDeadline={(entry) => {
             setView("deadlines");
             setSelected(keyOf(entry));
@@ -891,6 +1061,33 @@ export default function App({
             setTopicId(spot.topic.id);
           }}
           onAudit={() => setView("audit")}
+        />
+      );
+    if (view === "week")
+      return (
+        <WeekView
+          week={week.shown}
+          control={week}
+          label={weekLabel(year, week.monday)}
+          items={items}
+          deadlines={all}
+          today={today}
+          onHours={() => setDialog({ kind: "study-hours" })}
+          onOpen={openWork}
+          onOpenItem={openItem}
+          onDeadline={(entry) => {
+            setView("deadlines");
+            setSelected(keyOf(entry));
+          }}
+          onPractice={practice}
+          floating={
+            weekAsk ??
+            (weekNotice && (
+              <div className="pointer-events-none absolute inset-x-3 bottom-5 z-20 flex justify-center *:pointer-events-auto">
+                {weekNotice}
+              </div>
+            ))
+          }
         />
       );
     if (view === "grades")
@@ -1013,17 +1210,7 @@ export default function App({
       return (
         <TrackerView
           week={shownMonday}
-          weekLabel={
-            period
-              ? t("{period}, week {week} · {range}", {
-                  period: period.name,
-                  week,
-                  range,
-                })
-              : week >= 1 && shownMonday <= year.ends
-                ? t("Week {week} · {range}", { week, range })
-                : range
-          }
+          weekLabel={weekLabel(year, shownMonday)}
           onWeek={(monday) => setTrackerWeek(monday || null)}
           isThisWeek={shownMonday === thisMonday}
           items={inWeek(items, shownMonday).filter(
@@ -1393,7 +1580,7 @@ export default function App({
                       <h1 className="truncate text-sm font-semibold">{shown.label}</h1>
                       {view === "today" && (
                         <span className="truncate text-muted-foreground">
-                          {[longDay(today), todaySummary(items, today)]
+                          {[longDay(today), todaySummary(items, todayPlanned, today)]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
@@ -1475,17 +1662,38 @@ export default function App({
                           {t("Practice in Primer")}
                         </button>
                       )}
-                      {year && courses.length > 0 && view !== "today" && (
-                        <button
-                          type="button"
-                          className={cn(HEADER_BUTTON, "header-add")}
-                          onClick={add}
-                          title={`${addLabel} (${shortcut("Mod+N")})`}
-                        >
-                          <Plus className="size-3.5" aria-hidden />
-                          {addLabel}
-                        </button>
-                      )}
+                      {view === "week" &&
+                        courses.length > 0 &&
+                        !week.shown.past &&
+                        week.shown.work.length > 0 && (
+                          <button
+                            type="button"
+                            className={cn(
+                              BUTTON,
+                              "inline-flex h-7 items-center gap-1.5",
+                            )}
+                            onClick={() => planWeekOf(week.monday)}
+                          >
+                            <CalendarCheck className="size-3.5" aria-hidden />
+                            {week.shown.planned.length > 0
+                              ? t("Plan again")
+                              : t("Plan my week")}
+                          </button>
+                        )}
+                      {year &&
+                        courses.length > 0 &&
+                        view !== "today" &&
+                        view !== "week" && (
+                          <button
+                            type="button"
+                            className={cn(HEADER_BUTTON, "header-add")}
+                            onClick={add}
+                            title={`${addLabel} (${shortcut("Mod+N")})`}
+                          >
+                            <Plus className="size-3.5" aria-hidden />
+                            {addLabel}
+                          </button>
+                        )}
                       {account}
                     </header>
                     {body}
@@ -1511,7 +1719,7 @@ export default function App({
                   feed={feed}
                   platform={platform}
                   reminders={reminders}
-                  week={week}
+                  week={weekEmail}
                   templates={templates}
                   project={project}
                   memory={memory}
@@ -1520,6 +1728,44 @@ export default function App({
                   onClose={() => {
                     setDialog(null);
                     setTemplatesAsked((n) => n + 1);
+                  }}
+                />
+              )}
+              {dialog?.kind === "study-hours" &&
+                (() => {
+                  const Hours = phone ? HoursSheet : StudyHoursDialog;
+                  const close = () => setDialog(dialog.back ? { kind: "week" } : null);
+                  return (
+                    <Hours
+                      study={week.study}
+                      planning={dialog.plan !== undefined}
+                      onSave={(hours, reviews) => {
+                        if (dialog.plan !== undefined)
+                          return planWeekOf(dialog.plan, {
+                            study: { ...week.study, hours, reviews },
+                          });
+                        week.saveStudy(hours, reviews);
+                        close();
+                      }}
+                      onClose={close}
+                    />
+                  );
+                })()}
+              {dialog?.kind === "week" && year && (
+                <WeekSheet
+                  week={week.shown}
+                  control={week}
+                  label={weekLabel(year, week.monday)}
+                  items={items}
+                  deadlines={all}
+                  today={today}
+                  onPlan={() => planWeekOf(week.monday)}
+                  onHours={() => setDialog({ kind: "study-hours", back: true })}
+                  onOpen={openWork}
+                  ask={weekAsk}
+                  onClose={() => {
+                    setDialog(null);
+                    week.show(null);
                   }}
                 />
               )}
@@ -1737,7 +1983,7 @@ export default function App({
                       today={today}
                       send={ask}
                       onPlans={onPlans}
-                      onClose={() => setDialog(null)}
+                      onClose={() => setDialog(dialog.back ? { kind: "week" } : null)}
                       onSave={(steps) => {
                         degree.changeDeadline(course.path, found.id, (current) => ({
                           ...current,
@@ -1745,7 +1991,7 @@ export default function App({
                             (a.by ?? "9999").localeCompare(b.by ?? "9999"),
                           ),
                         }));
-                        setDialog(null);
+                        setDialog(dialog.back ? { kind: "week" } : null);
                       }}
                     />
                   );
@@ -2029,18 +2275,32 @@ export default function App({
 
 /** Where "Not now" on what slipped is remembered: the items it was said for. */
 const DISMISSED = "waypoint.slipped-not-now";
+/** And on planning a week: its Monday, or what was missed in it. */
+const WEEK_NOT_NOW = "waypoint.week-not-now";
 
-function readDismissed(): string | null {
+function readNotNow(name: string): string | null {
   try {
-    return localStorage.getItem(DISMISSED);
+    return localStorage.getItem(name);
   } catch {
     return null;
   }
 }
 
-function writeDismissed(key: string) {
+/** "Semester 2, week 7 · March 15 to March 21", for the week that starts on a Monday. */
+function weekLabel(year: Year, monday: Day): string {
+  const period = periodOn(year, addDays(monday, 3));
+  const week = weekOf(period ?? year, monday);
+  const range = dayRange(monday, addDays(monday, 6));
+  if (period)
+    return t("{period}, week {week} · {range}", { period: period.name, week, range });
+  return week >= 1 && monday <= year.ends
+    ? t("Week {week} · {range}", { week, range })
+    : range;
+}
+
+function writeNotNow(name: string, key: string) {
   try {
-    localStorage.setItem(DISMISSED, key);
+    localStorage.setItem(name, key);
   } catch {
     // Without storage, Not now holds until the window closes.
   }

@@ -59,7 +59,7 @@ const PLAN_TOOL: ToolSpec = {
 };
 
 /** The language's name in English, for the model: "Dutch" for "nl". */
-function languageName(code: string): string {
+export function languageName(code: string): string {
   try {
     return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? "English";
   } catch {

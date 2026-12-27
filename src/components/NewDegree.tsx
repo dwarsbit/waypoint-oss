@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { firstYearDays } from "@scholarkit/account-menu/starts";
 import { PRIMARY_BUTTON, messageOf } from "@scholarkit/editor/components/Dialog";
 import {
   START_INPUT,
@@ -28,11 +29,9 @@ export function firstFiles(year: Omit<Year, "folder">): Record<string, string> {
   };
 }
 
-/** A first year as the form starts with it: this one, in two semesters. */
+/** A first year as the form starts with it: the one that runs now, in two semesters. */
 export function firstYear(): FirstYear {
-  const thisYear = new Date().getFullYear();
-  const starts = `${thisYear}-09-01`;
-  const ends = `${thisYear + 1}-07-04`;
+  const { starts, ends } = firstYearDays();
   return { name: t("Year 1"), starts, ends, periods: splitPeriods(starts, ends) };
 }
 

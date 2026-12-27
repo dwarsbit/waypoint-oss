@@ -9,6 +9,8 @@
     "./year": "./src/year.ts",
     "./tracker": "./src/tracker.ts",
     "./audit": "./src/audit.ts",
+    "./study-hours": "./src/study-hours.ts",
+    "./week-plan": "./src/week-plan.ts",
     "./template": "./src/template.ts",
     "./class-work": "./src/class-work.ts"
   },

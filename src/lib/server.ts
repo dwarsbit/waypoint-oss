@@ -174,11 +174,11 @@ export class WaypointServer extends AccountServer {
   /** Turns the feed on or changes it; `reset` makes a new link and ends the old one. */
   saveFeed(
     project: string,
-    lectures: boolean,
+    choices: FeedChoices,
     reset = false,
   ): Promise<WaypointFeedResponse> {
     return this.call("POST", "/api/waypoint/feed", {
-      json: { project, lectures, reset },
+      json: { project, ...choices, reset },
     });
   }
 
@@ -352,10 +352,17 @@ export const templateControl = (
   get: (address, version) => server.template(address, version),
 });
 
+/** What the feed has besides the deadlines. */
+export interface FeedChoices {
+  lectures: boolean;
+  /** What Plan my week planned. */
+  planned: boolean;
+}
+
 /** A degree's calendar feed, for Settings. */
 export interface FeedControl {
   load(): Promise<WaypointFeedResponse>;
-  save(lectures: boolean, reset?: boolean): Promise<WaypointFeedResponse>;
+  save(choices: FeedChoices, reset?: boolean): Promise<WaypointFeedResponse>;
   remove(): Promise<WaypointFeedResponse>;
 }
 
@@ -377,6 +384,6 @@ export const weekEmailControl = (
 /** The feed of one degree on the server. */
 export const feedControl = (server: WaypointServer, project: string): FeedControl => ({
   load: () => server.feed(project),
-  save: (lectures, reset) => server.saveFeed(project, lectures, reset),
+  save: (choices, reset) => server.saveFeed(project, choices, reset),
   remove: () => server.removeFeed(project),
 });

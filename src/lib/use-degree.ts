@@ -1,6 +1,11 @@
 import type { QuizSubject } from "@scholarkit/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "@scholarkit/editor/components/Dialog";
+import {
+  readStudy,
+  writeStudy,
+  type StudySettings,
+} from "@scholarkit/degree/study-hours";
 import type { DegreeStore } from "./store";
 import { addRows, type ImportRow } from "./syllabus";
 import {
@@ -24,6 +29,7 @@ import {
   type Deadline,
   type NotesPageRef,
   type Scale,
+  type Sitting,
   type Topic,
   type TrackerItem,
   type Year,
@@ -39,6 +45,17 @@ export type ItemDraft = Omit<TrackerItem, "id"> & { id?: string };
 
 /** A topic as the dialog hands it over: no id yet for a new one. */
 export type TopicDraft = Omit<Topic, "id"> & { id?: string };
+
+/** Unticks the last ticked sitting that `is` says, as when what it worked on isn't done after all. */
+function untick(
+  sittings: Sitting[] | undefined,
+  is: (sitting: Sitting) => boolean,
+): Sitting[] | undefined {
+  const last = sittings?.findLast((sitting) => sitting.done && is(sitting));
+  return sittings?.map((sitting) =>
+    sitting === last ? { ...sitting, done: false } : sitting,
+  );
+}
 
 /**
  * An open degree: its files as the store has them, its years, and the
@@ -223,12 +240,32 @@ export function useDegree(store: DegreeStore) {
       id: string,
       change: (deadline: Deadline) => Deadline,
     ) =>
-      changeCourse(path, (course) => ({
-        ...course,
-        deadlines: course.deadlines.map((deadline) =>
-          deadline.id === id ? change(deadline) : deadline,
-        ),
-      })),
+      changeCourse(path, (course) => {
+        const before = course.deadlines.find((deadline) => deadline.id === id);
+        if (!before) return course;
+        const after = change(before);
+        const reopened = before.steps.filter(
+          (step) =>
+            step.done && after.steps.some((one) => one.text === step.text && !one.done),
+        );
+        return {
+          ...course,
+          deadlines: course.deadlines.map((deadline) =>
+            deadline === before ? after : deadline,
+          ),
+          sittings: reopened.reduce(
+            (sittings, step) =>
+              untick(
+                sittings,
+                (one) =>
+                  one.kind === "step" &&
+                  one.deadline === id &&
+                  one.of === step.text.trim(),
+              ),
+            course.sittings,
+          ),
+        };
+      }),
 
     /**
      * Saves tracker items in a course: new ones when a draft has no id, else the one with
@@ -273,10 +310,26 @@ export function useDegree(store: DegreeStore) {
       id: string,
       change: (item: TrackerItem) => TrackerItem,
     ) =>
-      changeCourse(path, (course) => ({
-        ...course,
-        items: course.items.map((item) => (item.id === id ? change(item) : item)),
-      })),
+      changeCourse(path, (course) => {
+        const before = course.items.find((item) => item.id === id);
+        if (!before) return course;
+        const after = change(before);
+        return {
+          ...course,
+          items: course.items.map((item) => (item === before ? after : item)),
+          sittings:
+            before.done !== null && after.done === null
+              ? untick(
+                  course.sittings,
+                  (one) =>
+                    one.kind !== "step" && one.kind !== "review" && one.of === id,
+                )
+              : course.sittings,
+        };
+      }),
+
+    /** Changes a course in place, as planning a week does. */
+    changeCourse,
 
     /** Take notes: the course's notes project, and the lecture's page in it. */
     linkNotes: (path: string, id: string, project: string, page: NotesPageRef) =>
@@ -335,12 +388,17 @@ export function useDegree(store: DegreeStore) {
   };
 
   const settings = useMemo(() => readDegree(pages?.[DEGREE_FILE]), [pages]);
+  const study = useMemo(() => readStudy(pages?.[DEGREE_FILE]), [pages]);
 
   const platform = {
     /** The learning platform's calendar link, and the labels that are no course. */
     settings,
     saveSettings: (next: DegreeSettings) =>
       write(DEGREE_FILE, writeDegree(latest.current[DEGREE_FILE], next)),
+    /** The hours someone can study, for the week plan. */
+    study,
+    saveStudy: (next: StudySettings, today: Day) =>
+      write(DEGREE_FILE, writeStudy(latest.current[DEGREE_FILE], next, today)),
     /** Every course of every year, as the files are now. */
     allCourses: (): Course[] =>
       yearsOf(latest.current).flatMap((year) => coursesOf(latest.current, year.folder)),

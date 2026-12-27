@@ -156,7 +156,7 @@ export function withTemplateIds(
  * A course as it goes in a template: what everyone taking it shares, and none
  * of what is the teacher's own (grades, statuses, done days, checks, linked
  * documents, notes pages, Binder items, learning platform events, another
- * teacher's quizzes). Notes come along only when asked for.
+ * teacher's quizzes, the week plan). Notes come along only when asked for.
  */
 export function templateCourse(course: Course, includeNotes = false): Course {
   const notes = (text: string) => (includeNotes ? text : "");
@@ -168,6 +168,8 @@ export function templateCourse(course: Course, includeNotes = false): Course {
     notes: null,
     template: null,
     quizzes: [],
+    sittings: undefined,
+    otherSittings: undefined,
     deadlines: course.deadlines.map((deadline) => ({
       ...deadline,
       grade: undefined,

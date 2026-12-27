@@ -14,6 +14,17 @@ export const planOffer = (): UpgradeOffer => ({
   replaces: "study",
 });
 
+export const weekOffer = (): UpgradeOffer => ({
+  plan: "plus",
+  feature: t("The assistant in Plan my week"),
+  title: t("Get the assistant for your week and more with Plus"),
+  sentence: t(
+    "Say what your week is like, and the assistant sets your hours and moves the work. It also estimates how long things take. Planning without it stays free.",
+  ),
+  highlight: t("The assistant in Plan my week in Waypoint"),
+  replaces: "study",
+});
+
 export const importOffer = (): UpgradeOffer => ({
   plan: "plus",
   feature: t("Syllabus import"),

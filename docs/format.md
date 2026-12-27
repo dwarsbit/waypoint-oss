@@ -30,8 +30,9 @@ Physics bachelor/
 - Every folder with a `year.md` is a year of the degree: an academic year
   with its own days and periods. Its other Markdown files are its
   courses, one file each, named after the course. A course holds its
-  deadlines, its tracker (readings, exercises and lectures) and its
-  topics, with how each one went when you checked it.
+  deadlines, its tracker (readings, exercises and lectures), its topics,
+  with how each one went when you checked it, and when you planned to work
+  on them.
 
 Waypoint keeps everything it doesn't know as it was written: other files
 and folders, other front matter lines, other sections of a course and
@@ -44,16 +45,25 @@ other lines of a deadline.
 waypoint: 1
 calendar: https://canvas.example.edu/feeds/calendars/user_Xb7.ics
 calendar skip: "Study association"
+study hours: Mon 2 h, Tue 2 h, Wed 2 h, Thu 2 h, Fri 2 h, Sun 1 h
+study hours 2027-03-15: Thu 1 h, Sat 1 h
+study wishes 2027-03-15: "no reading on Fri", "Essay 2 first"
 ---
 
 Anything you like: Waypoint keeps it.
 ```
 
-| Key             | Value                                                                                                                                                                                                                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `waypoint`      | The format version: `1`.                                                                                                                                                                                                                                                   |
-| `calendar`      | The calendar link of the learning platform (Brightspace, Canvas, Moodle, Blackboard), `https` or `webcal`. Optional. Waypoint keeps the degree in step with it; see [Learning platform](#learning-platform). The link is private: anyone who has it can read the calendar. |
-| `calendar skip` | The platform's names for events that belong to none of the courses, quoted and separated by commas, as answered once. Optional.                                                                                                                                            |
+| Key                         | Value                                                                                                                                                                                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `waypoint`                  | The format version: `1`.                                                                                                                                                                                                                                                                         |
+| `calendar`                  | The calendar link of the learning platform (Brightspace, Canvas, Moodle, Blackboard), `https` or `webcal`. Optional. Waypoint keeps the degree in step with it; see [Learning platform](#learning-platform). The link is private: anyone who has it can read the calendar.                       |
+| `calendar skip`             | The platform's names for events that belong to none of the courses, quoted and separated by commas, as answered once. Optional.                                                                                                                                                                  |
+| `study hours`               | How long you can study on each day of a normal week, beside lectures, for [the week plan](#week-plan): `Mon`, `Tue`, `Wed`, `Thu`, `Fri`, `Sat` and `Sun` with a time, as `2 h` or `1 h 30 min`, separated by commas. A day that isn't there is free. Optional.                                  |
+| `study hours` and a Monday  | The days of the week that starts on that Monday whose hours differ. `0` makes a day free. Optional.                                                                                                                                                                                              |
+| `study wishes` and a Monday | What that week's plan keeps to, quoted and separated by commas: `no reading on Fri` keeps work off a day, and `Essay 2 first` puts it before the rest. The work is a kind (`reading`, `exercise`, `lecture`, `step` or `review`) or the name of a course, a deadline or a thing to do. Optional. |
+| `study reviews`             | `off` when the week plan makes no time to review weak spots before an exam. Without it, it does.                                                                                                                                                                                                 |
+
+Waypoint drops the hours and wishes of a week a month after it.
 
 ## `year.md`
 
@@ -125,7 +135,7 @@ Your own notes on the deadline: Waypoint keeps them.
 
 - [x] Pick 10 to 15 sources · 2027-03-05
 - [x] Read and annotate sources · 2027-03-12
-- [ ] Draft sections 1 and 2 · 2027-03-16
+- [ ] Draft sections 1 and 2 · 2 h · 2027-03-16
 - [ ] Full draft · 2027-03-23
 - [ ] Revise, check references, hand in · 2027-03-26
 
@@ -160,6 +170,13 @@ Your own notes on the deadline: Waypoint keeps them.
 
 - 2027-03-09 · Self · getting there · QQ plot: what counts as bad?
 - 2027-03-12 · Problem set 3 · 2 of 5 · Mixed up equal variance and normal residuals
+
+## Week plan
+
+- [x] 2027-03-15 · 20 min · reading · Clark (2013), Whatever next?
+- [ ] 2027-03-16 · 1 h · step · Draft sections 1 and 2 · for Literature review
+- [ ] 2027-03-18 · 1 h · step · Draft sections 1 and 2 · for Literature review
+- [ ] 2027-03-19 · 30 min · review · Regression assumptions
 ```
 
 The front matter:
@@ -213,7 +230,8 @@ The paragraphs after the list are the deadline's notes.
 
 A `#### Plan` heading under a deadline holds its work-back plan: a task
 list, one step a line, with the day it should be done by after `·`, as
-`YYYY-MM-DD`. A step without a day is fine. `[x]` marks a step done.
+`YYYY-MM-DD`. A step without a day is fine. Before the day, a step can say
+about how long it takes, as `2 h`. `[x]` marks a step done.
 
 Lines Waypoint doesn't know, under a deadline or in its plan, are kept as
 written.
@@ -291,9 +309,30 @@ an optional note, joined by `·`:
 Waypoint writes the checks oldest first. Lines Waypoint doesn't know,
 under a topic or in its checks, are kept as written.
 
+### Week plan
+
+**Plan my week** writes when you work on what the course asks: one line for
+each sitting under `## Week plan`, as a task list. The parts of a line are
+joined by `·`:
+
+- The day, as `YYYY-MM-DD`.
+- How long the sitting is, as `40 min` or `1 h 30 min`.
+- What it is: `reading`, `exercise` or `lecture` (a recording to watch) for
+  something in the tracker, `step` for a step of a deadline's plan, or
+  `review` for a topic.
+- Its name. A step has `for` and its deadline's name after it.
+
+`[x]` marks a sitting done. Something can have more than one sitting, and
+is done in the tracker or the plan once the last one is ticked. The day in
+the tracker stays as it was: a sitting only says when you work on it.
+Renaming something in Waypoint renames it here too. Waypoint drops the lines
+of something the course no longer has, and those of more than a month ago
+when it plans a week. Other lines are kept as written.
+
 A course writes `## Tracker` after `## Deadlines`, and only once it has
-an item, and `## Topics` after them, only once it has a topic. Other
-`##` sections of a course are kept where they are.
+an item, `## Topics` after them, only once it has a topic, and
+`## Week plan` last, only while something is planned. Other `##` sections
+of a course are kept where they are.
 
 ## Learning platform
 
@@ -364,7 +403,7 @@ which courses of a group to add.
 
 A template leaves out what is the teacher's own: grades, statuses, done
 days and ticked steps, checks, `goal`, `notes`, `Document`, `Notes page`,
-`Binder`, `Calendar`, `quizzes` and the learning platform link. Pages to read keep
+`Binder`, `Calendar`, `quizzes`, the week plan and the learning platform link. Pages to read keep
 their number, not how far the teacher got. The notes under deadlines,
 items and topics are left out unless the teacher includes them.
 
@@ -442,6 +481,16 @@ write down it works out each time:
 - What slipped: readings, exercises and recorded lectures not done whose
   day has passed, which Waypoint offers to move to a day with room.
 - What today holds, and about how long it takes.
+- The work of a week, for its plan: readings and exercises not done, those
+  that slipped in the last two weeks, recordings to watch, the steps of a
+  deadline's plan due that week (its next step too when it is due in the
+  first three days after), and half an hour for each of the five weakest
+  spots of an exam in the next two weeks, one a day.
+- How long something without `Takes` takes: 3 minutes a page, 15 minutes a
+  question, or else an hour. What is already read or made is taken off.
+- Which day of the week each of them gets: never more than a day's
+  `study hours`, never after its deadline, in sittings of 20 to 90
+  minutes. What was planned stays where it is while it fits.
 - How sure you are of a topic: its last three checks, the newest
   counting most. A score of 85% or more is solid, 70% fairly sure, 50%
   getting there, and less is shaky. Whether that went up or down since

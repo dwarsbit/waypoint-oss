@@ -13,11 +13,20 @@ import { SettingsRow } from "@scholarkit/settings";
 import type { FeedControl } from "@/lib/server";
 import { feedOffer } from "@/lib/upgrade-offers";
 
+/** An API from before Plan my week leaves `planned` out. */
+const choicesOf = ({
+  lectures,
+  planned,
+}: NonNullable<WaypointFeedResponse["feed"]>) => ({
+  lectures,
+  planned: Boolean(planned),
+});
+
 const SMALL = "h-7 px-2.5 text-xs";
 
 /**
  * The degree's calendar feed (Plus and Pro): a link that Google Calendar, Apple Calendar or
- * Outlook subscribes to, with the deadlines and, if asked, the lectures. A new link ends the
+ * Outlook subscribes to, with the deadlines and, if asked, the lectures and what is planned. A new link ends the
  * old one.
  */
 export function FeedSettings({ feed }: { feed: FeedControl }) {
@@ -91,7 +100,7 @@ export function FeedSettings({ feed }: { feed: FeedControl }) {
               type="button"
               className={cn(PRIMARY_BUTTON, SMALL)}
               disabled={busy}
-              onClick={() => run(() => feed.save(false))}
+              onClick={() => run(() => feed.save({ lectures: false, planned: false }))}
             >
               {t("Turn on")}
             </button>
@@ -162,7 +171,24 @@ export function FeedSettings({ feed }: { feed: FeedControl }) {
                 aria-label={t("Lectures too")}
                 onChange={(event) => {
                   const lectures = event.target.checked;
-                  run(() => feed.save(lectures));
+                  run(() => feed.save({ ...choicesOf(shown), lectures }));
+                }}
+                className="size-4 accent-[var(--primary-fill)]"
+              />
+            }
+          />
+          <SettingsRow
+            label={t("Your week too")}
+            description={t("What you planned with Plan my week, as one event a day.")}
+            control={
+              <input
+                type="checkbox"
+                checked={choicesOf(shown).planned}
+                disabled={busy}
+                aria-label={t("Your week too")}
+                onChange={(event) => {
+                  const planned = event.target.checked;
+                  run(() => feed.save({ ...choicesOf(shown), planned }));
                 }}
                 className="size-4 accent-[var(--primary-fill)]"
               />
@@ -192,7 +218,7 @@ export function FeedSettings({ feed }: { feed: FeedControl }) {
                     type="button"
                     className={cn(PRIMARY_BUTTON, SMALL)}
                     disabled={busy}
-                    onClick={() => run(() => feed.save(shown.lectures, true))}
+                    onClick={() => run(() => feed.save(choicesOf(shown), true))}
                   >
                     {t("Make a new link")}
                   </button>

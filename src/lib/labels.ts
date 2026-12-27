@@ -9,7 +9,9 @@ import {
   type DeadlineStatus,
   type ItemKind,
   type Rating,
+  type SittingKind,
 } from "./year";
+import { kindAsked, type Wish } from "./week-plan";
 
 const KIND_LABELS: Record<DeadlineKind, string> = {
   exam: msg("Exam"),
@@ -165,4 +167,52 @@ export const wordsLabel = (words: number, target: number | null) =>
 export function editedLabel(iso: string, today: Day): string {
   const day = dayOf(new Date(iso));
   return t("edited {when}", { when: fromToday(day > today ? today : day, today) });
+}
+
+/** A study time: "2 h", or "Free" for none. */
+export const studyTime = (minutes: number) =>
+  minutes === 0 ? t("Free") : duration(minutes);
+
+/** The times to choose from for a day's study hours, with the one it has now. */
+export const studyTimes = (now: number) =>
+  [...new Set([0, 30, 60, 90, 120, 150, 180, 240, 300, 360, 480, now])].sort(
+    (a, b) => a - b,
+  );
+
+/** The times to choose from for how long something takes, with the one it has now. */
+export const workTimes = (now: number) =>
+  [...new Set([15, 30, 45, 60, 90, 120, 180, 240, now])].sort((a, b) => a - b);
+
+/** "Monday", by its number in the week: 0 is Monday. */
+export const weekdayName = (weekday: number, style: "long" | "short" = "long") =>
+  // January 6, 2025 was a Monday.
+  formatDate(new Date(2025, 0, 6 + weekday, 12), { weekday: style });
+
+/** What a planned thing is called: a topic says that it is to review. */
+export const workTitle = ({ kind, title }: { kind: SittingKind; title: string }) =>
+  kind === "review" ? t("Review: {topic}", { topic: title }) : title;
+
+const AVOID_LABELS: Record<SittingKind, string> = {
+  reading: msg("No readings on {day}"),
+  exercise: msg("No exercises on {day}"),
+  lecture: msg("No recordings on {day}"),
+  step: msg("No plan steps on {day}"),
+  review: msg("No reviews on {day}"),
+};
+const FIRST_LABELS: Record<SittingKind, string> = {
+  reading: msg("Readings first"),
+  exercise: msg("Exercises first"),
+  lecture: msg("Recordings first"),
+  step: msg("Plan steps first"),
+  review: msg("Reviews first"),
+};
+/** What a week asks of its plan: "No readings on Friday", "Essay 2 first". */
+export function wishLabel(wish: Wish): string {
+  const kind = kindAsked(wish.what);
+  if (wish.kind === "first")
+    return kind ? t(FIRST_LABELS[kind]) : t("{name} first", { name: wish.what });
+  const day = weekdayName(wish.weekday);
+  return kind
+    ? t(AVOID_LABELS[kind], { day })
+    : t("{name} not on {day}", { name: wish.what, day });
 }

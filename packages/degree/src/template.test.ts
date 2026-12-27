@@ -239,12 +239,16 @@ describe("making a template", () => {
   it("leaves out what is the teacher's own", () => {
     const course = templateCourse(
       withTemplateIds(
-        readCourse("2026–27/Cognitive neuroscience.md", TEACHER_COURSE),
+        readCourse(
+          "2026–27/Cognitive neuroscience.md",
+          `${TEACHER_COURSE}\n## Week plan\n\n- [ ] 2027-02-02 · 1 h · review · Reward\n`,
+        ),
         ids(),
       ),
     );
     const text = writeCourse(course);
     for (const gone of [
+      "Week plan",
       "Grade:",
       "handed in",
       "in progress",

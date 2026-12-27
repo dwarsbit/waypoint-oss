@@ -460,6 +460,90 @@ My notes.
     );
   });
 
+  it("reads and writes the week plan, and how long a step takes", () => {
+    const source = `---
+title: Statistics
+color: blue
+---
+
+## Deadlines
+
+### Essay
+
+- Kind: hand-in
+- Due: 2027-03-26
+- Status: not started
+
+#### Plan
+
+- [ ] Draft · 1 h 30 min · 2027-03-16
+
+## Tracker
+
+### Field · chapter 9
+
+- Kind: reading
+- On: 2027-03-16
+
+## Topics
+
+### Power
+
+## Week plan
+
+- [x] 2027-03-15 · 40 min · reading · Field · chapter 9
+- [ ] 2027-03-16 · 1 h 30 min · step · Draft · for Essay
+- [ ] 2027-03-17 · 30 min · review · Power
+
+## Mine
+
+Kept.
+`;
+    const course = readCourse("Year 2/Statistics.md", source);
+    expect(course.deadlines[0].steps[0]).toEqual({
+      text: "Draft",
+      by: "2027-03-16",
+      takes: 90,
+      done: false,
+    });
+    expect(course.sittings).toEqual([
+      {
+        day: "2027-03-15",
+        minutes: 40,
+        kind: "reading",
+        of: "Field · chapter 9",
+        deadline: "",
+        done: true,
+      },
+      {
+        day: "2027-03-16",
+        minutes: 90,
+        kind: "step",
+        of: "Draft",
+        deadline: "Essay",
+        done: false,
+      },
+      {
+        day: "2027-03-17",
+        minutes: 30,
+        kind: "review",
+        of: "Power",
+        deadline: "",
+        done: false,
+      },
+    ]);
+    expect(writeCourse(course)).toBe(source);
+    // What is renamed keeps its sittings, and what is gone takes them along.
+    const changed = writeCourse({
+      ...course,
+      items: [],
+      deadlines: [{ ...course.deadlines[0], title: "Essay 1" }],
+    });
+    expect(changed).toContain("step · Draft · for Essay 1");
+    expect(changed).not.toContain("40 min");
+    expect(writeCourse({ ...course, sittings: [] })).not.toContain("Week plan");
+  });
+
   it("reads how long something takes and how far it is", () => {
     expect(readMinutes("1 h 35 min")).toBe(95);
     expect(readMinutes("2h")).toBe(120);
