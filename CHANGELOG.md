@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.1 (unreleased)
+
+- **App list**: in dark mode, the Scholarkit icon in the list behind Waypoint's icon has a dark tile and lighter colors, so its shapes are easier to see.
+
 ## 0.25.0 (2026-12-28)
 
 - **Thesis**: plan a bachelor's or master's thesis back from the day you hand it in, on the new **Thesis** page. Give your chapters and how long your supervisor reads, and each chapter gets a day for its draft, its feedback and its revision, on one timeline with your milestones and meetings. When a day has passed, Waypoint offers to plan the rest again and shows what moves first. Find it under **+** beside **Courses**, or right-click a course.
