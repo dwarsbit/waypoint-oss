@@ -381,7 +381,12 @@ export interface PeriodRow extends Period {
 }
 
 /** What is wrong with a year as filled in, or null. */
-function yearProblem(name: string, starts: string, ends: string, periods: Period[]) {
+export function yearProblem(
+  name: string,
+  starts: string,
+  ends: string,
+  periods: Period[],
+) {
   if (!name.trim()) return t("Give the year a name.");
   const days = spanProblem(starts, ends);
   if (days) return days;
@@ -492,67 +497,74 @@ export function YearFields({
           ]}
         />
       </Field>
-      {periods.length > 0 && (
-        <ul className="space-y-1.5">
-          {periods.map((period, index) => {
-            const set = (change: Partial<PeriodRow>) => {
-              setSplit("custom");
-              onChange({
-                ...year,
-                periods: periods.map((one, i) =>
-                  i === index ? { ...one, ...change } : one,
-                ),
-              });
-            };
-            return (
-              // On a narrow screen the name gets its own line, so the days stay readable.
-              <li
-                key={index}
-                className="flex items-center gap-1.5 max-[480px]:flex-wrap max-[480px]:pb-2"
-              >
-                <input
-                  value={period.name}
-                  maxLength={40}
-                  aria-label={t("Name of period {number}", { number: index + 1 })}
-                  onChange={(event) => set({ name: event.target.value })}
-                  className={cn(
-                    BOX,
-                    "w-28 flex-none px-2.5 max-[480px]:w-[calc(100%-38px)]",
-                  )}
-                />
-                <DateField
-                  value={period.starts}
-                  aria-label={t("First day of {name}", { name: period.name })}
-                  onChange={(day) => set({ starts: day })}
-                  className={cn(BOX, PERIOD_DAY)}
-                />
-                <DateField
-                  value={period.ends}
-                  aria-label={t("Last day of {name}", { name: period.name })}
-                  onChange={(day) => set({ ends: day })}
-                  className={cn(BOX, PERIOD_DAY)}
-                />
-                <button
-                  type="button"
-                  aria-label={t("Remove {name}", { name: period.name })}
-                  title={t("Remove period")}
-                  onClick={() => {
-                    setSplit(periods.length === 1 ? "none" : "custom");
-                    onChange({
-                      ...year,
-                      periods: periods.filter((_, i) => i !== index),
-                    });
-                  }}
-                  className="grid size-8 flex-none place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <X className="size-3.5" aria-hidden />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <PeriodRows
+        periods={periods}
+        onChange={(next) => {
+          setSplit(next.length === 0 ? "none" : "custom");
+          onChange({ ...year, periods: next });
+        }}
+      />
     </div>
+  );
+}
+
+/** A year's periods, each with its name and days to change. */
+export function PeriodRows({
+  periods,
+  onChange,
+}: {
+  periods: PeriodRow[];
+  onChange: (periods: PeriodRow[]) => void;
+}) {
+  if (periods.length === 0) return null;
+  return (
+    <ul className="space-y-1.5">
+      {periods.map((period, index) => {
+        const set = (change: Partial<PeriodRow>) =>
+          onChange(
+            periods.map((one, i) => (i === index ? { ...one, ...change } : one)),
+          );
+        return (
+          // On a narrow screen the name gets its own line, so the days stay readable.
+          <li
+            key={index}
+            className="flex items-center gap-1.5 max-[480px]:flex-wrap max-[480px]:pb-2"
+          >
+            <input
+              value={period.name}
+              maxLength={40}
+              aria-label={t("Name of period {number}", { number: index + 1 })}
+              onChange={(event) => set({ name: event.target.value })}
+              className={cn(
+                BOX,
+                "w-28 flex-none px-2.5 max-[480px]:w-[calc(100%-38px)]",
+              )}
+            />
+            <DateField
+              value={period.starts}
+              aria-label={t("First day of {name}", { name: period.name })}
+              onChange={(day) => set({ starts: day })}
+              className={cn(BOX, PERIOD_DAY)}
+            />
+            <DateField
+              value={period.ends}
+              aria-label={t("Last day of {name}", { name: period.name })}
+              onChange={(day) => set({ ends: day })}
+              className={cn(BOX, PERIOD_DAY)}
+            />
+            <button
+              type="button"
+              aria-label={t("Remove {name}", { name: period.name })}
+              title={t("Remove period")}
+              onClick={() => onChange(periods.filter((_, i) => i !== index))}
+              className="grid size-8 flex-none place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-3.5" aria-hidden />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

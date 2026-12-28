@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf } from "@scholarkit/editor/components/Dialog";
 import { platformEvents } from "./ics";
-import { syncPlatform, type Unplaced } from "./platform";
+import { platformName, syncPlatform, type Unplaced } from "./platform";
 import type { OpenDegree } from "./use-degree";
 import { dayOf, type Year } from "./year";
 
@@ -28,7 +28,8 @@ function readChecked(link: string): number | null {
   }
 }
 
-function writeChecked(link: string, at: number) {
+/** Notes that a link was read, so opening Waypoint a moment later doesn't read it again. */
+export function writeChecked(link: string, at: number) {
   try {
     localStorage.setItem(checkedKey(link), String(at));
   } catch {
@@ -116,7 +117,7 @@ export function usePlatformSync(
       const result = syncPlatform({
         years: current.years,
         courses: current.allCourses(),
-        events: platformEvents(text, spanOf(current.years)),
+        events: platformEvents(text, spanOf(current.years), platformName(link)),
         today: today ?? dayOf(new Date()),
         skip: current.settings.skip,
       });

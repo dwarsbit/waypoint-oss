@@ -45,7 +45,9 @@ import {
 } from "@scholarkit/account-menu";
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
-import { DegreeForm, filesOf, NewDegree, splitPeriods } from "./NewDegree";
+import { filesOf, NewDegree, splitPeriods } from "./NewDegree";
+import { SetupForm, type CreatePlan } from "./Setup";
+import { writeSetupNext } from "@/lib/setup";
 import { SPLIT_OPTIONS, spanProblem } from "./Forms";
 import { assistantTurn } from "@/lib/ask";
 import { memoryAt } from "@scholarkit/editor/lib/memory";
@@ -63,6 +65,9 @@ const memory = {
 };
 /** Our model, for a deadline's work-back plan. */
 const ask = assistantTurn();
+
+/** Reads a learning platform's calendar link through our server. */
+const fetchCalendar = (url: string) => server.fetchCalendar(url);
 
 /** The app's name, which no language translates. */
 const APP_NAME = "Waypoint";
@@ -136,9 +141,10 @@ function Degrees({ account }: { account: Account }) {
   const [template] = useState(templateInAddress);
   const to = (id: string) =>
     ADDRESS.of(id) + (template ? `?${new URLSearchParams({ template })}` : "");
-  const create = async (name: string, files: Record<string, string>) => {
+  const create: CreatePlan = async (name, files, next) => {
     const degree = await server.createProject(name, "online");
     await fill(degree.id, files);
+    writeSetupNext(degree.id, next);
     go(to(degree.id));
   };
 
@@ -165,9 +171,13 @@ function Degrees({ account }: { account: Account }) {
       onOpen={(id) => go(to(id))}
       start={<FirstDegree account={account} template={template} onCreate={create} />}
       dialog={(close) => (
-        <Dialog title={t("New study plan")} onClose={close} className="new-project">
-          <div className="mt-3">
-            <DegreeForm onCreate={create} />
+        <Dialog title={t("New study plan")} onClose={close} className="new-plan">
+          <div className="mt-4">
+            <SetupForm
+              onCreate={create}
+              calendar={fetchCalendar}
+              coursesLater={Boolean(template)}
+            />
           </div>
         </Dialog>
       )}
@@ -186,7 +196,7 @@ function FirstDegree({
 }: {
   account: Account;
   template?: string;
-  onCreate: (name: string, files: Record<string, string>) => Promise<void>;
+  onCreate: CreatePlan;
 }) {
   useEffect(() => {
     document.title = t("New study plan · Waypoint");
@@ -206,6 +216,8 @@ function FirstDegree({
         )
       }
       onCreate={onCreate}
+      calendar={fetchCalendar}
+      coursesLater={Boolean(template)}
     />
   );
 }
@@ -224,6 +236,8 @@ function DegreeAt({ id, account }: { id: string; account: Account }) {
       id,
       filesOf({ ...year, periods: splitPeriods(year.starts, year.ends, split) }),
     );
+    // The home's form asks for the year only: the courses are next.
+    writeSetupNext(id, "courses");
   });
   if (start === "ready") return <OpenDegreePage id={id} account={account} />;
   const problem = start === "filling" ? null : start.problem;
@@ -349,11 +363,12 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
         )
       }
       read={(request) => server.importSyllabus(request)}
-      calendar={(url) => server.fetchCalendar(url)}
+      calendar={fetchCalendar}
       feed={feed}
       week={week}
       templates={templates}
       project={id}
+      plan={id}
       templateSource={following}
       openTemplate={template}
       memory={memory}

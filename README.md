@@ -48,7 +48,8 @@ rest to pass or reach your goal, and the credits you earned. **Start
 writing** makes a Cursive or Polemic document for a hand-in and shows how
 many words you wrote, and **Take notes** opens a Cursive page for a
 lecture. Paste the calendar link of your learning platform once, and
-Waypoint adds new deadlines and lectures and marks the ones that moved. On
+Waypoint finds your courses in it, adds new deadlines and lectures and marks
+the ones that moved. On
 the desktop, reminders come the evening before a deadline and before each
 lecture; with Plus or Pro, an email every Monday has your week.
 

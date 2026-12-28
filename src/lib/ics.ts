@@ -278,9 +278,13 @@ const HAND_IN = words(
   "hand[- ]?in",
   "submission",
   "submit",
+  // "Lab" alone is a class.
+  "lab reports?",
   "inleveren",
   "inlevering",
+  "labverslag",
   "abgabe",
+  "laborbericht",
   "rendu",
 );
 const MAYBE_HAND_IN = words(
@@ -504,9 +508,14 @@ export function cleanEventTitle(summary: string): { title: string; labels: strin
 /**
  * A learning platform's calendar as events to keep in step with: each in `span` once, by
  * an id that stays when the platform moves it. Lectures that share a name are numbered, as
- * an import numbers them.
+ * an import numbers them. `platform` is the one the link is from: Brightspace puts the course
+ * where others put the room.
  */
-export function platformEvents(text: string, span: Span): PlatformEvent[] {
+export function platformEvents(
+  text: string,
+  span: Span,
+  platform: string | null = null,
+): PlatformEvent[] {
   const events: PlatformEvent[] = [];
   const seen = new Set<string>();
   for (const { event, on } of occurrences(eventsOf(text), span)) {
@@ -520,10 +529,11 @@ export function platformEvents(text: string, span: Span): PlatformEvent[] {
     const found = kindOf(event.summary, event.categories, event.start.time === "");
     const kind = found.kind === "deadline" ? found.deadline : found.kind;
     const cleaned = cleanEventTitle(event.summary);
+    const courseInPlace = found.kind === "deadline" || platform === "Brightspace";
     const labels = [
       ...event.categories.split(",").map((one) => one.trim()),
       ...cleaned.labels,
-      ...(found.kind === "deadline" ? [event.location.trim()] : []),
+      ...(courseInPlace ? [event.location.trim()] : []),
     ].filter((one, n, all) => one && all.indexOf(one) === n);
     events.push({
       id,
@@ -531,7 +541,8 @@ export function platformEvents(text: string, span: Span): PlatformEvent[] {
       kind,
       on,
       time: event.start.time || null,
-      where: found.kind === "lecture" ? event.location.slice(0, 120) : "",
+      where:
+        found.kind === "lecture" && !courseInPlace ? event.location.slice(0, 120) : "",
       labels,
       text: [event.summary, event.categories, event.location, event.description].join(
         "\n",

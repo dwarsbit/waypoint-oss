@@ -1,16 +1,10 @@
-import { useState } from "react";
-import {
-  Chips,
-  Field,
-  NewProjectSheet,
-  type OfflineStore,
-  type PhoneProject,
-} from "@scholarkit/mobile";
+import { useRef } from "react";
+import type { OfflineStore, PhoneProject } from "@scholarkit/mobile";
 import type { AccountServer } from "@scholarkit/editor/lib/account";
-import { t } from "@scholarkit/i18n";
-import { splitYear, type Split } from "@/lib/year";
-import { periodNames, SPLIT_OPTIONS, spanProblem } from "../Forms";
-import { filesOf, firstYear, firstYearProblem } from "../NewDegree";
+import { writeSetupNext } from "@/lib/setup";
+import type { CalendarFetcher } from "@/lib/use-platform";
+import { setupFiles } from "../Setup";
+import { PhoneSetup } from "./PhoneSetup";
 
 /** The first files, written to the phone's copy, which sends them to the account. */
 async function fill(store: OfflineStore, files: Record<string, string>): Promise<void> {
@@ -26,87 +20,33 @@ async function fill(store: OfflineStore, files: Record<string, string>): Promise
   }
 }
 
-/** New study plan on the phone: a name and its first year, as in the browser. */
+/** New study plan on the phone: what you study and your courses, as in the browser. */
 export function NewPhoneDegree({
   server,
   openStore,
+  calendar,
   onMade,
   onClose,
 }: {
   server: Pick<AccountServer, "createProject">;
   openStore: (id: string) => OfflineStore;
+  calendar?: CalendarFetcher;
   onMade: (degree: PhoneProject) => void;
   onClose: () => void;
 }) {
-  const [year, setYear] = useState(firstYear);
-  const [split, setSplit] = useState<Split>("semesters");
-  /** The year with these days, its periods split over them. */
-  const change = (next: Partial<typeof year>, how = split) =>
-    setYear((now) => {
-      const days = { ...now, ...next };
-      return {
-        ...days,
-        periods: spanProblem(days.starts, days.ends)
-          ? []
-          : splitYear(days, how, periodNames()).map((period) => ({
-              ...period,
-              was: null,
-            })),
-      };
-    });
+  // Made, but its files weren't written: trying again doesn't make a second one.
+  const made = useRef<PhoneProject | null>(null);
   return (
-    <NewProjectSheet
-      title={t("New study plan")}
-      placeholder={t("Physics bachelor")}
-      create={t("Create study plan")}
-      check={() => firstYearProblem(year)}
-      make={(name) => server.createProject(name, "online")}
-      fill={(id) => fill(openStore(id), filesOf(year))}
-      onMade={onMade}
-      onClose={onClose}
-    >
-      <Field label={t("Its first year in Waypoint")}>
-        <input
-          className="phone-input"
-          value={year.name}
-          maxLength={80}
-          autoComplete="off"
-          onChange={(event) => change({ name: event.target.value })}
-        />
-      </Field>
-      <div className="phone-fields">
-        <Field label={t("First day")}>
-          <input
-            type="date"
-            className="phone-input"
-            value={year.starts}
-            onChange={(event) => change({ starts: event.target.value })}
-          />
-        </Field>
-        <Field label={t("Last day")}>
-          <input
-            type="date"
-            className="phone-input"
-            value={year.ends}
-            min={year.starts || undefined}
-            onChange={(event) => change({ ends: event.target.value })}
-          />
-        </Field>
-      </div>
-      <div className="phone-field">
-        <span className="phone-field-label">{t("Periods")}</span>
-        <div className="phone-wrap-chips">
-          <Chips
-            label={t("Periods")}
-            chosen={split}
-            onChoose={(next) => {
-              setSplit(next);
-              change({}, next);
-            }}
-            chips={SPLIT_OPTIONS().map(({ value, label }) => ({ id: value, label }))}
-          />
-        </div>
-      </div>
-    </NewProjectSheet>
+    <PhoneSetup
+      calendar={calendar}
+      onCreate={async (name, studies, courses, next) => {
+        made.current ??= await server.createProject(name, "online");
+        await fill(openStore(made.current.id), setupFiles(studies, courses));
+        writeSetupNext(made.current.id, next);
+        onMade(made.current);
+      }}
+      // Made already: closing opens it as far as it got.
+      onClose={() => (made.current ? onMade(made.current) : onClose())}
+    />
   );
 }

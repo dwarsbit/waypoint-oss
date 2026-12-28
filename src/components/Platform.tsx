@@ -225,31 +225,43 @@ export function PlacementDialog({
 
 const SMALL = "h-7 px-2.5 text-xs";
 
-/** Where each platform gives its calendar link. */
-const HOW_TO = () => [
+/** Where each platform gives its calendar link, step by step. */
+export const LINK_STEPS = (): Array<{ name: string; steps: string[] }> => [
   {
     name: "Brightspace",
-    steps: t("Open Calendar, choose Subscribe, then copy the link."),
+    steps: [
+      t("Open Calendar, then Settings."),
+      t("Tick Enable Calendar Feeds and save."),
+      t("Choose Subscribe and copy the link."),
+    ],
   },
   {
     name: "Canvas",
-    steps: t(
-      "Open Calendar, choose Calendar feed at the bottom right, then copy the link.",
-    ),
+    steps: [
+      t("Open Calendar."),
+      t("Choose Calendar Feed at the bottom right and copy the link."),
+    ],
   },
   {
     name: "Moodle",
-    steps: t(
-      "Open Calendar, choose Import or export calendars, then Export calendar. Pick all courses and Get calendar URL, then copy the link.",
-    ),
+    steps: [
+      t("Open Calendar, then Import or export calendars, then Export calendar."),
+      t("Pick all events and the longest period."),
+      t("Choose Get calendar URL and copy the link."),
+    ],
   },
   {
     name: "Blackboard",
-    steps: t(
-      "Open Calendar, choose the settings icon, then Share calendar, and copy the link.",
-    ),
+    steps: [
+      t("Open Calendar, then the settings icon."),
+      t("Choose Share calendar and copy the link."),
+    ],
   },
 ];
+
+/** Whether a text is a link a calendar can be read from. */
+export const isCalendarLink = (text: string) =>
+  /^(https?|webcals?):\/\/\S+$/i.test(text.trim());
 
 /**
  * Settings, Calendar: the learning platform's calendar link, checked when Waypoint opens and
@@ -259,7 +271,7 @@ export function PlatformSettings({ sync }: { sync: PlatformSync }) {
   const [draft, setDraft] = useState(sync.link);
   const [editing, setEditing] = useState(!sync.link);
   const name = platformName(sync.link);
-  const valid = /^(https?|webcals?):\/\/\S+$/i.test(draft.trim());
+  const valid = isCalendarLink(draft);
 
   return (
     <SettingsRow
@@ -344,10 +356,10 @@ export function PlatformSettings({ sync }: { sync: PlatformSync }) {
           {t("Where to find the link")}
         </summary>
         <ul className="mt-1.5 flex flex-col gap-1">
-          {HOW_TO().map((one) => (
+          {LINK_STEPS().map((one) => (
             <li key={one.name}>
               <span className="font-medium text-foreground">{one.name}</span>:{" "}
-              {one.steps}
+              {one.steps.join(" ")}
             </li>
           ))}
         </ul>

@@ -32,6 +32,7 @@ import { ConfirmDialog } from "@scholarkit/editor/components/ConfirmDialog";
 import { EmptyState } from "@scholarkit/editor/components/EmptyState";
 import {
   BUTTON,
+  Dialog,
   HEADER_BUTTON,
   PRIMARY_BUTTON,
 } from "@scholarkit/editor/components/Dialog";
@@ -128,6 +129,15 @@ import {
 import { usePlatformSync, type CalendarFetcher } from "@/lib/use-platform";
 import { useReminders, type Notifier, type Scheduler } from "@/lib/use-reminders";
 import { markSeen, platformName } from "@/lib/platform";
+import { CoursesStep } from "@/components/Setup";
+import { PhoneCourses } from "@/components/phone/PhoneSetup";
+import { SetupNextCard } from "@/components/SetupNext";
+import {
+  courseFiles,
+  readSetupNext,
+  writeSetupNext,
+  type SetUpCourses,
+} from "@/lib/setup";
 import { PlacementDialog, PlatformBanner, PlatformName } from "@/components/Platform";
 import {
   addDays,
@@ -182,7 +192,7 @@ function saveLine(place: DegreeStore["place"], save: OpenDegree["save"]) {
   };
 }
 
-type Dialog =
+type OpenDialog =
   | { kind: "deadline"; course: string; id?: string }
   | { kind: "item"; course: string; id?: string; day: Day; itemKind?: ItemKind }
   | { kind: "remove-item"; course: string; id: string }
@@ -197,9 +207,11 @@ type Dialog =
   | { kind: "remove-course"; path: string }
   | { kind: "remove-year"; folder: string }
   | { kind: "import" }
+  // Where are your courses?, for a study plan that has none yet.
+  | { kind: "setup" }
   // `back` returns to the phone's week.
   | { kind: "plan"; course: string; id: string; back?: boolean }
-  | { kind: "settings" }
+  | { kind: "settings"; section?: string }
   // The study hours; `plan` is the week to plan once they are set, `back` returns to the week.
   | { kind: "study-hours"; plan?: Day; back?: boolean }
   // The week, on the phone.
@@ -231,6 +243,7 @@ export default function App({
   week: weekEmail,
   templates,
   project,
+  plan,
   templateSource,
   openTemplate,
   notify,
@@ -274,6 +287,8 @@ export default function App({
   templates?: TemplateControl;
   /** The study plan's project in the account, which its templates are made from. */
   project?: string;
+  /** What this device knows the study plan by, its id or folder: for what is next after setting up. */
+  plan?: string;
   /** Our server, for templates students add and follow. None in the demo without a server. */
   templateSource?: TemplateSource;
   /** A template's address to add at once, as its page's Add to my study plan link gives it. */
@@ -320,7 +335,17 @@ export default function App({
   const reminders = useReminders(degree.allCourses, notify, schedule);
   // Asked once a session: Later leaves the events out until Waypoint opens again.
   const [placeLater, setPlaceLater] = useState(false);
-  const [view, setView] = useState<View>("today");
+  // What is next in a study plan that was just made. It is asked once; after that, the card
+  // with what is left stays until it is closed.
+  const [setupNext, setSetupNext] = useState(() => readSetupNext(plan));
+  useEffect(() => {
+    if (setupNext) writeSetupNext(plan, "left");
+  }, [plan, setupNext]);
+  const closeSetup = () => {
+    setSetupNext(null);
+    writeSetupNext(plan, null);
+  };
+  const [view, setView] = useState<View>(setupNext ? "deadlines" : "today");
   // The Monday of the week the tracker shows; null for this week.
   const [trackerWeek, setTrackerWeek] = useState<Day | null>(null);
   const [grouping, setGrouping] = useState<Grouping>("kind");
@@ -341,8 +366,16 @@ export default function App({
   const [topicId, setTopicId] = useState<string | null>(null);
   // The course open beside the grades, by path.
   const [gradesCourse, setGradesCourse] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<Dialog | null>(
-    openTemplate ? { kind: "add-template", address: openTemplate } : null,
+  const [dialog, setDialog] = useState<OpenDialog | null>(
+    openTemplate
+      ? { kind: "add-template", address: openTemplate }
+      : setupNext === "courses"
+        ? { kind: "setup" }
+        : setupNext === "import"
+          ? { kind: "import" }
+          : setupNext === "template"
+            ? { kind: "add-template" }
+            : null,
   );
   const follow = useTemplateFollow(degree, templateSource);
   // The teacher's templates, to offer Publish changes on a course that is in one.
@@ -499,7 +532,12 @@ export default function App({
   const topic = audited?.topics.find((one) => one.id === topicId) ?? null;
   // On the phone, Android's Back button closes what is open over the view: a dialog first, then
   // the audit's topic.
-  useBack(Boolean(phone) && dialog !== null, () => setDialog(null), true);
+  useBack(
+    // Adding courses has steps of its own to go back through.
+    Boolean(phone) && dialog !== null && dialog.kind !== "setup",
+    () => setDialog(null),
+    true,
+  );
   useBack(Boolean(phone) && view === "audit" && topic !== null, () => setTopicId(null));
   const addTopic = () =>
     setDialog(audited ? { kind: "topic", course: audited.path } : { kind: "course" });
@@ -852,6 +890,41 @@ export default function App({
       (calendarBanner ?? templateBanner)
     );
 
+  /** After setting up: what is in the study plan, and what else there is to do. */
+  const nextCard = setupNext && (
+    <SetupNextCard
+      courses={courses.length}
+      deadlines={
+        all.filter(
+          ({ deadline }) => deadline.status !== "handed-in" && deadline.due >= today,
+        ).length
+      }
+      onConnect={
+        platform && !platform.link
+          ? () => setDialog({ kind: "settings", section: "calendar" })
+          : undefined
+      }
+      onReminders={
+        reminders && !phone ? () => setDialog({ kind: "settings" }) : undefined
+      }
+      onMondayEmail={
+        weekEmail && !phone ? () => setDialog({ kind: "settings" }) : undefined
+      }
+      onImport={() => setDialog({ kind: "import" })}
+      onClose={closeSetup}
+    />
+  );
+  /** The courses of step 2, in the year that is open. */
+  const addSetUp = (made: SetUpCourses) => {
+    if (!year || !degree.pages) return;
+    degree.putPages(courseFiles(degree.pages, year, made, today));
+    setSetupNext("left");
+    setSelected(null);
+    setFilter((current) => ({ ...current, course: null }));
+    setView("deadlines");
+    setDialog(null);
+  };
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "n") return;
@@ -996,13 +1069,17 @@ export default function App({
       );
     if (courses.length === 0)
       return (
-        <EmptyState illustration="pages" title={t("No courses yet")}>
+        <EmptyState
+          illustration="pages"
+          title={t("No courses yet")}
+          help={t("Waypoint can find them in your learning platform's calendar.")}
+        >
           <button
             type="button"
             className={PRIMARY_BUTTON}
-            onClick={() => setDialog({ kind: "course" })}
+            onClick={() => setDialog({ kind: "setup" })}
           >
-            {t("Add course")}
+            {t("Add your courses")}
           </button>
         </EmptyState>
       );
@@ -1243,11 +1320,14 @@ export default function App({
     }
     if (all.length === 0)
       return (
-        <EmptyState illustration="calendar" title={t("No deadlines yet")}>
-          <button type="button" className={PRIMARY_BUTTON} onClick={addDeadline}>
-            {t("Add deadline")}
-          </button>
-        </EmptyState>
+        <>
+          {nextCard && <div className="flex-none px-5 pt-4">{nextCard}</div>}
+          <EmptyState illustration="calendar" title={t("No deadlines yet")}>
+            <button type="button" className={PRIMARY_BUTTON} onClick={addDeadline}>
+              {t("Add deadline")}
+            </button>
+          </EmptyState>
+        </>
       );
     return (
       <div className={cn("view-with-panel", selectedEntry && "has-panel")}>
@@ -1256,20 +1336,32 @@ export default function App({
             span={span ?? year}
             all={all}
             today={today}
-            banner={platformBanner}
+            banner={
+              nextCard ? (
+                <div className="flex flex-col gap-2 empty:hidden">
+                  {nextCard}
+                  {platformBanner}
+                </div>
+              ) : (
+                platformBanner
+              )
+            }
             onSelect={(entry) => setSelected(keyOf(entry))}
           />
         ) : (
           <DeadlinesView
             span={span ?? year}
             scope={
-              year.periods.length > 0 && (
-                <ScopeChips
-                  year={year}
-                  chosen={period?.name ?? ""}
-                  onChoose={(name) => setChosenScope(name)}
-                />
-              )
+              <>
+                {nextCard && <div className="px-5 pt-4">{nextCard}</div>}
+                {year.periods.length > 0 && (
+                  <ScopeChips
+                    year={year}
+                    chosen={period?.name ?? ""}
+                    onChoose={(name) => setChosenScope(name)}
+                  />
+                )}
+              </>
             }
             courses={courses}
             all={all}
@@ -1714,6 +1806,7 @@ export default function App({
                 )}
               {dialog?.kind === "settings" && (
                 <SettingsDialog
+                  open={dialog.section}
                   theme={theme}
                   accountCard={accountSettings}
                   feed={feed}
@@ -1996,6 +2089,40 @@ export default function App({
                     />
                   );
                 })()}
+              {dialog?.kind === "setup" && year && phone && (
+                <PhoneCourses
+                  year={year}
+                  calendar={calendar}
+                  link={platform?.link}
+                  onAdd={addSetUp}
+                  onOther={(way) =>
+                    setDialog({ kind: way === "import" ? "import" : "add-template" })
+                  }
+                  onClose={() => setDialog(null)}
+                />
+              )}
+              {dialog?.kind === "setup" && year && !phone && (
+                <Dialog
+                  title={t("Add your courses")}
+                  onClose={() => setDialog(null)}
+                  className="new-plan"
+                >
+                  <div className="mt-4">
+                    <CoursesStep
+                      year={year}
+                      calendar={calendar}
+                      link={platform?.link}
+                      onAdd={addSetUp}
+                      onOther={(way) =>
+                        setDialog({
+                          kind: way === "import" ? "import" : "add-template",
+                        })
+                      }
+                      onLater={() => setDialog(null)}
+                    />
+                  </div>
+                </Dialog>
+              )}
               {dialog?.kind === "import" && year && (
                 <ImportDialog
                   year={year}

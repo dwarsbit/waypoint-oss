@@ -25,6 +25,7 @@ import { serverDocumentSource, setDocumentSource } from "@/lib/documents";
 import { t } from "@scholarkit/i18n";
 import { NewDegree } from "@/components/NewDegree";
 import { desktopStore } from "@/lib/store";
+import { writeSetupNext } from "@/lib/setup";
 import { syncAll, syncedStore } from "@/lib/degree-sync";
 import { useSyncSetting } from "@scholarkit/editor/lib/sync-setting";
 import {
@@ -50,6 +51,8 @@ const notify = (title: string, body: string) => invoke<void>("notify", { title, 
 const server = new WaypointServer(desktopTransport);
 const reportActivation = () => void server.reportActivation();
 const templates = templateSource(server);
+/** Reads a learning platform's calendar link through our server. */
+const fetchCalendar = (url: string) => server.fetchCalendar(url);
 /** Our model, for a deadline's work-back plan. */
 const ask = assistantTurn();
 
@@ -187,7 +190,8 @@ function OpenDegree({
         syncing ? (course, topic) => void openInPrimer(dir, course, topic) : undefined
       }
       read={(request) => server.importSyllabus(request)}
-      calendar={(url) => server.fetchCalendar(url)}
+      calendar={fetchCalendar}
+      plan={dir}
       templateSource={templates}
       notify={notify}
       memory={memory}
@@ -202,9 +206,12 @@ function DegreePicker({
   onOpen,
   account,
   syncing,
+  onSignIn,
 }: {
   onOpen: (recent: Recent) => void;
   account?: React.ReactNode;
+  /** Signs in, while signed out: reading a calendar needs an account. */
+  onSignIn?: () => void;
   /** Signed in with sync on: the account's degrees not on this computer show too. */
   syncing: boolean;
 }) {
@@ -271,7 +278,10 @@ function DegreePicker({
           ? "https://scholarkit.app/docs/waypoint/getting-started/"
           : undefined
       }
-      onCreate={async (name, files) => {
+      first={recent?.length === 0 && elsewhere.length === 0}
+      calendar={onSignIn ? undefined : fetchCalendar}
+      onSignIn={onSignIn}
+      onCreate={async (name, files, next) => {
         const dir = await invoke<string>("degrees_create", {
           name,
           unique: false,
@@ -279,6 +289,7 @@ function DegreePicker({
         const store = desktopStore(dir);
         for (const [path, source] of Object.entries(files))
           await store.writePage(path, source);
+        writeSetupNext(dir, next);
         await open(dir);
       }}
       links={
@@ -511,6 +522,7 @@ export function Desktop() {
             <DegreePicker
               account={header}
               syncing={syncing}
+              onSignIn={signedIn ? undefined : () => setSigningIn(true)}
               onOpen={(opened) => {
                 remember(opened.path);
                 setDegree(opened);

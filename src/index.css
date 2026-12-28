@@ -433,3 +433,21 @@
 :root[data-phone] .assistant-bar textarea {
   font-size: 16px;
 }
+
+/* Setting up a study plan on the phone (phone/PhoneSetup.tsx): a screen over the app's. */
+.phone-setup {
+  position: fixed;
+  z-index: 45;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: max(var(--phone-top), 8px);
+  background: var(--background);
+  color: var(--foreground);
+  animation: phone-rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-setup {
+    animation: none;
+  }
+}

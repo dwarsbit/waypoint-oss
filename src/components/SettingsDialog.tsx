@@ -61,8 +61,11 @@ export function SettingsDialog({
   memory,
   sync,
   push,
+  open = "general",
 }: {
   onClose: () => void;
+  /** The section it opens on. */
+  open?: string;
   /** Light, dark or the system's, kept on this device. */
   theme: Theme;
   /** The Account section's content: the account's card, or signing in. None in the demo. */
@@ -86,7 +89,7 @@ export function SettingsDialog({
   /** The Monday push on this phone: the phone app's. */
   push?: PhonePushControl;
 }) {
-  const [section, setSection] = useState("general");
+  const [section, setSection] = useState(open);
   const mode = useTheme(theme);
   const sections: SectionDef[] = [
     {

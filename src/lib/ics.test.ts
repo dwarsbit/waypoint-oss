@@ -42,6 +42,11 @@ describe("calendars", () => {
     expect(kindOf("Übung 4", "", false)).toEqual({ kind: "lecture" });
     // "Final" and "paper" name classes too.
     expect(kindOf("Final lecture", "", false)).toEqual({ kind: "lecture" });
+    expect(kindOf("Lab report 2", "", true)).toEqual({
+      kind: "deadline",
+      deadline: "hand-in",
+    });
+    expect(kindOf("Lab 2", "", false)).toEqual({ kind: "lecture" });
     expect(kindOf("Paper seminar", "", false)).toEqual({ kind: "lecture" });
     expect(kindOf("Final", "", false)).toEqual({ kind: "deadline", deadline: "exam" });
     // Nothing to go by: a time is a class, a whole day something due.

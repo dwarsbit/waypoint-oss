@@ -68,6 +68,8 @@ import { fromPhone, pageAddress } from "@scholarkit/account-menu/addresses";
 const server = new WaypointServer(desktopTransport);
 const reportActivation = () => void server.reportActivation();
 const templates = templateSource(server);
+/** Reads a learning platform's calendar link through our server. */
+const fetchCalendar = (url: string) => server.fetchCalendar(url);
 /** Why a guide wasn't read or a plan not drafted: the person didn't allow it. */
 const notAllowed = () =>
   new AssistantError("not_allowed", "Sending to Mistral isn't allowed.");
@@ -295,7 +297,8 @@ function DegreeView({
               openAccountPage(primerPractice(id, course, topic))
             }
             read={readGuide}
-            calendar={(url) => server.fetchCalendar(url)}
+            calendar={fetchCalendar}
+            plan={id}
             feed={feed}
             week={week}
             phonePush={push}
@@ -385,7 +388,12 @@ export function Mobile() {
       tile={<GraduationCap />}
       menu={(open) => <ListAccount {...open} />}
       newProject={(sheet) => (
-        <NewPhoneDegree server={server} openStore={degreeStore} {...sheet} />
+        <NewPhoneDegree
+          server={server}
+          openStore={degreeStore}
+          calendar={fetchCalendar}
+          {...sheet}
+        />
       )}
     >
       {({ project, account: signedIn, onHome, onSignOut, onPlan }) => (

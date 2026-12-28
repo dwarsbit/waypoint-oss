@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.0 (unreleased)
+
+- **New study plan**: two steps set it up. First choose your degree, subject and year from lists, or fill in your own. Then paste the calendar link of Brightspace, Canvas, Moodle or Blackboard, and Waypoint finds your courses with their deadlines. You check the names before anything is added. You can also type your courses, use a teacher's template or read a course guide, or do it later.
+- **New study plan**: once it is set up, a card over your deadlines shows what else you can turn on, such as reminders or the Monday email.
+- **Phone app**: a new study plan has the same two steps.
+- **Learning platform**: Waypoint now tells which course a lecture on Brightspace belongs to. It only did so for deadlines.
+
 ## 0.24.0 (2026-12-27)
 
 - **Plan my week**: the new **Week** page spreads your readings, exercises, plan steps and weak spots over the days, within the hours you can study. Nothing lands after its deadline. Drag things to another day, change a single day's hours, and **Plan again** or **Undo** at any time. **Today** shows what you planned on its day, and offers to plan the rest of the week again when something didn't get done.
