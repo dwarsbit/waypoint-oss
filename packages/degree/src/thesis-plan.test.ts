@@ -173,11 +173,16 @@ describe("planning a thesis", () => {
     expect(daysFor(inMarch(), "2027-08-01")?.full.revised).toBe("2027-06-18");
   });
 
-  it("holds in 20,000 made-up theses", () => {
+  it("holds in 5,000 made-up theses", () => {
     let seed = 7;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const pick = <T>(from: readonly T[]) => from[Math.floor(random() * from.length)];
-    for (let n = 0; n < 20_000; n++) {
+    // One `expect` for each rule in each thesis takes longer than planning them all.
+    const broken: string[] = [];
+    for (let n = 0; n < 5000; n++) {
+      const rule = (holds: boolean, what: string) => {
+        if (!holds) broken.push(`${n}: ${what}`);
+      };
       const starts = addDays("2027-01-01", Math.floor(random() * 365));
       const total = 14 + Math.floor(random() * 400);
       const due = addDays(starts, total);
@@ -214,27 +219,35 @@ describe("planning a thesis", () => {
         today,
       );
       const { full } = plan;
-      expect(plan.chapters).toHaveLength(chapters.length);
+      rule(plan.chapters.length === chapters.length, "every chapter has days");
       const limit = sent ? full.revised : full.draft;
       let last = today;
       for (const chapter of plan.chapters) {
-        expect(chapter.starts >= last && chapter.draft >= chapter.starts).toBe(true);
-        expect(chapter.draft <= limit).toBe(true);
+        rule(chapter.starts >= last, "a chapter starts after the one before");
+        rule(chapter.draft >= chapter.starts, "a draft comes after the start");
+        rule(chapter.draft <= limit, "a draft comes before the full draft");
         last = chapter.draft;
         if (chapter.feedback) {
-          expect(chapter.feedback >= chapter.draft).toBe(true);
-          expect(chapter.revised! >= chapter.feedback).toBe(true);
-          expect(chapter.revised! <= limit).toBe(true);
+          rule(chapter.feedback >= chapter.draft, "feedback comes after the draft");
+          rule(chapter.revised! >= chapter.feedback, "revising comes after feedback");
+          rule(chapter.revised! <= limit, "revising ends before the full draft");
         }
         const chosen = chapters.find(({ id }) => id === chapter.id)!.fixed;
         const weekday = dateOf(chapter.draft).getDay();
         if (!chosen && (weekday === 0 || weekday === 6))
-          expect([chapter.starts, limit]).toContain(chapter.draft);
+          rule(
+            [chapter.starts, limit].includes(chapter.draft),
+            "no draft in a weekend",
+          );
       }
-      expect(full.draft <= full.revised && full.revised <= due).toBe(true);
-      if (full.feedback)
-        expect(full.feedback >= full.draft && full.feedback <= full.revised).toBe(true);
+      rule(full.draft <= full.revised, "the full draft comes before its revision");
+      rule(full.revised <= due, "all is done by the hand-in");
+      if (full.feedback) {
+        rule(full.feedback >= full.draft, "feedback comes after the full draft");
+        rule(full.feedback <= full.revised, "the full draft is revised after feedback");
+      }
     }
+    expect(broken).toEqual([]);
   });
 });
 

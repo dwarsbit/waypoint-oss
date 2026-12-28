@@ -304,7 +304,12 @@ describe("a week's plan", () => {
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const upTo = (n: number) => Math.floor(random() * n);
     const kinds = ["reading", "exercise", "step", "review"] as const;
+    // One `expect` for each rule in each week takes longer than planning them all.
+    const broken: string[] = [];
     for (let i = 0; i < 3000; i++) {
+      const rule = (holds: boolean, what: string) => {
+        if (!holds) broken.push(`${i}: ${what}`);
+      };
       const start = upTo(7);
       const today = addDays(MONDAY, start);
       const hours = Array.from({ length: 7 }, () => upTo(7) * 30);
@@ -329,17 +334,17 @@ describe("a week's plan", () => {
         const used = new Map<string, number>();
         for (const { work: one, day, minutes } of made.placed) {
           used.set(day, (used.get(day) ?? 0) + minutes);
-          expect(day >= today && day <= one.last).toBe(true);
-          expect(minutes).toBeLessThanOrEqual(LONGEST_SITTING + 20);
+          rule(day >= today && day <= one.last, "work is on a day it can be");
+          rule(minutes <= LONGEST_SITTING + 20, "no sitting is too long");
         }
         for (const [day, minutes] of used)
-          expect(minutes).toBeLessThanOrEqual(at[(dateOf(day).getDay() + 6) % 7]);
+          rule(minutes <= at[(dateOf(day).getDay() + 6) % 7], "a day has the hours");
         for (const one of work) {
           const placed = made.placed
             .filter((sitting) => sitting.work === one)
             .reduce((sum, sitting) => sum + sitting.minutes, 0);
           const left = made.left.find((other) => other.work === one)?.minutes ?? 0;
-          expect(placed + left).toBe(one.minutes);
+          rule(placed + left === one.minutes, "no minute is lost");
         }
         return made;
       };
@@ -366,6 +371,7 @@ describe("a week's plan", () => {
         hours.map((minutes) => (random() < 0.3 ? upTo(7) * 30 : minutes)),
       );
     }
+    expect(broken).toEqual([]);
   });
 });
 
