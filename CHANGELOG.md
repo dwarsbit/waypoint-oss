@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.25.0 (unreleased)
+## 0.25.0 (2026-12-28)
 
 - **Thesis**: plan a bachelor's or master's thesis back from the day you hand it in, on the new **Thesis** page. Give your chapters and how long your supervisor reads, and each chapter gets a day for its draft, its feedback and its revision, on one timeline with your milestones and meetings. When a day has passed, Waypoint offers to plan the rest again and shows what moves first. Find it under **+** beside **Courses**, or right-click a course.
 - **Thesis**: **Start writing** makes one document for the thesis, in Cursive with a page for each chapter or in Polemic with a file for each, and Waypoint counts the words of each chapter. **Send for feedback** says when the feedback should be back.
