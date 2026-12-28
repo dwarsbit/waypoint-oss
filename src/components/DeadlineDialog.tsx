@@ -9,7 +9,6 @@ import {
   KINDS,
   STATUSES,
   type Course,
-  type Day,
   type Deadline,
   type DeadlineKind,
   type DeadlineStatus,
@@ -32,7 +31,6 @@ export function DeadlineDialog({
   courses,
   course: startCourse,
   deadline,
-  today,
   onSave,
   onClose,
 }: {
@@ -41,7 +39,6 @@ export function DeadlineDialog({
   course: string;
   /** The deadline to change; none for a new one. */
   deadline?: Deadline;
-  today: Day;
   onSave: (course: string, draft: DeadlineDraft) => void;
   onClose: () => void;
 }) {
@@ -125,12 +122,7 @@ export function DeadlineDialog({
           />
         </Field>
         <Field label={t("Due")}>
-          <DateField
-            value={due}
-            min={deadline ? undefined : today}
-            onChange={setDue}
-            className={INPUT}
-          />
+          <DateField value={due} onChange={setDue} className={INPUT} />
         </Field>
         <MoreOptions open={more} onToggle={toggleMore} />
         {more && (

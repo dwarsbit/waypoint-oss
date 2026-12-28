@@ -2,7 +2,7 @@ import { useState } from "react";
 import { GraduationCap, Pencil, X } from "lucide-react";
 import { BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
-import { formatNumber, t } from "@scholarkit/i18n";
+import { formatNumber, t, tn } from "@scholarkit/i18n";
 import {
   formatGrade,
   gradeExample,
@@ -91,7 +91,11 @@ export function GradesView({
                 {formatGrade(year.average.scale, year.average.value)}
               </span>
               <span className="text-xs text-muted-foreground">
-                {t("over {count} finished courses", { count: year.average.courses })}
+                {tn(
+                  year.average.courses,
+                  "over {count} finished course",
+                  "over {count} finished courses",
+                )}
               </span>
             </p>
           ) : (

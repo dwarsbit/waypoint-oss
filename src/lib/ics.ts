@@ -396,7 +396,7 @@ export function readCalendar(text: string, span: Span): Syllabus {
   const found = occurrences(eventsOf(text), span);
 
   const syllabus: Syllabus = {
-    course: { title: calendarName(text), code: "" },
+    course: { title: calendarName(text), code: "", credits: null },
     deadlines: [],
     readings: [],
     lectures: [],

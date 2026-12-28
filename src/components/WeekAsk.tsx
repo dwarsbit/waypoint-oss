@@ -14,6 +14,7 @@ import {
   wishLabel,
   workTimes,
   workTitle,
+  withDays,
 } from "@/lib/labels";
 import { planNeedsPlan } from "@/lib/plan";
 import { weekOffer } from "@/lib/upgrade-offers";
@@ -234,7 +235,7 @@ export function WeekAsk({
       {shown?.kind === "answer" && (
         <>
           {shown.text ? (
-            <p className="whitespace-pre-wrap">{shown.text}</p>
+            <p className="whitespace-pre-wrap">{withDays(shown.text)}</p>
           ) : (
             shown.working && (
               <Working>

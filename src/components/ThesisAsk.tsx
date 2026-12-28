@@ -5,7 +5,7 @@ import type { SendTurn } from "@scholarkit/assistant";
 import { BUTTON, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { currentLanguage, formatNumber, t, tn } from "@scholarkit/i18n";
-import { courseColor, duration, monthDay, wordsLabel } from "@/lib/labels";
+import { courseColor, duration, monthDay, withDays, wordsLabel } from "@/lib/labels";
 import { planNeedsPlan } from "@/lib/plan";
 import {
   daysLabel,
@@ -155,7 +155,7 @@ export function ThesisAsk({
     >
       {answer &&
         (answer.text ? (
-          <p className="whitespace-pre-wrap">{answer.text}</p>
+          <p className="whitespace-pre-wrap">{withDays(answer.text)}</p>
         ) : (
           answer.working && (
             <Working>{change ? t("Looking at the plan…") : t("Thinking…")}</Working>

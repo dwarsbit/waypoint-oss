@@ -7,6 +7,7 @@ import type {
 import { AssistantError } from "@scholarkit/assistant";
 import { t } from "@scholarkit/i18n";
 import { covers } from "./audit";
+import { withDays } from "./labels";
 import {
   addDays,
   isDay,
@@ -164,7 +165,7 @@ export function readPlan(reply: AssistantReply, today: Day, due: Day): Step[] {
     return [
       {
         // The format joins a step and its day with " · ".
-        text: words.replace(/\s+/g, " ").replace(/·/g, "-").slice(0, 160),
+        text: withDays(words).replace(/\s+/g, " ").replace(/·/g, "-").slice(0, 160),
         by: by === null ? null : by < today ? today : by > latest ? latest : by,
         done: false,
       },

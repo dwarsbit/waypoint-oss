@@ -27,7 +27,8 @@ import {
   Sun,
   type LucideIcon,
 } from "lucide-react";
-import { DownloadApps } from "@scholarkit/account-menu";
+import { DownloadApps, useUpgrade } from "@scholarkit/account-menu";
+import { TaskToasts, useTasks } from "@scholarkit/editor/components/TaskToasts";
 import type { SendTurn } from "@scholarkit/assistant";
 import { ConfirmDialog } from "@scholarkit/editor/components/ConfirmDialog";
 import { EmptyState } from "@scholarkit/editor/components/EmptyState";
@@ -58,6 +59,8 @@ import {
   type PeriodRow,
 } from "@/components/Forms";
 import { ImportDialog, type Importer } from "@/components/ImportDialog";
+import { guideTask, type FoundSyllabus } from "@/lib/read-guide";
+import { importOffer } from "@/lib/upgrade-offers";
 import { ItemDialog } from "@/components/ItemDialog";
 import { LinkNotes } from "@/components/LectureNotes";
 import { itemKey, SlippedBanner } from "@/components/ItemParts";
@@ -244,7 +247,8 @@ type OpenDialog =
   | { kind: "remove-deadline"; course: string; id: string }
   | { kind: "remove-course"; path: string }
   | { kind: "remove-year"; folder: string }
-  | { kind: "import" }
+  // `found` is what the assistant read in a guide, to check.
+  | { kind: "import"; found?: FoundSyllabus }
   // Where are your courses?, for a study plan that has none yet.
   | { kind: "setup" }
   // `back` returns to the phone's week.
@@ -390,6 +394,8 @@ export default function App({
   const [dismissed, setDismissed] = useState(() => readNotNow(DISMISSED));
   const [weekNotNow, setWeekNotNow] = useState(() => readNotNow(WEEK_NOT_NOW));
   const [navOpen, setNavOpen] = useState(false);
+  const upgrade = useUpgrade();
+  const tasks = useTasks();
   const [chosenYear, setChosenYear] = useState<string | null>(openYear ?? null);
   // The period the strip shows, by name; "" for the whole year; null for today's.
   const [chosenScope, setChosenScope] = useState<string | null>(null);
@@ -1097,6 +1103,11 @@ export default function App({
     status.text,
     degree.save === "saved" && !status.warn && (!synced || synced.done === true),
   );
+  // The year that is open now, for work that ends later.
+  const openFolder = useRef<string>(undefined);
+  useEffect(() => {
+    openFolder.current = year?.folder;
+  });
   const switchYear = (folder: string) => {
     setChosenYear(folder);
     setChosenScope(null);
@@ -2227,7 +2238,6 @@ export default function App({
                           ?.deadlines.find((deadline) => deadline.id === dialog.id)
                       : undefined
                   }
-                  today={today}
                   onClose={() => setDialog(null)}
                   onSave={(path, draft) => {
                     const id = degree.saveDeadline(path, draft, dialog.course);
@@ -2402,10 +2412,32 @@ export default function App({
                   year={year}
                   courses={courses}
                   course={filter.course}
-                  today={today}
-                  read={read}
+                  found={dialog.found}
+                  onRead={
+                    read &&
+                    ((guide) => {
+                      setDialog(null);
+                      tasks.start(
+                        guideTask({
+                          read,
+                          guide,
+                          year,
+                          today,
+                          onReview: (found) => {
+                            // The guide was read for this year, which may not be open any more.
+                            if (openFolder.current !== year.folder)
+                              switchYear(year.folder);
+                            setDialog({ kind: "import", found });
+                          },
+                          onNeedsPlan: upgrade
+                            ? () => upgrade(importOffer())
+                            : undefined,
+                        }),
+                      );
+                    })
+                  }
                   onClose={() => setDialog(null)}
-                  onAdd={(target, rows) => {
+                  onAdd={(target, rows, credits) => {
                     const path =
                       target.kind === "course"
                         ? target.path
@@ -2415,7 +2447,7 @@ export default function App({
                             nextColor(courses),
                             target.periods,
                           );
-                    degree.importInto(path, rows);
+                    degree.importInto(path, rows, credits);
                     // Readings can go to Binder straight away.
                     const readings = rows.some(
                       (row) => row.include && row.tab === "readings",
@@ -2762,6 +2794,7 @@ export default function App({
                   }}
                 />
               )}
+              <TaskToasts tasks={tasks} />
             </div>
           </PlatformName.Provider>
         </LinkNotes.Provider>
@@ -2999,9 +3032,11 @@ function CourseList({
                 )}
                 style={{ background: courseColor(course.color) }}
               />
-              <span className="min-w-0 flex-1 truncate">{course.title}</span>
+              <span className="min-w-12 truncate" title={course.title}>
+                {course.title}
+              </span>
               {course.periods && (
-                <span className="flex-none truncate text-2xs text-muted-foreground group-hover:invisible">
+                <span className="ml-auto min-w-0 shrink-[999] truncate text-2xs text-muted-foreground group-hover:invisible">
                   {course.periods.from === course.periods.to
                     ? course.periods.from
                     : t("{from} to {to}", { ...course.periods })}

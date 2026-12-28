@@ -223,9 +223,12 @@ export function useDegree(store: DegreeStore) {
 
     removeCourse: (path: string) => write(path, null),
 
-    /** Adds the ticked rows of an import to a course. */
-    importInto: (path: string, rows: ImportRow[]) =>
-      changeCourse(path, (course) => addRows(course, rows)),
+    /** Adds the ticked rows of an import to a course, and its credits where it has none. */
+    importInto: (path: string, rows: ImportRow[], credits?: number | null) =>
+      changeCourse(path, (course) => ({
+        ...addRows(course, rows),
+        credits: course.credits ?? credits ?? null,
+      })),
 
     /**
      * Saves a deadline in a course: a new one when the draft has no id, or the one with that id,

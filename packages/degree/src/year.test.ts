@@ -636,8 +636,8 @@ describe("what Waypoint works out", () => {
     expect(groupOf(deadline({ due: "2027-03-15" }), today)).toBe("overdue");
     expect(groupOf(deadline({ due: "2027-03-16" }), today)).toBe("this-week");
     expect(groupOf(deadline({ due: "2027-03-21" }), today)).toBe("this-week");
-    expect(groupOf(deadline({ due: "2027-04-04" }), today)).toBe("next-two-weeks");
-    expect(groupOf(deadline({ due: "2027-04-05" }), today)).toBe("later");
+    expect(groupOf(deadline({ due: "2027-03-30" }), today)).toBe("next-two-weeks");
+    expect(groupOf(deadline({ due: "2027-03-31" }), today)).toBe("later");
     expect(groupOf(deadline({ due: "2027-03-15", status: "handed-in" }), today)).toBe(
       "done",
     );

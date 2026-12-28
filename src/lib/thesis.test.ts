@@ -16,6 +16,7 @@ import {
   withMeetingIds,
   withoutMeeting,
   type ThesisCourse,
+  meetingDays,
 } from "./thesis";
 import { newCourse, readCourse, writeCourse, type Year } from "./year";
 
@@ -101,6 +102,20 @@ describe("meetings", () => {
       "2027-02-04",
     ]);
     expect(saved(every).thesis.meetings).toEqual(every.thesis.meetings);
+  });
+
+  it("leaves out the days the supervisor is away", () => {
+    const away = {
+      ...thesis,
+      thesis: {
+        ...thesis.thesis,
+        away: [{ starts: "2027-02-15", ends: "2027-02-26" }],
+      },
+    };
+    expect(meetingDays(away, "2027-02-04", 2).away).toEqual(["2027-02-18"]);
+    expect(
+      days(addMeetings(away, { day: "2027-02-04", ...when }, 2)).slice(0, 3),
+    ).toEqual(["2027-02-04", "2027-03-04", "2027-03-18"]);
   });
 
   it("moves one, or the later ones by as many days", () => {

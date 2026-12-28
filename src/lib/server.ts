@@ -91,7 +91,7 @@ export class WaypointServer extends AccountServer {
    * calendar a link points to. It may take a minute or two.
    */
   importSyllabus(request: WaypointImportRequest): Promise<WaypointImportResponse> {
-    return this.call("POST", "/api/waypoint/import", { json: request });
+    return this.callAsJob("/api/waypoint/import", request, "/api/waypoint/jobs");
   }
 
   /** Adds readings to a binder of the account, or to a new one; looks up those with a DOI or ISBN. */

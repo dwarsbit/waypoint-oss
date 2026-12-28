@@ -3,6 +3,7 @@ import {
   daysBetween,
   dateOf,
   dayOf,
+  isDay,
   type CourseColor,
   type Day,
   type DeadlineKind,
@@ -95,6 +96,10 @@ export const shortDay = (day: Day) =>
 /** "Mar 18", for the plan. */
 export const monthDay = (day: Day) =>
   formatDate(dateOf(day), { month: "short", day: "numeric" });
+
+/** A model's text with its days as people read them: "Jan 29" for 2027-01-29. */
+export const withDays = (text: string) =>
+  text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => (isDay(day) ? monthDay(day) : day));
 
 /** "Friday, March 26", with the time after it when there is one. */
 export const longDay = (day: Day, time: string | null = null) => {

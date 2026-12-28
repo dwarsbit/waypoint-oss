@@ -1806,7 +1806,7 @@ export function groupOf(deadline: Deadline, today: Day): Group {
   if (deadline.due < today) return "overdue";
   const sunday = addDays(mondayOf(today), 6);
   if (deadline.due <= sunday) return "this-week";
-  if (deadline.due <= addDays(sunday, 14)) return "next-two-weeks";
+  if (deadline.due <= addDays(today, 14)) return "next-two-weeks";
   return "later";
 }
 

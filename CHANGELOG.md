@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.25.2 (unreleased)
+
+- **App list**: the list behind Waypoint's icon at the top left shows the main apps and the smaller ones side by side, so it fits on your screen. **Dashboard** opens all your projects, and **Scholarkit home** and **Documentation** open our website.
+- **Import a syllabus**: reading a PDF or a link no longer stops with “The server answered 504.” when it takes more than a minute, and it's faster. The dialog closes while Waypoint reads, so you can keep working: a message at the bottom right says when it's ready, and **Review** shows what was found. On Plus and Pro, the dialog no longer says that it comes with Plus and Pro.
+- **Import a syllabus**: the credits in the course guide, such as 6 ECTS, are filled in at the course too.
+- **Deadlines**: a new deadline can be on a day that has passed, so you can still add its grade.
+- **Deadlines**: **Next two weeks** holds what is due within 14 days. It could show a deadline that was 17 days away.
+- **Thesis**: a meeting that repeats skips the days your supervisor is away, and the dialog says which.
+- **Thesis**: you see again when a chapter's document was last edited, also in a narrow panel.
+- **Assistant**: its answers and steps say “Jan 15” instead of “2027-01-15”.
+- **Courses**: the name of a course gets more room in the sidebar, before the semesters it runs in.
+- **New study plan**: the card with what else you can turn on shows its whole text.
+- **Grades**: with one graded course it now says “over 1 finished course”.
+- **Times**: the part of a time you're typing is marked in Waypoint's color instead of blue.
+
 ## 0.25.1 (2026-12-28)
 
 - **App list**: in dark mode, the Scholarkit icon in the list behind Waypoint's icon has a dark tile and lighter colors, so its shapes are easier to see.

@@ -1,14 +1,12 @@
 import { DateField } from "@scholarkit/editor/components/DateField";
 import { useRef, useState } from "react";
-import { useUpgrade } from "@scholarkit/account-menu";
-import { ServerError } from "@scholarkit/editor/lib/account";
+import { useAccountPlan, useUpgrade } from "@scholarkit/account-menu";
 import {
   CalendarDays,
   FileText,
   GraduationCap,
   Link2,
   ListChecks,
-  LoaderCircle,
   Presentation,
   Sparkles,
   Upload,
@@ -18,18 +16,14 @@ import type {
   WaypointImportResponse,
   Syllabus,
 } from "@scholarkit/contracts";
-import {
-  BUTTON,
-  Dialog,
-  PRIMARY_BUTTON,
-  messageOf,
-} from "@scholarkit/editor/components/Dialog";
+import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { toBase64 } from "@scholarkit/editor/lib/project-doc";
-import { currentLanguage, formatDate, t, tn } from "@scholarkit/i18n";
+import { formatDate, formatNumber, t, tn } from "@scholarkit/i18n";
 import { courseColor, lectureLabel } from "@/lib/labels";
-import { isCalendarFile, readCalendar } from "@/lib/ics";
+import { isCalendarFile } from "@/lib/ics";
+import { calendarFound, emptyCalendar, type FoundSyllabus } from "@/lib/read-guide";
 import {
   IMPORT_TABS,
   chosenCount,
@@ -51,13 +45,6 @@ import { ITEM_ICONS } from "./ItemParts";
 import { importOffer } from "@/lib/upgrade-offers";
 import { INPUT } from "./Forms";
 
-/** How long a promise takes to settle, in whole seconds, at least one. */
-async function timed<T>(promise: Promise<T>): Promise<{ value: T; seconds: number }> {
-  const started = Date.now();
-  const value = await promise;
-  return { value, seconds: Math.max(1, Math.round((Date.now() - started) / 1000)) };
-}
-
 /** The largest PDF the server reads. */
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
 
@@ -71,17 +58,11 @@ export type ImportTarget =
   | { kind: "course"; path: string }
   | { kind: "new"; title: string; periods: CoursePeriods | null };
 
-interface Source {
-  kind: "pdf" | "link" | "calendar";
+/** A PDF or a link for the assistant to read. */
+export interface Guide {
+  source: WaypointImportRequest["source"];
   name: string;
-  /** "14 pages · read in 9 seconds". */
-  detail: string;
 }
-
-type Stage =
-  | { kind: "start"; problem: string | null }
-  | { kind: "reading"; name: string }
-  | { kind: "review"; source: Source; syllabus: Syllabus };
 
 const NEW = "\u0000new";
 const ALL_YEAR = "\u0000all";
@@ -144,15 +125,16 @@ function periodOf(year: Year, syllabus: Syllabus): string | null {
 
 /**
  * Import a syllabus: a PDF or a link the assistant reads on our server (Plus and Pro), or a
- * calendar file read here (every plan). What it found comes in tabs to tick, and nothing is
- * added until the person confirms.
+ * calendar file read here (every plan). Reading a guide takes a minute or two: the dialog closes
+ * and a toast says when it is done. What was found comes in tabs to tick, and nothing is added
+ * until the person confirms.
  */
 export function ImportDialog({
   year,
   courses,
   course: preferred,
-  today,
-  read,
+  found: read,
+  onRead,
   onAdd,
   onClose,
 }: {
@@ -160,107 +142,53 @@ export function ImportDialog({
   courses: Course[];
   /** The course to suggest when the syllabus names none of the year's. */
   course: string | null;
-  today: Day;
-  read?: Importer;
-  onAdd: (target: ImportTarget, rows: ImportRow[]) => void;
+  /** What the assistant found in a guide, to check. */
+  found?: FoundSyllabus;
+  /** Reads a guide, after this dialog closes. None where there is no account. */
+  onRead?: (guide: Guide) => void;
+  /** `credits`: what the guide says the course is worth. */
+  onAdd: (target: ImportTarget, rows: ImportRow[], credits: number | null) => void;
   onClose: () => void;
 }) {
-  const [stage, setStage] = useState<Stage>({ kind: "start", problem: null });
+  const [found, setFound] = useState<FoundSyllabus | null>(read ?? null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [link, setLink] = useState("");
   const [dragging, setDragging] = useState(false);
-  // Whether the dialog is still open, for a reading that ends after it closed.
-  const open = useRef(true);
   const file = useRef<HTMLInputElement>(null);
 
-  const close = () => {
-    open.current = false;
-    onClose();
-  };
   const upgrade = useUpgrade();
-  const failed = (problem: string) => {
-    if (open.current) setStage({ kind: "start", problem });
-  };
-  const signIn = t(
-    "Sign in to your Scholarkit account to read a PDF or a link. Calendar files (.ics) work without one.",
-  );
+  const plan = useAccountPlan();
+  const included = plan === "plus" || plan === "pro";
 
-  const context = (): WaypointImportRequest["context"] => ({
-    today,
-    starts: year.starts,
-    ends: year.ends,
-    periods: year.periods.map(({ name, starts, ends }) => ({ name, starts, ends })),
-    language: currentLanguage(),
-  });
-
-  /** Sends a guide to the server, and shows what it found. */
-  const ask = async (source: WaypointImportRequest["source"], name: string) => {
-    if (!read) return failed(signIn);
-    setStage({ kind: "reading", name });
-    try {
-      const { value: answer, seconds } = await timed(
-        read({ source, context: context() }),
+  const ask = (guide: Guide) => {
+    if (!onRead)
+      return setProblem(
+        t(
+          "Sign in to your Scholarkit account to read a PDF or a link. Calendar files (.ics) work without one.",
+        ),
       );
-      if (!open.current) return;
-      if (answer.kind === "calendar") return showCalendar(answer.text, name, "link");
-      const took = tn(seconds, "read in {count} second", "read in {count} seconds");
-      setStage({
-        kind: "review",
-        syllabus: answer.syllabus,
-        source: {
-          kind: source.kind,
-          name,
-          detail:
-            answer.pages === null
-              ? took
-              : t("{pages} · {took}", {
-                  pages: tn(answer.pages, "{count} page", "{count} pages"),
-                  took,
-                }),
-        },
-      });
-    } catch (error) {
-      failed(messageOf(error));
-      if (error instanceof ServerError && error.code === "plus_needed")
-        upgrade?.(importOffer());
-    }
-  };
-
-  const showCalendar = (text: string, name: string, from: "file" | "link") => {
-    const syllabus = readCalendar(text, year);
-    const found =
-      syllabus.deadlines.length + syllabus.readings.length + syllabus.lectures.length;
-    if (found === 0)
-      return failed(
-        t("The calendar has nothing between {from} and {to}.", {
-          from: formatDate(dateOf(year.starts), { month: "long", day: "numeric" }),
-          to: formatDate(dateOf(year.ends), { month: "long", day: "numeric" }),
-        }),
-      );
-    setStage({
-      kind: "review",
-      syllabus,
-      source: {
-        kind: from === "link" ? "link" : "calendar",
-        name,
-        detail: tn(found, "Calendar, {count} event", "Calendar, {count} events"),
-      },
-    });
+    if (plan === "free" && upgrade) return upgrade(importOffer());
+    onRead(guide);
   };
 
   const openFile = async (chosen: File) => {
     const head = await chosen.slice(0, 200).text();
-    if (isCalendarFile(chosen.name, head))
-      return showCalendar(await chosen.text(), chosen.name, "file");
+    if (isCalendarFile(chosen.name, head)) {
+      const events = calendarFound(await chosen.text(), chosen.name, "calendar", year);
+      return events ? setFound(events) : setProblem(emptyCalendar(year));
+    }
     if (
       !/\.pdf$/i.test(chosen.name) &&
       chosen.type !== "application/pdf" &&
       !head.startsWith("%PDF")
     )
-      return failed(t("Waypoint reads PDFs and calendar files (.ics)."));
+      return setProblem(t("Waypoint reads PDFs and calendar files (.ics)."));
     if (chosen.size > MAX_PDF_BYTES)
-      return failed(t("This PDF is larger than 20 MB. Try a link to the course page."));
+      return setProblem(
+        t("This PDF is larger than 20 MB. Try a link to the course page."),
+      );
     const data = toBase64(new Uint8Array(await chosen.arrayBuffer()));
-    await ask({ kind: "pdf", name: chosen.name, data }, chosen.name);
+    ask({ source: { kind: "pdf", name: chosen.name, data }, name: chosen.name });
   };
 
   const openLink = () => {
@@ -270,45 +198,23 @@ export function ImportDialog({
     try {
       address = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
     } catch {
-      return failed(t("That doesn't look like a link."));
+      return setProblem(t("That doesn't look like a link."));
     }
-    void ask({ kind: "link", url: address.href }, address.host);
+    ask({ source: { kind: "link", url: address.href }, name: address.host });
   };
 
   return (
-    <Dialog title={t("Import a syllabus")} onClose={close}>
-      {stage.kind === "review" ? (
+    <Dialog title={t("Import a syllabus")} onClose={onClose}>
+      {found ? (
         <Review
-          key={stage.source.name}
           year={year}
           courses={courses}
           preferred={preferred}
-          source={stage.source}
-          syllabus={stage.syllabus}
-          onAdd={(target, rows) => {
-            open.current = false;
-            onAdd(target, rows);
-          }}
-          onClose={close}
+          source={found.source}
+          syllabus={found.syllabus}
+          onAdd={onAdd}
+          onClose={onClose}
         />
-      ) : stage.kind === "reading" ? (
-        <div className="import import-start flex flex-col items-center justify-center gap-2 py-12 text-center">
-          <LoaderCircle
-            className="size-5 animate-spin text-muted-foreground"
-            aria-hidden
-          />
-          <p className="text-[13px] font-medium">
-            {t("Reading {name}…", { name: stage.name })}
-          </p>
-          <p className="max-w-80 text-xs text-muted-foreground">
-            {t(
-              "The assistant reads the whole guide. This takes up to a minute or two.",
-            )}
-          </p>
-          <button type="button" className={cn(BUTTON, "mt-2")} onClick={close}>
-            {t("Cancel")}
-          </button>
-        </div>
       ) : (
         <div className="import import-start mt-3 space-y-3">
           <button
@@ -373,31 +279,33 @@ export function ImportDialog({
               {t("Read")}
             </button>
           </form>
-          {stage.problem && (
+          {problem && (
             <p role="alert" className="text-xs text-destructive">
-              {stage.problem}
+              {problem}
             </p>
           )}
-          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-            <Sparkles className="mt-px size-3.5 flex-none" aria-hidden />
-            <span>
-              {t(
-                "Reading PDFs and links comes with Plus and Pro. Calendar files (.ics) are free.",
-              )}
-              {upgrade && (
-                <>
-                  {" "}
-                  <button
-                    type="button"
-                    className="font-medium text-foreground underline-offset-2 hover:underline"
-                    onClick={() => upgrade(importOffer())}
-                  >
-                    {t("See plans")}
-                  </button>
-                </>
-              )}
-            </span>
-          </p>
+          {!included && (
+            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+              <Sparkles className="mt-px size-3.5 flex-none" aria-hidden />
+              <span>
+                {t(
+                  "Reading PDFs and links comes with Plus and Pro. Calendar files (.ics) are free.",
+                )}
+                {upgrade && (
+                  <>
+                    {" "}
+                    <button
+                      type="button"
+                      className="font-medium text-foreground underline-offset-2 hover:underline"
+                      onClick={() => upgrade(importOffer())}
+                    >
+                      {t("See plans")}
+                    </button>
+                  </>
+                )}
+              </span>
+            </p>
+          )}
         </div>
       )}
     </Dialog>
@@ -417,9 +325,9 @@ function Review({
   year: Year;
   courses: Course[];
   preferred: string | null;
-  source: Source;
+  source: FoundSyllabus["source"];
   syllabus: Syllabus;
-  onAdd: (target: ImportTarget, rows: ImportRow[]) => void;
+  onAdd: (target: ImportTarget, rows: ImportRow[], credits: number | null) => void;
   onClose: () => void;
 }) {
   const [target, setTarget] = useState(() => {
@@ -463,9 +371,10 @@ function Review({
               periods: period === ALL_YEAR ? null : { from: period, to: period },
             },
             rows,
+            syllabus.course.credits,
           );
         }
-        onAdd({ kind: "course", path: target }, rows);
+        onAdd({ kind: "course", path: target }, rows, syllabus.course.credits);
       }}
     >
       <div className="import-review">
@@ -549,6 +458,13 @@ function Review({
           {code && (
             <p className="text-xs text-muted-foreground">
               {t("Course code in the guide: {code}", { code })}
+            </p>
+          )}
+          {syllabus.course.credits && course?.credits == null && (
+            <p className="text-xs text-muted-foreground">
+              {t("Credits in the guide: {credits}", {
+                credits: formatNumber(syllabus.course.credits),
+              })}
             </p>
           )}
         </div>

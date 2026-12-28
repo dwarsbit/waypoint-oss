@@ -1,4 +1,5 @@
 import type { ChatMessage, SendTurn, ToolSpec } from "@scholarkit/assistant";
+import { withDays } from "./labels";
 import { languageName } from "./plan";
 import {
   busiestWeek,
@@ -559,7 +560,8 @@ export function readSteps(
   const last = chapter.draft && chapter.draft >= today ? chapter.draft : null;
   const has = new Set(chapter.steps.map((one) => oneLine(one.text).toLowerCase()));
   const steps = list(args.steps).flatMap<Step>((one) => {
-    const text = typeof one.text === "string" ? oneLine(one.text).slice(0, 160) : "";
+    const text =
+      typeof one.text === "string" ? withDays(oneLine(one.text)).slice(0, 160) : "";
     if (!text || has.has(text.toLowerCase())) return [];
     has.add(text.toLowerCase());
     const asked = dayIn(one.by) ?? last;

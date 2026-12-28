@@ -271,19 +271,37 @@ export const withMeeting = (
 /** What the student fills in for a meeting. */
 export type MeetingDraft = Pick<Meeting, "day" | "time" | "with" | "where">;
 
-/** Adds a meeting, and one every few weeks after it until the thesis is handed in. */
+/**
+ * The days of a meeting and the ones every few weeks after it, until the thesis is handed in:
+ * those the supervisor is there for, and those they are away on.
+ */
+export function meetingDays(
+  course: ThesisCourse,
+  first: Day,
+  weeks: number | null,
+): { days: Day[]; away: Day[] } {
+  const until = handInOf(course)?.due ?? first;
+  const days = [first];
+  const away: Day[] = [];
+  for (let n = 1; weeks && n < 60; n++) {
+    const day = addDays(first, n * weeks * 7);
+    if (day > until) break;
+    const gone = course.thesis.away.some((one) => one.starts <= day && day <= one.ends);
+    (gone ? away : days).push(day);
+  }
+  return { days, away };
+}
+
+/**
+ * Adds a meeting, and one every few weeks after it until the thesis is handed in, except on
+ * days the supervisor is away.
+ */
 export function addMeetings(
   course: ThesisCourse,
   draft: MeetingDraft,
   weeks: number | null,
 ): ThesisCourse {
-  const until = handInOf(course)?.due ?? draft.day;
-  const days = [draft.day];
-  for (let n = 1; weeks && days.length < 60; n++) {
-    const day = addDays(draft.day, n * weeks * 7);
-    if (day > until) break;
-    days.push(day);
-  }
+  const { days } = meetingDays(course, draft.day, weeks);
   const added = days.map((day) => ({
     ...newMeeting(day, draft.time, draft.where),
     with: draft.with,

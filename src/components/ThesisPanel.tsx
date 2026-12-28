@@ -18,7 +18,7 @@ import { ConfirmDialog } from "@scholarkit/editor/components/ConfirmDialog";
 import { DateField } from "@scholarkit/editor/components/DateField";
 import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
-import { formatNumber, t, tn } from "@scholarkit/i18n";
+import { formatList, formatNumber, t, tn } from "@scholarkit/i18n";
 import { useDocumentSource, useProjectState, writtenIn } from "@/lib/documents";
 import { courseColor, editedLabel, monthDay, shortDay, wordsLabel } from "@/lib/labels";
 import {
@@ -53,6 +53,7 @@ import {
   type Round,
   type Thesis,
   type ThesisCourse,
+  meetingDays,
 } from "@/lib/thesis";
 import { isDay, type Day, type Deadline, type NotesPageRef } from "@/lib/year";
 import { DialogButtons, Field, INPUT } from "./Forms";
@@ -539,7 +540,7 @@ function ChapterWords({
             <p className="truncate font-medium">
               {now?.path || document.path || chapter.title}
             </p>
-            <p className="truncate text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {gone
                 ? t("Gone from your account, or no longer shared with you")
                 : [
@@ -1109,6 +1110,9 @@ export function MeetingDialog({
   const [later, setLater] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // A row of meetings leaves out the days the supervisor is away.
+  const skipped =
+    !meeting && weeks && isDay(day) ? meetingDays(course, day, Number(weeks)).away : [];
   const after = meeting
     ? thesis.meetings.filter((one) => one.day > meeting.day).length
     : 0;
@@ -1188,6 +1192,18 @@ export function MeetingDialog({
                 })),
               ]}
             />
+            {skipped.length > 0 && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {thesis.supervisor
+                  ? t("Not on {days}, when {supervisor} is away.", {
+                      days: formatList(skipped.map(monthDay)),
+                      supervisor: thesis.supervisor,
+                    })
+                  : t("Not on {days}, when your supervisor is away.", {
+                      days: formatList(skipped.map(monthDay)),
+                    })}
+              </p>
+            )}
           </Field>
         )}
         {after > 0 && (
