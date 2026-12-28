@@ -11,6 +11,7 @@
 - **New study plan**: once it is set up, a card over your deadlines shows what else you can turn on, such as reminders or the Monday email.
 - **Phone app**: a new study plan has the same two steps.
 - **Learning platform**: Waypoint now tells which course a lecture on Brightspace belongs to. It only did so for deadlines.
+- **Dark mode**: main buttons have a thin border, as they have in light mode.
 
 ## 0.24.0 (2026-12-27)
 

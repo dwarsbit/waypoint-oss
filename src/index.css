@@ -28,7 +28,7 @@
   --brand: oklch(80.3% 0.119 84);
   --primary: oklch(80.3% 0.119 84);
   --primary-fill: oklch(80.3% 0.119 84);
-  --primary-edge: oklch(80.3% 0.119 84);
+  --primary-edge: color-mix(in oklab, var(--primary-fill) 80%, black);
   --ring: oklch(80.3% 0.119 84);
   --selection: oklch(80.3% 0.119 84 / 35%);
   --tint: oklch(80.3% 0.119 84);
