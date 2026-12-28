@@ -600,7 +600,7 @@ function ConnectPlatform({
           )}
           <div className="mt-3 flex gap-2 max-[480px]:flex-col">
             <input
-              className={cn(INPUT, "min-w-0 flex-1")}
+              className={cn(INPUT, "min-w-0 flex-1 max-[480px]:flex-none")}
               value={find.link}
               onChange={(event) => find.setLink(event.target.value)}
               placeholder={t("Paste the calendar link")}

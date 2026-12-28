@@ -3,6 +3,8 @@
 ## 0.25.1 (unreleased)
 
 - **App list**: in dark mode, the Scholarkit icon in the list behind Waypoint's icon has a dark tile and lighter colors, so its shapes are easier to see.
+- **New study plan**: **New study plan** on your Scholarkit home now asks for your degree, subject and year too, and Waypoint then opens on adding your courses.
+- **New study plan**: on a narrow screen, the field for the calendar link has its full height again.
 
 ## 0.25.0 (2026-12-28)
 
