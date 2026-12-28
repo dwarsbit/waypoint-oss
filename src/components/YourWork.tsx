@@ -21,14 +21,18 @@ import {
   wordTarget,
   type AccountDocument,
   type DocumentSource,
+  type Opener,
 } from "@/lib/documents";
 import { editedLabel, longDay, wordsLabel } from "@/lib/labels";
 import type { Course, Day, Deadline, DocumentRef } from "@/lib/year";
 import { Bar } from "./ItemParts";
 
-type App = DocumentRef["app"];
+export type App = DocumentRef["app"];
 
-const APP_NAMES: Record<App, string> = { cursive: "Cursive", polemic: "Polemic" };
+export const APP_NAMES: Record<App, string> = {
+  cursive: "Cursive",
+  polemic: "Polemic",
+};
 
 /** Cursive's and Polemic's app icons, small. */
 export function AppMark({ app, className }: { app: App; className?: string }) {
@@ -94,60 +98,29 @@ export function YourWork({
 }) {
   const source = useDocumentSource();
   const state = useDocumentState(deadline);
-  const [menu, setMenu] = useState(false);
   const [linking, setLinking] = useState(false);
-  const [busy, setBusy] = useState<App | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!menu) return;
-    const outside = (event: Event) => {
-      if (!box.current?.contains(event.target as Node)) setMenu(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenu(false);
-    };
-    window.addEventListener("pointerdown", outside, true);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", outside, true);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [menu]);
 
   if (!source || deadline.kind === "exam") return null;
   const target = wordTarget(deadline.length);
   const binder = courseBinder(course);
 
-  const start = async (app: App) => {
-    setMenu(false);
-    setBusy(app);
-    setProblem(null);
-    const opener = source.hold();
-    try {
-      const made = await source.start({
-        app,
-        title: deadline.title,
-        brief: {
-          course: course.title,
-          due: longDay(deadline.due, deadline.time),
-          length: deadline.length,
-          weight: deadline.weight,
-          handIn: deadline.handIn,
-          notes: deadline.notes,
-        },
-        binder,
-      });
-      const ref = { app, project: made.project.id };
-      onLink(ref);
-      opener.document(ref);
-    } catch (error) {
-      opener.cancel();
-      setProblem(messageOf(error));
-    } finally {
-      setBusy(null);
-    }
+  const start = async (app: App, opener: Opener) => {
+    const made = await source.start({
+      app,
+      title: deadline.title,
+      brief: {
+        course: course.title,
+        due: longDay(deadline.due, deadline.time),
+        length: deadline.length,
+        weight: deadline.weight,
+        handIn: deadline.handIn,
+        notes: deadline.notes,
+      },
+      binder,
+    });
+    const ref = { app, project: made.project.id };
+    onLink(ref);
+    opener.document(ref);
   };
 
   const linked = deadline.document;
@@ -189,83 +162,14 @@ export function YourWork({
           </IconButton>
         </div>
       ) : (
-        <div ref={box} className="relative mt-2">
-          <button
-            type="button"
-            className={cn(
-              PRIMARY_BUTTON,
-              "inline-flex w-full items-center justify-center gap-1.5",
-            )}
-            aria-haspopup="menu"
-            aria-expanded={menu}
-            disabled={busy !== null}
-            onClick={() => setMenu((open) => !open)}
-          >
-            <PenLine className="size-3.5" aria-hidden />
-            {busy
-              ? t("Starting in {app}…", { app: APP_NAMES[busy] })
-              : t("Start writing")}
-            <ChevronDown className="size-3.5" aria-hidden />
-          </button>
-          {menu && (
-            <div
-              role="menu"
-              className="popover absolute inset-x-0 top-full z-20 mt-1 p-1"
-              aria-label={t("Start writing")}
-            >
-              <p className="px-2.5 pt-1.5 pb-1 text-xs text-muted-foreground">
-                {t("Start writing {deadline} in", { deadline: deadline.title })}
-              </p>
-              {(["cursive", "polemic"] as const).map((app) => (
-                <button
-                  key={app}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => void start(app)}
-                  className="flex w-full items-start gap-3 rounded-md px-2.5 py-2 text-left hover:bg-muted focus-visible:bg-muted"
-                >
-                  <AppMark app={app} className="mt-0.5 size-6 flex-none" />
-                  <span className="min-w-0">
-                    <span className="block text-[13px] font-medium">
-                      {APP_NAMES[app]}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {app === "cursive"
-                        ? t(
-                            "A page with the brief. Cite from your binders with @ as you write.",
-                          )
-                        : binder
-                          ? t(
-                              "A LaTeX article with the brief, and the course's binder as its bibliography.",
-                            )
-                          : t("A LaTeX article with the brief.")}
-                    </span>
-                  </span>
-                </button>
-              ))}
-              <div role="separator" className="my-1 border-t" />
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenu(false);
-                  setLinking(true);
-                }}
-                className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-muted focus-visible:bg-muted"
-              >
-                <span className="grid size-6 flex-none place-items-center rounded-md bg-muted">
-                  <Link2 className="size-3.5 text-muted-foreground" aria-hidden />
-                </span>
-                {t("Link a document you already have")}
-              </button>
-            </div>
-          )}
-          {problem && (
-            <p className="mt-2 text-xs text-destructive" role="alert">
-              {problem}
-            </p>
-          )}
-        </div>
+        <StartWriting
+          title={deadline.title}
+          source={source}
+          about={(app) => aboutStart(app, Boolean(binder))}
+          onStart={start}
+          onLink={() => setLinking(true)}
+          className="mt-2"
+        />
       )}
       {linking && (
         <LinkDocumentDialog
@@ -281,8 +185,147 @@ export function YourWork({
   );
 }
 
+/** What Start writing makes in each app. */
+const aboutStart = (app: App, binder: boolean) =>
+  app === "cursive"
+    ? t("A page with the brief. Cite from your binders with @ as you write.")
+    : binder
+      ? t(
+          "A LaTeX article with the brief, and the course's binder as its bibliography.",
+        )
+      : t("A LaTeX article with the brief.");
+
+/** Start writing: a button with the apps to write in, and linking a document you have. */
+export function StartWriting({
+  title,
+  source,
+  apps = ["cursive", "polemic"],
+  about,
+  onStart,
+  onLink,
+  plain = false,
+  className,
+}: {
+  /** What will be written. */
+  title: string;
+  source: DocumentSource;
+  apps?: App[];
+  /** What it makes in an app. */
+  about: (app: App) => string;
+  /** Makes the document and opens it in the held tab. */
+  onStart: (app: App, opener: Opener) => Promise<void>;
+  onLink: () => void;
+  /** A quieter button, where something else is the main thing to do. */
+  plain?: boolean;
+  className?: string;
+}) {
+  const [menu, setMenu] = useState(false);
+  const [busy, setBusy] = useState<App | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (event: Event) => {
+      if (!box.current?.contains(event.target as Node)) setMenu(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(false);
+    };
+    window.addEventListener("pointerdown", outside, true);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  const start = async (app: App) => {
+    setMenu(false);
+    setBusy(app);
+    setProblem(null);
+    const opener = source.hold();
+    try {
+      await onStart(app, opener);
+    } catch (error) {
+      opener.cancel();
+      setProblem(messageOf(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div ref={box} className={cn("relative", className)}>
+      <button
+        type="button"
+        className={cn(
+          plain ? BUTTON : PRIMARY_BUTTON,
+          "inline-flex w-full items-center justify-center gap-1.5",
+        )}
+        aria-haspopup="menu"
+        aria-expanded={menu}
+        disabled={busy !== null}
+        onClick={() => setMenu((open) => !open)}
+      >
+        <PenLine className="size-3.5" aria-hidden />
+        {busy ? t("Starting in {app}…", { app: APP_NAMES[busy] }) : t("Start writing")}
+        <ChevronDown className="size-3.5" aria-hidden />
+      </button>
+      {menu && (
+        <div
+          role="menu"
+          className="popover absolute inset-x-0 top-full z-20 mt-1 p-1"
+          aria-label={t("Start writing")}
+        >
+          <p className="px-2.5 pt-1.5 pb-1 text-xs text-muted-foreground">
+            {t("Start writing {deadline} in", { deadline: title })}
+          </p>
+          {apps.map((app) => (
+            <button
+              key={app}
+              type="button"
+              role="menuitem"
+              onClick={() => void start(app)}
+              className="flex w-full items-start gap-3 rounded-md px-2.5 py-2 text-left hover:bg-muted focus-visible:bg-muted"
+            >
+              <AppMark app={app} className="mt-0.5 size-6 flex-none" />
+              <span className="min-w-0">
+                <span className="block text-[13px] font-medium">{APP_NAMES[app]}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {about(app)}
+                </span>
+              </span>
+            </button>
+          ))}
+          <div role="separator" className="my-1 border-t" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(false);
+              onLink();
+            }}
+            className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-muted focus-visible:bg-muted"
+          >
+            <span className="grid size-6 flex-none place-items-center rounded-md bg-muted">
+              <Link2 className="size-3.5 text-muted-foreground" aria-hidden />
+            </span>
+            {t("Link a document you already have")}
+          </button>
+        </div>
+      )}
+      {problem && (
+        <p className="mt-2 text-xs text-destructive" role="alert">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Pick one of the account's documents in Cursive or Polemic. */
-function LinkDocumentDialog({
+export function LinkDocumentDialog({
   source,
   onPick,
   onClose,

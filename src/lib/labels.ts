@@ -189,8 +189,44 @@ export const weekdayName = (weekday: number, style: "long" | "short" = "long") =
   formatDate(new Date(2025, 0, 6 + weekday, 12), { weekday: style });
 
 /** What a planned thing is called: a topic says that it is to review. */
-export const workTitle = ({ kind, title }: { kind: SittingKind; title: string }) =>
-  kind === "review" ? t("Review: {topic}", { topic: title }) : title;
+export function workTitle({
+  kind,
+  title,
+  words,
+}: {
+  kind: SittingKind;
+  title: string;
+  words?: number;
+}): string {
+  if (kind === "review") return t("Review: {topic}", { topic: title });
+  if (kind === "revise") return t("Revise {chapter}", { chapter: title });
+  if (kind === "write")
+    return words
+      ? t("Write {chapter}, about {words} words", {
+          chapter: title,
+          words: formatNumber(words),
+        })
+      : t("Write {chapter}", { chapter: title });
+  if (kind === "meeting")
+    return title
+      ? t("Prepare the meeting with {name}", { name: title })
+      : t("Prepare your meeting");
+  return title;
+}
+
+/** What a step belongs to, by its name: a deadline, a chapter or a meeting. */
+export const stepOf = ({
+  deadline,
+  chapter,
+  meeting,
+}: {
+  deadline?: { title: string } | null;
+  chapter?: { title: string };
+  meeting?: { day: Day };
+}): string =>
+  deadline?.title ??
+  chapter?.title ??
+  (meeting ? t("Meeting of {day}", { day: monthDay(meeting.day) }) : "");
 
 const AVOID_LABELS: Record<SittingKind, string> = {
   reading: msg("No readings on {day}"),
@@ -198,6 +234,9 @@ const AVOID_LABELS: Record<SittingKind, string> = {
   lecture: msg("No recordings on {day}"),
   step: msg("No plan steps on {day}"),
   review: msg("No reviews on {day}"),
+  write: msg("No writing on {day}"),
+  revise: msg("No revising on {day}"),
+  meeting: msg("No meetings to prepare on {day}"),
 };
 const FIRST_LABELS: Record<SittingKind, string> = {
   reading: msg("Readings first"),
@@ -205,6 +244,9 @@ const FIRST_LABELS: Record<SittingKind, string> = {
   lecture: msg("Recordings first"),
   step: msg("Plan steps first"),
   review: msg("Reviews first"),
+  write: msg("Writing first"),
+  revise: msg("Revising first"),
+  meeting: msg("Meetings first"),
 };
 /** What a week asks of its plan: "No readings on Friday", "Essay 2 first". */
 export function wishLabel(wish: Wish): string {

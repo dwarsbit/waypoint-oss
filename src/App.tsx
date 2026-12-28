@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   BookPlus,
+  BookText,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
@@ -43,7 +44,7 @@ import { useFaded } from "@scholarkit/editor/lib/fade";
 import { useGrowthGoal } from "@scholarkit/editor/lib/activation";
 import { dragWindow, shortcut } from "@scholarkit/editor/lib/platform";
 import { formatNumber, t, tn } from "@scholarkit/i18n";
-import { openContextMenu } from "@scholarkit/menu";
+import { openContextMenu, showMenu } from "@scholarkit/menu";
 import { AuditView } from "@/components/AuditView";
 import { DeadlineDialog } from "@/components/DeadlineDialog";
 import { DeadlinePanel } from "@/components/DeadlinePanel";
@@ -62,9 +63,29 @@ import { LinkNotes } from "@/components/LectureNotes";
 import { itemKey, SlippedBanner } from "@/components/ItemParts";
 import { Mark } from "@/components/Mark";
 import { PlanNotice } from "@/components/PlanNotice";
+import { ThesisAsk } from "@/components/ThesisAsk";
 import { WeekAsk } from "@/components/WeekAsk";
 import { StudyHoursDialog, WeekOffer } from "@/components/WeekParts";
 import { WeekView } from "@/components/WeekView";
+import {
+  BehindOffer,
+  lateKeyOf,
+  ThesisView,
+  type ThesisOpen,
+} from "@/components/ThesisView";
+import { firstDays, PlanAgainDialog, ThesisDialog } from "@/components/ThesisDialogs";
+import { MeetingDialog, ThesisPanel } from "@/components/ThesisPanel";
+import {
+  addMeetings,
+  isHandedIn,
+  meetingsOf,
+  lateIn,
+  planAgain,
+  setUpThesis,
+  thesesIn,
+  withMeeting,
+  type DatedMeeting,
+} from "@/lib/thesis";
 import { PhoneLayout } from "@/components/PhoneLayout";
 import { PlanDialog } from "@/components/PlanDialog";
 import { PrimerMark } from "@/components/PrimerMark";
@@ -75,6 +96,7 @@ import { gapText, TopicPanel } from "@/components/TopicPanel";
 import { TodayView, todaySummary } from "@/components/TodayView";
 import { DeadlinesPhone } from "@/components/phone/DeadlinesPhone";
 import { TodayPhone } from "@/components/phone/TodayPhone";
+import { ThesisSheet } from "@/components/phone/ThesisPhone";
 import { TrackerPhone } from "@/components/phone/TrackerPhone";
 import { HoursSheet, WeekSheet } from "@/components/phone/WeekPhone";
 import { AuditPhone } from "@/components/phone/AuditPhone";
@@ -108,7 +130,7 @@ import {
 } from "@/lib/tracker";
 import { theme } from "@/lib/theme";
 import { BinderStates, refKey, useBinderStates } from "@/lib/binder-links";
-import { DocumentStates, useDocumentStates } from "@/lib/documents";
+import { DocumentStates, newWords, useDocumentStates } from "@/lib/documents";
 import { useBinderWriter } from "@/lib/binder-writes";
 import type {
   FeedControl,
@@ -146,12 +168,14 @@ import {
   currentYear,
   dayOf,
   deadlinesOf,
+  holderOf,
   mondayOf,
   periodOn,
   runsIn,
   weekOf,
   weeksIn,
   type Course,
+  type CoursePeriods,
   type Day,
   type ItemKind,
   type Span,
@@ -161,15 +185,22 @@ import {
 } from "@/lib/year";
 
 /** Waypoint's views of a year. The phone, with five tabs, opens the week from Today. */
-export type View = "today" | "week" | "deadlines" | "tracker" | "audit" | "grades";
+export type View =
+  "today" | "week" | "thesis" | "deadlines" | "tracker" | "audit" | "grades";
 
 const ICON = "size-3.5";
 
-/** Each view's name and icon. */
-function views(phone: boolean): { id: View; label: string; icon: LucideIcon }[] {
+/** Each view's name and icon; the thesis has one while the year has a thesis. */
+function views(
+  phone: boolean,
+  thesis: boolean,
+): { id: View; label: string; icon: LucideIcon }[] {
   return [
     { id: "today", label: t("Today"), icon: Sun },
     ...(phone ? [] : [{ id: "week" as const, label: t("Week"), icon: CalendarDays }]),
+    ...(thesis && !phone
+      ? [{ id: "thesis" as const, label: t("Thesis"), icon: BookText }]
+      : []),
     { id: "deadlines", label: t("Deadlines"), icon: CalendarClock },
     { id: "tracker", label: t("Tracker"), icon: ListChecks },
     { id: "audit", label: t("Audit"), icon: Crosshair },
@@ -200,6 +231,13 @@ type OpenDialog =
   | { kind: "remove-topic"; course: string; id: string }
   | { kind: "score"; course: string; id: string }
   | { kind: "course"; path?: string }
+  // Planning a thesis: a course's, or a new one without a path.
+  | { kind: "thesis"; path?: string }
+  // The phone's sheet with the thesis.
+  | { kind: "your-thesis" }
+  | { kind: "remove-thesis"; path: string }
+  | { kind: "thesis-again"; path: string }
+  | { kind: "meeting"; path: string }
   | { kind: "grading"; path: string }
   | { kind: "readings"; course: string }
   | { kind: "year"; folder?: string }
@@ -366,6 +404,10 @@ export default function App({
   const [topicId, setTopicId] = useState<string | null>(null);
   // The course open beside the grades, by path.
   const [gradesCourse, setGradesCourse] = useState<string | null>(null);
+  // The thesis shown, by path, when the year has more than one, and what is open beside it.
+  const [thesisPath, setThesisPath] = useState<string | null>(null);
+  const [thesisOpen, setThesisOpen] = useState<ThesisOpen | null>(null);
+  const [thesisNotNow, setThesisNotNow] = useState(() => readNotNow(THESIS_NOT_NOW));
   const [dialog, setDialog] = useState<OpenDialog | null>(
     openTemplate
       ? { kind: "add-template", address: openTemplate }
@@ -400,7 +442,27 @@ export default function App({
     () => (year && degree.pages ? coursesOf(degree.pages, year.folder) : []),
     [degree.pages, year],
   );
+  // The year's thesis, also one that started in the year before.
+  const theses = useMemo(
+    () => (year && degree.pages ? thesesIn(degree.allCourses(), year) : []),
+    // allCourses reads the pages these are.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [degree.pages, year],
+  );
+  const thesis =
+    theses.find((course) => course.path === thesisPath) ?? theses[0] ?? null;
+  // The week also plans a thesis of the year before.
+  const weekCourses = useMemo(
+    () => [
+      ...courses,
+      ...theses.filter((one) => courses.every((course) => course.path !== one.path)),
+    ],
+    [courses, theses],
+  );
   const all = useMemo(() => deadlinesOf(courses), [courses]);
+  // Today and the week also have those, and the meetings, of a thesis of the year before.
+  const weekDeadlines = useMemo(() => deadlinesOf(weekCourses), [weekCourses]);
+  const meetings = useMemo(() => meetingsOf(theses), [theses]);
   const standings = useMemo(
     () => new Map(courses.map((course) => [course.path, standingOf(course)])),
     [courses],
@@ -434,7 +496,22 @@ export default function App({
       }
   }, [binderStates, courses, degree, today]);
   // A deadline not started is in progress once its document has words.
-  const documentStates = useDocumentStates(courses);
+  const documentStates = useDocumentStates(weekCourses);
+  // What is written in a chapter's page counts by itself.
+  const changeThesis = degree.changeThesis;
+  useEffect(() => {
+    for (const { path, words } of newWords(weekCourses, documentStates))
+      changeThesis(path, (now) => ({
+        ...now,
+        thesis: {
+          ...now.thesis,
+          chapters: now.thesis.chapters.map((one) => ({
+            ...one,
+            written: words.get(one.id) ?? one.written,
+          })),
+        },
+      }));
+  }, [weekCourses, documentStates, changeThesis]);
   useEffect(() => {
     for (const course of courses)
       for (const deadline of course.deadlines) {
@@ -457,7 +534,7 @@ export default function App({
   const shownMonday = trackerWeek ?? thisMonday;
   const week = useWeek({
     degree,
-    courses,
+    courses: weekCourses,
     year,
     today,
     onToggleItem: (entry) => latestToggle.current(entry),
@@ -483,7 +560,7 @@ export default function App({
   const span: Span | null = period ?? year;
   const selectedEntry = all.find((entry) => keyOf(entry) === selected) ?? null;
 
-  const allViews = views(Boolean(phone));
+  const allViews = views(Boolean(phone), thesis !== null);
   const shown = allViews.find((entry) => entry.id === view) ?? allViews[0];
   const soon = all.filter(
     (entry) =>
@@ -556,19 +633,26 @@ export default function App({
           })[0] ?? null)
       : null);
 
+  const addMeeting = () => {
+    if (thesis) setDialog({ kind: "meeting", path: thesis.path });
+  };
   /** What Add (Cmd/Ctrl + N) adds in this view. */
   const add =
     view === "deadlines" || view === "grades"
       ? addDeadline
       : view === "audit"
         ? addTopic
-        : addItem;
+        : view === "thesis" && thesis
+          ? addMeeting
+          : addItem;
   const addLabel =
     view === "deadlines" || view === "grades"
       ? t("Add deadline")
       : view === "audit"
         ? t("Add topic")
-        : t("Add to tracker");
+        : view === "thesis" && thesis
+          ? t("Add meeting")
+          : t("Add to tracker");
 
   /** On the phone, + opens Quick add, on what the view shows: the audit adds a topic. */
   const phoneAdd = () => {
@@ -699,6 +783,10 @@ export default function App({
           ]
         : []),
       "separator",
+      {
+        label: course.thesis ? t("Change the thesis plan…") : t("Plan as a thesis…"),
+        onSelect: () => setDialog({ kind: "thesis", path }),
+      },
       { label: t("Edit course…"), onSelect: () => setDialog({ kind: "course", path }) },
       {
         label: t("Delete course…"),
@@ -714,35 +802,66 @@ export default function App({
       id: entry.item.id,
       day: entry.item.on,
     });
+  /** A thesis can be another year's: what is opened of it shows in its own year. */
+  const showYearOf = ({ path }: Course) => {
+    const folder = path.slice(0, path.lastIndexOf("/"));
+    if (year && folder !== year.folder) switchYear(folder);
+  };
+  const openDeadline = (entry: DatedDeadline) => {
+    if (phone) setDialog(null);
+    showYearOf(entry.course);
+    setView("deadlines");
+    setSelected(keyOf(entry));
+  };
+  const openThesis = (course: Course, open: ThesisOpen | null) => {
+    setThesisPath(course.path);
+    setThesisOpen(open);
+    if (!phone) setView("thesis");
+  };
+  const openMeeting = ({ course, meeting }: DatedMeeting) =>
+    openThesis(course, { kind: "meeting", id: meeting.id });
+  /** On the phone, the thesis's sheet comes back after its plan was changed. */
+  const thesisChanged = () => setDialog(phone ? { kind: "your-thesis" } : null);
+  const wordsThisWeek = (course: Course) => (chapter: string) =>
+    week.current.work.find(
+      (one) =>
+        one.kind === "write" && one.of === chapter && one.course.path === course.path,
+    )?.words ?? null;
   /** Opens what the week plans: a reading or exercise, a deadline's plan, or a topic. */
   const openWork = ({
     course,
     kind,
     of,
-    towards,
-  }: Pick<Work, "course" | "kind" | "of" | "towards">) => {
+    deadline: holder,
+  }: Pick<Work, "course" | "kind" | "of" | "deadline">) => {
     if (kind === "review") {
       if (phone) setDialog(null);
       setView("audit");
       setAuditCourse(course.path);
       setTopicId(of);
     } else if (kind === "step") {
-      if (!towards) return;
-      if (phone) setDialog(null);
-      setView("deadlines");
-      setSelected(keyOf({ course, deadline: towards }));
-    } else {
+      const found = holderOf(course, holder, of);
+      if (found?.kind === "deadline")
+        openDeadline({ course, deadline: found.deadline });
+      else if (found) openThesis(course, { kind: found.kind, id: found.id });
+    } else if (kind === "meeting") openThesis(course, { kind, id: of });
+    else if (kind === "write" || kind === "revise")
+      openThesis(
+        course,
+        course.thesis?.chapters.some((one) => one.id === of)
+          ? { kind: "chapter", id: of }
+          : { kind: "full" },
+      );
+    else {
       const item = course.items.find((one) => one.id === of);
-      if (item) openItem({ course, item });
+      if (item) {
+        showYearOf(course);
+        openItem({ course, item });
+      }
     }
   };
-  const openPlanned = ({ course, sitting, deadline }: Planned) =>
-    openWork({
-      course,
-      kind: sitting.kind,
-      of: sitting.of,
-      towards: deadline ?? null,
-    });
+  const openPlanned = ({ course, sitting }: Planned) =>
+    openWork({ course, ...sitting });
   const weekNotice = week.change?.monday === week.monday && (
     <PlanNotice change={week.change} onDismiss={week.dismissChange} />
   );
@@ -768,6 +887,17 @@ export default function App({
         // The phone's week says it at the top.
         notice={phone ? undefined : weekNotice}
         phone={Boolean(phone)}
+      />
+    ) : undefined;
+  /** The assistant over the thesis, until it is handed in. */
+  const thesisAsk =
+    ask && thesis && !isHandedIn(thesis) ? (
+      <ThesisAsk
+        key={thesis.path}
+        course={thesis}
+        today={today}
+        send={ask}
+        onChange={(change) => degree.changeThesis(thesis.path, change)}
       />
     ) : undefined;
   /** Plans a week and shows it; the first time, it asks for the study hours. */
@@ -825,6 +955,20 @@ export default function App({
         onDismiss={notNow(thisMonday)}
       />
     ) : null;
+  const thesisLateDays = thesis ? lateIn(thesis, today) : [];
+  const thesisLate = thesis ? lateKeyOf(thesis, today) : "";
+  const thesisBanner =
+    thesis && thesisLateDays.length > 0 && thesisNotNow !== thesisLate ? (
+      <BehindOffer
+        course={thesis}
+        late={thesisLateDays}
+        onAccept={() => setDialog({ kind: "thesis-again", path: thesis.path })}
+        onDismiss={() => {
+          setThesisNotNow(thesisLate);
+          writeNotNow(THESIS_NOT_NOW, thesisLate);
+        }}
+      />
+    ) : null;
   const slippedBanner =
     late.length > 0 && dismissed !== lateKey ? (
       <SlippedBanner
@@ -844,11 +988,11 @@ export default function App({
       />
     ) : null;
   const banner = againBanner ?? slippedBanner;
-  const todayBanner = againBanner ?? planBanner ?? slippedBanner;
+  const todayBanner = thesisBanner ?? againBanner ?? planBanner ?? slippedBanner;
   // This week and the start of the next, as far as Today looks ahead.
   const todayPlanned = [
     ...week.current.planned,
-    ...plannedIn(courses, addDays(thisMonday, 7)),
+    ...plannedIn(weekCourses, addDays(thisMonday, 7)),
   ];
 
   // What the learning platform changed, over Deadlines and the Tracker.
@@ -960,6 +1104,30 @@ export default function App({
     setTrackerWeek(null);
     setFilter((current) => ({ ...current, course: null }));
   };
+
+  /** A chapter, the full draft or a meeting: beside the timeline, or in a sheet on the phone. */
+  const thesisPanel = thesis && thesisOpen && (
+    <ThesisPanel
+      course={thesis}
+      phone={Boolean(phone)}
+      today={today}
+      open={thesisOpen}
+      thisWeek={wordsThisWeek(thesis)}
+      onChange={(change) => degree.changeThesis(thesis.path, change)}
+      onOpen={setThesisOpen}
+      onClose={() => setThesisOpen(null)}
+      onDeadline={(deadline) => {
+        if (phone) setThesisOpen(null);
+        openDeadline({ course: thesis, deadline });
+      }}
+      onLinkNotes={(id, project, page) =>
+        degree.changeThesis(thesis.path, (now) => ({
+          ...withMeeting(now, id, (one) => ({ ...one, page })),
+          notes: project,
+        }))
+      }
+    />
+  );
 
   // On the phone, under the view's title: the day and week on Today, the period on Deadlines.
   const phoneSubtitle = (() => {
@@ -1088,7 +1256,9 @@ export default function App({
         <TodayPhone
           today={today}
           items={items}
-          deadlines={all}
+          deadlines={weekDeadlines}
+          meetings={meetings}
+          onMeeting={openMeeting}
           banner={todayBanner}
           planned={todayPlanned}
           onTogglePlanned={week.toggle}
@@ -1102,11 +1272,17 @@ export default function App({
           }
           onToggle={toggleItem}
           onOpen={openItem}
-          onDeadline={(entry) => {
-            setView("deadlines");
-            setSelected(keyOf(entry));
-          }}
+          onDeadline={openDeadline}
           onHandIn={handIn}
+          thesis={
+            thesis
+              ? {
+                  course: thesis,
+                  thisWeek: wordsThisWeek(thesis),
+                  onOpen: () => setDialog({ kind: "your-thesis" }),
+                }
+              : undefined
+          }
           onWeek={() => {
             setTrackerWeek(null);
             setView("tracker");
@@ -1118,7 +1294,9 @@ export default function App({
         <TodayView
           today={today}
           items={items}
-          deadlines={all}
+          deadlines={weekDeadlines}
+          meetings={meetings}
+          onMeeting={openMeeting}
           banner={todayBanner}
           onToggle={toggleItem}
           onOpen={openItem}
@@ -1126,10 +1304,7 @@ export default function App({
           planned={todayPlanned}
           onTogglePlanned={week.toggle}
           onOpenPlanned={openPlanned}
-          onDeadline={(entry) => {
-            setView("deadlines");
-            setSelected(keyOf(entry));
-          }}
+          onDeadline={openDeadline}
           onAllDeadlines={() => setView("deadlines")}
           spots={spots}
           onSpot={(spot) => {
@@ -1140,6 +1315,35 @@ export default function App({
           onAudit={() => setView("audit")}
         />
       );
+    if (view === "thesis" && thesis)
+      return (
+        <div className={cn("view-with-panel", thesisOpen && "has-panel")}>
+          <ThesisView
+            key={thesis.path}
+            course={thesis}
+            today={today}
+            open={thesisOpen}
+            onOpen={(open) =>
+              // Another click on what is open closes it.
+              setThesisOpen((now) =>
+                JSON.stringify(now) === JSON.stringify(open) ? null : open,
+              )
+            }
+            week={week.current.work.filter(({ course }) => course.path === thesis.path)}
+            onDone={week.finish}
+            onOpenWork={openWork}
+            onWeek={() => {
+              week.show(null);
+              setView("week");
+            }}
+            onDeadline={(deadline) => openDeadline({ course: thesis, deadline })}
+            onAddMeeting={addMeeting}
+            behind={thesisBanner}
+            floating={thesisAsk}
+          />
+          {thesisPanel}
+        </div>
+      );
     if (view === "week")
       return (
         <WeekView
@@ -1147,15 +1351,14 @@ export default function App({
           control={week}
           label={weekLabel(year, week.monday)}
           items={items}
-          deadlines={all}
+          deadlines={weekDeadlines}
+          meetings={meetings}
           today={today}
           onHours={() => setDialog({ kind: "study-hours" })}
           onOpen={openWork}
           onOpenItem={openItem}
-          onDeadline={(entry) => {
-            setView("deadlines");
-            setSelected(keyOf(entry));
-          }}
+          onDeadline={openDeadline}
+          onMeeting={openMeeting}
           onPractice={practice}
           floating={
             weekAsk ??
@@ -1465,6 +1668,19 @@ export default function App({
                   }
                   account={account}
                   status={status}
+                  thesis={
+                    thesis
+                      ? {
+                          label: t("Your thesis"),
+                          run: () => setDialog({ kind: "your-thesis" }),
+                        }
+                      : year
+                        ? {
+                            label: t("Plan a thesis"),
+                            run: () => setDialog({ kind: "thesis" }),
+                          }
+                        : undefined
+                  }
                   onDegrees={phone.onDegrees}
                   onSettings={() => setDialog({ kind: "settings" })}
                 >
@@ -1580,7 +1796,23 @@ export default function App({
                             course: current.course === path ? null : path,
                           }));
                         }}
-                        onAdd={() => setDialog({ kind: "course" })}
+                        onAdd={(event) => {
+                          const box = event.currentTarget.getBoundingClientRect();
+                          showMenu({
+                            x: box.left,
+                            y: box.bottom + 2,
+                            entries: [
+                              {
+                                label: t("Course…"),
+                                onSelect: () => setDialog({ kind: "course" }),
+                              },
+                              {
+                                label: t("Thesis…"),
+                                onSelect: () => setDialog({ kind: "thesis" }),
+                              },
+                            ],
+                          });
+                        }}
                         onEdit={(path) => setDialog({ kind: "course", path })}
                         onMenu={courseMenu}
                       />
@@ -1722,7 +1954,33 @@ export default function App({
                           }))}
                         />
                       )}
+                      {view === "thesis" && theses.length > 1 && thesis && (
+                        <Select
+                          value={thesis.path}
+                          onChange={(path) => {
+                            setThesisPath(path);
+                            setThesisOpen(null);
+                          }}
+                          aria-label={t("Thesis")}
+                          className="h-7 max-w-56 min-w-0"
+                          options={theses.map((course) => ({
+                            value: course.path,
+                            label: course.title,
+                          }))}
+                        />
+                      )}
                       <span className="flex-1" />
+                      {view === "thesis" && thesis && (
+                        <button
+                          type="button"
+                          className={HEADER_BUTTON}
+                          onClick={() =>
+                            setDialog({ kind: "thesis", path: thesis.path })
+                          }
+                        >
+                          {t("Change plan…")}
+                        </button>
+                      )}
                       {view === "tracker" && toBinder.length > 0 && (
                         <button
                           type="button"
@@ -1850,7 +2108,9 @@ export default function App({
                   control={week}
                   label={weekLabel(year, week.monday)}
                   items={items}
-                  deadlines={all}
+                  deadlines={weekDeadlines}
+                  meetings={meetings}
+                  onMeeting={openMeeting}
                   today={today}
                   onPlan={() => planWeekOf(week.monday)}
                   onHours={() => setDialog({ kind: "study-hours", back: true })}
@@ -1862,6 +2122,20 @@ export default function App({
                   }}
                 />
               )}
+              {dialog?.kind === "your-thesis" && thesis && (
+                <ThesisSheet
+                  course={thesis}
+                  today={today}
+                  banner={thesisBanner}
+                  ask={thesisAsk}
+                  onOpen={setThesisOpen}
+                  onDeadline={(deadline) => openDeadline({ course: thesis, deadline })}
+                  onAddMeeting={addMeeting}
+                  onChange={() => setDialog({ kind: "thesis", path: thesis.path })}
+                  onClose={() => setDialog(null)}
+                />
+              )}
+              {phone && thesisPanel}
               {dialog?.kind === "publish-template" && templates && degree.pages && (
                 <PublishTemplateDialog
                   pages={degree.pages}
@@ -2189,6 +2463,102 @@ export default function App({
                     />
                   );
                 })()}
+              {dialog?.kind === "thesis" &&
+                year &&
+                (() => {
+                  const course = weekCourses.find((one) => one.path === dialog.path);
+                  const thesisPeriod = period ?? currentPeriod(year, today);
+                  return (
+                    <ThesisDialog
+                      course={course ?? null}
+                      first={firstDays(today, thesisPeriod)}
+                      today={today}
+                      onClose={() => setDialog(null)}
+                      onRemove={
+                        course?.thesis
+                          ? () =>
+                              setDialog({ kind: "remove-thesis", path: course.path })
+                          : undefined
+                      }
+                      onSave={(title, draft) => {
+                        const path =
+                          course?.path ??
+                          degree.addCourse(
+                            year.folder,
+                            title,
+                            nextColor(courses),
+                            periodsFor(year, draft.starts, draft.due),
+                          );
+                        degree.changeCourse(path, (now) => ({
+                          ...setUpThesis(now, draft, today).course,
+                          title,
+                        }));
+                        setThesisPath(path);
+                        setThesisOpen(null);
+                        thesisChanged();
+                        if (!phone) setView("thesis");
+                      }}
+                    />
+                  );
+                })()}
+              {dialog?.kind === "remove-thesis" && (
+                <ConfirmDialog
+                  title={t("Remove the thesis plan?")}
+                  body={t(
+                    "Its chapters and meetings are deleted. The course and its deadlines stay.",
+                  )}
+                  confirmLabel={t("Remove")}
+                  onCancel={() => setDialog({ kind: "thesis", path: dialog.path })}
+                  onConfirm={() => {
+                    degree.changeCourse(dialog.path, (now) => ({
+                      ...now,
+                      thesis: null,
+                    }));
+                    setThesisOpen(null);
+                    setDialog(null);
+                    if (theses.length < 2 && view === "thesis") setView("today");
+                  }}
+                />
+              )}
+              {dialog?.kind === "meeting" &&
+                (() => {
+                  const course = theses.find((one) => one.path === dialog.path);
+                  return (
+                    course && (
+                      <MeetingDialog
+                        course={course}
+                        today={today}
+                        onClose={() => setDialog(null)}
+                        onSave={(draft, { weeks }) => {
+                          degree.changeThesis(course.path, (now) =>
+                            addMeetings(now, draft, weeks),
+                          );
+                          thesisChanged();
+                        }}
+                      />
+                    )
+                  );
+                })()}
+              {dialog?.kind === "thesis-again" &&
+                (() => {
+                  const course = theses.find((one) => one.path === dialog.path);
+                  return (
+                    course && (
+                      <PlanAgainDialog
+                        course={course}
+                        today={today}
+                        onClose={() => setDialog(null)}
+                        onPlan={() => {
+                          degree.changeThesis(
+                            course.path,
+                            (now) => planAgain(now, today).course,
+                          );
+                          thesisChanged();
+                        }}
+                      />
+                    )
+                  );
+                })()}
               {dialog?.kind === "course" && year && (
                 <CourseDialog
                   title={editingCourse ? t("Edit course") : t("New course")}
@@ -2404,6 +2774,8 @@ export default function App({
 const DISMISSED = "waypoint.slipped-not-now";
 /** And on planning a week: its Monday, or what was missed in it. */
 const WEEK_NOT_NOW = "waypoint.week-not-now";
+/** And on planning the rest of a thesis again: what is late in it. */
+const THESIS_NOT_NOW = "waypoint.thesis-not-now";
 
 function readNotNow(name: string): string | null {
   try {
@@ -2431,6 +2803,16 @@ function writeNotNow(name: string, key: string) {
   } catch {
     // Without storage, Not now holds until the window closes.
   }
+}
+
+/** The periods of a year that some days fall in, for a course; null for the whole year. */
+function periodsFor(year: Year, starts: Day, ends: Day): CoursePeriods | null {
+  const touched = year.periods.filter(
+    (one) => one.starts <= ends && one.ends >= starts,
+  );
+  return touched.length > 0
+    ? { from: touched[0].name, to: touched[touched.length - 1].name }
+    : null;
 }
 
 /** A color no course of the year has yet, if there is one. */
@@ -2575,7 +2957,7 @@ function CourseList({
   period: Span | null;
   filtered: string | null;
   onFilter: (path: string) => void;
-  onAdd: () => void;
+  onAdd: (event: React.MouseEvent) => void;
   onEdit: (path: string) => void;
   onMenu: (event: React.MouseEvent, course: Course) => void;
 }) {
@@ -2589,6 +2971,7 @@ function CourseList({
           type="button"
           aria-label={t("Add course")}
           title={t("Add course")}
+          aria-haspopup="menu"
           onClick={onAdd}
           className="grid size-6 place-items-center rounded-md hover:bg-accent hover:text-foreground"
         >

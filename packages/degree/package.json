@@ -7,6 +7,8 @@
   "type": "module",
   "exports": {
     "./year": "./src/year.ts",
+    "./thesis": "./src/thesis.ts",
+    "./thesis-plan": "./src/thesis-plan.ts",
     "./tracker": "./src/tracker.ts",
     "./audit": "./src/audit.ts",
     "./study-hours": "./src/study-hours.ts",

@@ -13,6 +13,7 @@ import type {
   WaypointNotesResponse,
   ProjectProgress,
 } from "@scholarkit/contracts";
+import type { ChapterDocument } from "@scholarkit/degree/thesis";
 import type { Course, Deadline, DocumentRef, NotesPageRef } from "./year";
 import { pageAddress } from "@scholarkit/account-menu/addresses";
 
@@ -28,7 +29,8 @@ export interface DocumentSource {
   start(request: WaypointDocumentRequest): Promise<WaypointDocumentResponse>;
   /** The account's documents in Cursive and Polemic, to link one. */
   list(): Promise<AccountDocument[]>;
-  progress(projects: string[]): Promise<ProjectProgress[]>;
+  /** How far projects are; with `files`, also the words of each file. */
+  progress(projects: string[], files?: boolean): Promise<ProjectProgress[]>;
   /** Opens a document in its app, in the browser. */
   open(ref: DocumentRef): void;
   /** Take notes: adds a lecture's page to the course's notes in Cursive. */
@@ -90,7 +92,7 @@ export const documentAddress = (ref: DocumentRef) =>
 interface ServerLike {
   startDocument(request: WaypointDocumentRequest): Promise<WaypointDocumentResponse>;
   writingProjects(): Promise<AccountDocument[]>;
-  projectsProgress(projects: string[]): Promise<ProjectProgress[]>;
+  projectsProgress(projects: string[], files?: boolean): Promise<ProjectProgress[]>;
   takeNotes(request: WaypointNotesRequest): Promise<WaypointNotesResponse>;
   readNotes(project: string, pages: NotesPageRef[]): Promise<NotesPage[]>;
 }
@@ -107,7 +109,7 @@ export const serverDocumentSource = (
 ): DocumentSource => ({
   start: (request) => server.startDocument(request),
   list: () => server.writingProjects(),
-  progress: (projects) => server.projectsProgress(projects),
+  progress: (projects, files) => server.projectsProgress(projects, files),
   open: (ref) => openPage(documentAddress(ref)),
   takeNotes: (request) => server.takeNotes(request),
   readNotes: (project, pages) => server.readNotes(project, pages),
@@ -156,14 +158,41 @@ export function wordTarget(length: string): number | null {
   return numbers.length ? Math.max(...numbers) : null;
 }
 
-/** Every document the degree's deadlines link to, each once. */
+/** Every document the degree's deadlines and chapters link to, each once. */
 export function linkedDocuments(courses: Course[]): string[] {
   const found = new Set<string>();
-  for (const course of courses)
-    for (const deadline of course.deadlines)
-      if (deadline.document) found.add(deadline.document.project);
+  for (const course of courses) {
+    for (const { document } of [
+      ...course.deadlines,
+      ...(course.thesis?.chapters ?? []),
+    ])
+      if (document) found.add(document.project);
+  }
   return [...found].sort();
 }
+
+/** A chapter's page or file as it is now: its words, and its path, which may have changed. */
+export function writtenIn(
+  document: ChapterDocument,
+  state: ProjectProgress | null | undefined,
+): { words: number; path: string } | null {
+  if (state?.state !== "found") return null;
+  if (!document.file) return { words: state.words, path: "" };
+  // A server from before chapters doesn't say what each file has.
+  const file = state.files?.find((one) => one.id === document.file);
+  return file ? { words: file.words, path: file.path } : null;
+}
+
+/** The words the linked chapters have now, by course and chapter, where the file says otherwise. */
+export const newWords = (courses: Course[], states: Map<string, ProjectProgress>) =>
+  courses.flatMap((course) => {
+    const words = new Map<string, number>();
+    for (const { id, document, written } of course.thesis?.chapters ?? []) {
+      const now = document && writtenIn(document, states.get(document.project));
+      if (now && now.words !== written) words.set(id, now.words);
+    }
+    return words.size > 0 ? [{ path: course.path, words }] : [];
+  });
 
 /** How often progress is asked for again while the window is open. */
 const RECHECK_MS = 5 * 60_000;
@@ -175,6 +204,9 @@ const RECHECK_MS = 5 * 60_000;
 export function useDocumentStates(courses: Course[]): Map<string, ProjectProgress> {
   const source = useDocumentSource();
   const wanted = linkedDocuments(courses).join(" ");
+  const files = courses.some((course) =>
+    course.thesis?.chapters.some((one) => one.document?.file),
+  );
   const [states, setStates] = useState<{
     for: string;
     map: Map<string, ProjectProgress>;
@@ -188,7 +220,7 @@ export function useDocumentStates(courses: Course[]): Map<string, ProjectProgres
       // 50 at a time, as the server takes them.
       Promise.all(
         Array.from({ length: Math.ceil(asked.length / 50) }, (_, n) =>
-          source.progress(asked.slice(n * 50, n * 50 + 50)),
+          source.progress(asked.slice(n * 50, n * 50 + 50), files),
         ),
       ).then(
         (found) => {
@@ -211,7 +243,7 @@ export function useDocumentStates(courses: Course[]): Map<string, ProjectProgres
       clearInterval(timer);
       window.removeEventListener("focus", onFocus);
     };
-  }, [source, wanted]);
+  }, [source, wanted, files]);
 
   return source && states.for === wanted ? states.map : EMPTY;
 }
@@ -221,8 +253,12 @@ const EMPTY = new Map<string, ProjectProgress>();
 /** The progress, for the rows that show it. */
 export const DocumentStates = createContext<Map<string, ProjectProgress>>(EMPTY);
 
-/** How far a deadline's document is: null without one, or before the server answered. */
-export function useDocumentState(deadline: Deadline): ProjectProgress | null {
+/** How far a project is: null without one, or before the server answered. */
+export function useProjectState(project?: string): ProjectProgress | null {
   const states = useContext(DocumentStates);
-  return deadline.document ? (states.get(deadline.document.project) ?? null) : null;
+  return project ? (states.get(project) ?? null) : null;
 }
+
+/** How far a deadline's document is. */
+export const useDocumentState = (deadline: Deadline) =>
+  useProjectState(deadline.document?.project);

@@ -2,6 +2,11 @@
 
 ## 0.25.0 (unreleased)
 
+- **Thesis**: plan a bachelor's or master's thesis back from the day you hand it in, on the new **Thesis** page. Give your chapters and how long your supervisor reads, and each chapter gets a day for its draft, its feedback and its revision, on one timeline with your milestones and meetings. When a day has passed, Waypoint offers to plan the rest again and shows what moves first. Find it under **+** beside **Courses**, or right-click a course.
+- **Thesis**: **Start writing** makes one document for the thesis, in Cursive with a page for each chapter or in Polemic with a file for each, and Waypoint counts the words of each chapter. **Send for feedback** says when the feedback should be back.
+- **Thesis**: keep the meetings with your supervisor, with what to discuss and what you agreed. The week's words, steps and agreed tasks go into **Plan my week** and **Today**, and the meetings also into the calendar feed and the Monday email.
+- **Thesis**: with Plus and Pro, say what changes, such as "Dr. Bakker is away from April 24 to May 9", and the assistant plans your chapters again. You see every day that moved, and can undo it. It also suggests steps for a chapter, which you check first.
+- **Phone app**: **Your thesis**, from Today, shows your chapters, the next days and your meetings, and has the assistant too.
 - **New study plan**: two steps set it up. First choose your degree, subject and year from lists, or fill in your own. Then paste the calendar link of Brightspace, Canvas, Moodle or Blackboard, and Waypoint finds your courses with their deadlines. You check the names before anything is added. You can also type your courses, use a teacher's template or read a course guide, or do it later.
 - **New study plan**: once it is set up, a card over your deadlines shows what else you can turn on, such as reminders or the Monday email.
 - **Phone app**: a new study plan has the same two steps.

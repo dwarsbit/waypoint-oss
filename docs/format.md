@@ -318,9 +318,13 @@ joined by `·`:
 - The day, as `YYYY-MM-DD`.
 - How long the sitting is, as `40 min` or `1 h 30 min`.
 - What it is: `reading`, `exercise` or `lecture` (a recording to watch) for
-  something in the tracker, `step` for a step of a deadline's plan, or
-  `review` for a topic.
-- Its name. A step has `for` and its deadline's name after it.
+  something in the tracker, `step` for a step of a plan, or `review` for a
+  topic. For a [thesis](#thesis) also `write` or `revise` for a chapter
+  and `meeting` to prepare one.
+- Its name. A step has `for` and what it is a step of after it: the name of
+  its deadline or chapter, or the day and time of the meeting where it was
+  agreed. A meeting's name is its day and time, and `revise · Full draft`
+  is for the whole thesis.
 
 `[x]` marks a sitting done. Something can have more than one sitting, and
 is done in the tracker or the plan once the last one is ticked. The day in
@@ -329,7 +333,98 @@ Renaming something in Waypoint renames it here too. Waypoint drops the lines
 of something the course no longer has, and those of more than a month ago
 when it plans a week. Other lines are kept as written.
 
-A course writes `## Tracker` after `## Deadlines`, and only once it has
+### Thesis
+
+A course with a `## Thesis` section that says when it starts is a thesis:
+Waypoint plans its chapters back from the day it is handed in.
+
+```markdown
+## Thesis
+
+- Starts: 2027-02-01
+- Hand in: Thesis
+- Supervisor: Dr. Bakker
+- Reads in: 7 days
+- Kind: own data
+- Away: 2027-04-24 to 2027-05-09
+- Full draft: 2027-05-28
+- Feedback: 2027-06-04
+- Revised: 2027-06-11
+
+## Chapters
+
+### Methods
+
+- Phase: research
+- Words: 620 of 1800
+- Starts: 2027-03-14
+- Draft: 2027-04-16
+- Feedback: 2027-04-23
+- Revised: 2027-04-30
+- Document: cursive/3yRk0TqPz8VbX2mLwA9cHd/2b7c1e04-5f3a-4d8e · Methods.md
+
+Your own notes on the chapter: Waypoint keeps them.
+
+#### Plan
+
+- [x] Describe the two questionnaires · 2027-03-11
+- [ ] Participants and procedure · 2 h · 2027-03-25
+
+## Meetings
+
+### 2027-03-18 14:00
+
+- Where: Room C3.08
+
+#### To discuss
+
+- [ ] Is a group of 40 people large enough?
+
+#### Agreed
+
+- [ ] Send the analysis plan · 2027-03-25
+```
+
+The list under `## Thesis`:
+
+| Key             | Value                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `Starts`        | The day the work starts. Without it, the section is kept as written and the course is no thesis.                                      |
+| `Hand in`       | The name of the course's deadline it is handed in for. Without it, or with a name the course doesn't have, the last hand-in is.       |
+| `Supervisor`    | Who reads it. Optional.                                                                                                               |
+| `Reads in`      | How long the supervisor needs to read something, as `7 days` or `2 weeks`. Without it: 7 days.                                        |
+| `Kind`          | `own data` for a thesis with research the chapters are about, or `chapter by chapter`. Without it: `own data`.                        |
+| `Words an hour` | How many words you draft in an hour. Optional: without it, Waypoint counts with 250.                                                  |
+| `Revise in`     | How long revising takes after feedback. Optional: without it, 7 days.                                                                 |
+| `To spare`      | How long before the hand-in everything is ready. Optional: without it, 7 days, or 5% of the whole time when that is less.             |
+| `Away`          | Days the supervisor reads nothing, the first and the last joined by `to`. One line for each time.                                     |
+| `Full draft`    | The day every chapter is drafted and goes to the supervisor. With `, fixed` after it when you chose the day: planning again keeps it. |
+| `Feedback`      | The day the feedback should be back. Absent when there is no time for it.                                                             |
+| `Revised`       | The day it is revised.                                                                                                                |
+| `Sent`, `Back`  | The days it was really sent and came back.                                                                                            |
+
+Chapters are written in the order you write them, which can differ from
+their order in the thesis. `Phase` is `prepare`, `research` or `write` and
+says in which part of the time a chapter is written. `Words` is how many
+it has of how many it should have. `Starts` is the day to start,
+and `Draft`, `Feedback`, `Revised`, `Sent` and `Back` are as in the thesis.
+A chapter without `Feedback` goes in with the full draft. `Done` is the day
+the chapter was finished. `Document` is the page it is written in: the app
+and the id of the project, the file's id after a `/`, and its path. Without
+a file it is the whole project. Its `#### Plan` is a deadline's.
+
+A meeting's heading is its day, with its time when it has one. `Where` and
+`Notes page` are as for a lecture, and `With` says who it is with when that
+isn't the supervisor. `#### To discuss` is what to talk about, ticked once
+it was. `#### Agreed` holds tasks, written as the steps of a plan. A
+meeting that comes back every two weeks has a heading for each time.
+
+The thesis's milestones, such as the proposal, the green light and the
+defense, are ordinary deadlines of the course. Lines Waypoint doesn't know
+are kept as written, and in a course without a thesis so are sections named
+Chapters and Meetings.
+
+A course with a thesis writes these sections after `## Deadlines`. It writes `## Tracker` after `## Deadlines`, and only once it has
 an item, `## Topics` after them, only once it has a topic, and
 `## Week plan` last, only while something is planned. Other `##` sections
 of a course are kept where they are.
@@ -403,7 +498,8 @@ which courses of a group to add.
 
 A template leaves out what is the teacher's own: grades, statuses, done
 days and ticked steps, checks, `goal`, `notes`, `Document`, `Notes page`,
-`Binder`, `Calendar`, `quizzes`, the week plan and the learning platform link. Pages to read keep
+`Binder`, `Calendar`, `quizzes`, the week plan, the plan of a thesis and the
+learning platform link. Pages to read keep
 their number, not how far the teacher got. The notes under deadlines,
 items and topics are left out unless the teacher includes them.
 
@@ -491,6 +587,18 @@ write down it works out each time:
 - Which day of the week each of them gets: never more than a day's
   `study hours`, never after its deadline, in sittings of 20 to 90
   minutes. What was planned stays where it is while it fits.
+- The days of a thesis, when it is planned: back from the hand-in, a week
+  to spare, a week to revise, the time the supervisor needs, and the full
+  draft. Preparing gets 30% of the whole time, research 40% and writing up
+  30%; chapter by chapter that is 10%, 60% and 30%. The chapters of a part
+  share its time by the words they still need, and those of the first two
+  parts get their own round of feedback. When there is too little time,
+  the time to spare goes first, then the feedback on each chapter, then
+  that on the full draft. A draft goes earlier when its feedback would
+  come while the supervisor is away.
+- A thesis's part of a week: the words left of a chapter, spread evenly up
+  to its draft, a quarter of the time it took to write for revising it,
+  the steps and agreed tasks due, and half an hour to prepare a meeting.
 - How sure you are of a topic: its last three checks, the newest
   counting most. A score of 85% or more is solid, 70% fairly sure, 50%
   getting there, and less is shaky. Whether that went up or down since

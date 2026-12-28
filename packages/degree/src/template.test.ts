@@ -166,6 +166,40 @@ describe("template.md", () => {
   });
 });
 
+describe("a thesis in a template", () => {
+  it("leaves the student's plan out, and keeps the milestones", () => {
+    const path = "2026–27/Bachelor thesis.md";
+    const source = `---
+title: Bachelor thesis
+color: blue
+---
+
+## Deadlines
+
+### Proposal
+
+- Kind: hand-in
+- Due: 2027-03-12
+- Status: handed in
+
+## Thesis
+
+- Starts: 2027-02-01
+
+## Chapters
+
+### Methods
+
+- Words: 620 of 1800
+`;
+    const { template } = makeTemplate({ ...TEACHER, [path]: source }, [path], INFO, {
+      newId: ids(),
+    });
+    expect(template[path]).toContain("### Proposal");
+    expect(template[path]).not.toMatch(/Thesis\n|Chapters|Methods/);
+  });
+});
+
 describe("the template keys of a course", () => {
   it("read and write back as they were", () => {
     const source = `---

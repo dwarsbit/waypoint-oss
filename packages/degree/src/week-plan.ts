@@ -4,16 +4,35 @@ import { isSlipped, itemsOf, type DatedItem } from "./tracker";
 import {
   addDays,
   dateOf,
+  FULL_DRAFT,
+  holderOf,
+  holdersOf,
+  ITEM_KINDS,
   mondayOf,
   type Course,
   type Day,
   type Deadline,
+  type ItemKind,
   type Sitting,
   type SittingKind,
   type Step,
+  type StepHolder,
   type Topic,
   type TrackerItem,
 } from "./year";
+import type { Chapter, Meeting } from "./thesis";
+import {
+  handInOf,
+  isHandedIn,
+  isOpen,
+  isWritten,
+  minutesFor,
+  revisingFor,
+  shareOf,
+  wordsFor,
+  wordsIn,
+  wordsOf,
+} from "./thesis-plan";
 
 /**
  * Plan my week: which work a week has, and on which days to do it. Fixed rules, no AI: a day
@@ -24,7 +43,7 @@ import {
 export const LONGEST_SITTING = 90;
 export const SHORTEST_SITTING = 20;
 /** How long work takes when nothing says so, in minutes. */
-export const GUESS = { page: 3, question: 15, thing: 60, review: 30 };
+export const GUESS = { page: 3, question: 15, thing: 60, review: 30, meeting: 30 };
 /** What slipped is planned again for this many days; older things stay in the tracker. */
 const SLIPPED_DAYS = 14;
 /** A deadline's next step is planned already when it is due this soon after the week. */
@@ -42,11 +61,20 @@ export interface Work {
   key: string;
   course: Course;
   kind: SittingKind;
-  /** The item's or topic's id, or the step's text. */
+  /** The id of the item, topic, chapter or meeting, or the step's text. */
   of: string;
+  /** For a step: the id of the deadline, chapter or meeting that has it. Empty for the rest. */
+  deadline: string;
+  /** Its name; a meeting has none of its own. */
   title: string;
   /** The deadline or exam it is for; null for none. */
   towards: Deadline | null;
+  /** The chapter to write or revise, or whose step it is. */
+  chapter?: Chapter;
+  /** The meeting to prepare, or where the step was agreed. */
+  meeting?: Meeting;
+  /** For writing: about how many words. */
+  words?: number;
   /** What is left, in minutes. */
   minutes: number;
   /** Whether Waypoint guessed how long it takes. */
@@ -87,25 +115,45 @@ export interface Planned {
   deadline?: Deadline;
   step?: Step;
   topic?: Topic;
+  chapter?: Chapter;
+  meeting?: Meeting;
+  /** For writing: about how many words. */
+  words?: number;
 }
 
+type Thing = Pick<Sitting, "kind" | "of" | "deadline">;
+
+/** An item keeps its sittings when it changes from, say, a reading to an exercise. */
+const isItem = (kind: SittingKind): kind is ItemKind =>
+  (ITEM_KINDS as SittingKind[]).includes(kind);
+
 /** What a sitting works on, the same for each sitting of it. */
-export const keyOf = (
-  course: Pick<Course, "path">,
-  { kind, of, deadline }: Pick<Sitting, "kind" | "of" | "deadline">,
-) =>
+export const keyOf = (course: Pick<Course, "path">, { kind, of, deadline }: Thing) =>
   [
     course.path,
     ...(kind === "step"
       ? ["step", deadline, of]
-      : [kind === "review" ? "topic" : "item", of]),
+      : [isItem(kind) ? "item" : kind === "review" ? "topic" : kind, of]),
   ].join("\n");
+
+/** Whether someone can say how long this kind of work takes: the study plan keeps it. */
+export const hasTime = (kind: SittingKind) => isItem(kind) || kind === "step";
+
+/** What a step is part of, as `Work` and `Planned` hold it. */
+const partOf = (holder: StepHolder) =>
+  holder.kind === "chapter"
+    ? { chapter: holder.chapter }
+    : holder.kind === "meeting"
+      ? { meeting: holder.meeting }
+      : {};
 
 const plain = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+const between = (day: Day, min: Day, max: Day) =>
+  day < min ? min : day > max ? max : day;
 const five = (minutes: number) => Math.max(5, Math.round(minutes / 5) * 5);
 const weekdayOf = (day: Day) => (dateOf(day).getDay() + 6) % 7;
 
@@ -129,17 +177,51 @@ export function plannedOf(courses: Course[]): Planned[] {
         part: 1,
         parts: 1,
       };
+      const { thesis } = course;
       if (sitting.kind === "step") {
-        const deadline = course.deadlines.find((one) => one.id === sitting.deadline);
-        const step = deadline?.steps.find((one) => one.text.trim() === sitting.of);
-        if (deadline && step)
+        const holder = holderOf(course, sitting.deadline, sitting.of);
+        const step = holder?.steps.find((one) => one.text.trim() === sitting.of);
+        const deadline = holder?.kind === "deadline" ? holder.deadline : undefined;
+        if (holder && step)
           all.push({
             ...base,
             title: step.text,
-            done: sitting.done || step.done || deadline.status === "handed-in",
+            done: sitting.done || step.done || deadline?.status === "handed-in",
             guess: !step.takes,
-            deadline,
+            ...(deadline ? { deadline } : partOf(holder)),
             step,
+          });
+      } else if (sitting.kind === "write" || sitting.kind === "revise") {
+        const chapter = thesis?.chapters.find((one) => one.id === sitting.of);
+        const writing = sitting.kind === "write";
+        if (thesis && chapter)
+          all.push({
+            ...base,
+            title: chapter.title,
+            done:
+              sitting.done ||
+              chapter.done !== null ||
+              (writing && (!isOpen(chapter) || isWritten(chapter))),
+            guess: true,
+            chapter,
+            ...(writing ? { words: wordsIn(sitting.minutes, thesis) } : {}),
+          });
+        else if (thesis && !writing && sitting.of === FULL_DRAFT)
+          all.push({
+            ...base,
+            title: course.title,
+            done: sitting.done || isHandedIn(course),
+            guess: true,
+          });
+      } else if (sitting.kind === "meeting") {
+        const meeting = thesis?.meetings.find((one) => one.id === sitting.of);
+        if (thesis && meeting)
+          all.push({
+            ...base,
+            title: meeting.with || thesis.supervisor,
+            done: sitting.done,
+            guess: true,
+            meeting,
           });
       } else if (sitting.kind === "review") {
         const topic = course.topics.find((one) => one.id === sitting.of);
@@ -192,7 +274,8 @@ export const planFrom = (monday: Day, today: Day): Day =>
 
 /**
  * What there is to do in the week that starts on `monday`: its readings and exercises, what
- * slipped, recordings to watch, the steps of plans and the weak spots before an exam. What is
+ * slipped, recordings to watch, the steps of plans, the weak spots before an exam, and a
+ * thesis's chapters and meetings. What is
  * already ticked off, or planned in another week, is taken off. `minutes` counts what is planned
  * in the week itself as still to do.
  */
@@ -219,12 +302,11 @@ export function workOf(
   const work: Work[] = [];
   const add = (
     entry: Omit<Work, "key" | "minutes" | "last">,
-    deadline: string,
     total: number,
     share: number,
     last: Day,
   ) => {
-    const key = keyOf(entry.course, { kind: entry.kind, of: entry.of, deadline });
+    const key = keyOf(entry.course, entry);
     const ticked = done.get(key) ?? 0;
     const open = Math.min(total * share, total - ticked);
     const left =
@@ -262,12 +344,12 @@ export function workOf(
         course,
         kind: item.kind,
         of: item.id,
+        deadline: "",
         title: item.title,
         towards,
         guess: item.takes === null,
         wanted: slipped ? null : item.on,
       },
-      "",
       item.takes ?? guessItem(item),
       share,
       // A teacher's quiz is due on its day.
@@ -276,10 +358,14 @@ export function workOf(
   }
 
   for (const course of courses)
-    for (const deadline of course.deadlines) {
-      if (deadline.status === "handed-in" || deadline.due < from) continue;
+    for (const holder of holdersOf(course)) {
+      const deadline = holder.kind === "deadline" ? holder.deadline : null;
+      if (deadline && (deadline.status === "handed-in" || deadline.due < from))
+        continue;
+      if (!deadline && isHandedIn(course)) continue;
+      if (holder.kind === "chapter" && holder.chapter.done) continue;
       let next = true;
-      for (const step of deadline.steps) {
+      for (const step of holder.steps) {
         if (step.done || step.by === null) continue;
         if (step.by >= today && step.by < monday) continue;
         const due = step.by <= sunday;
@@ -289,6 +375,7 @@ export function workOf(
         // The tracker already has this step as an item.
         const text = plain(step.text);
         if (
+          deadline &&
           course.items.some(
             (item) => item.for === deadline.title && plain(item.title).includes(text),
           )
@@ -299,18 +386,105 @@ export function workOf(
             course,
             kind: "step",
             of: step.text.trim(),
+            deadline: holder.id,
             title: step.text,
-            towards: deadline,
+            towards: deadline ?? handInOf(course),
             guess: !step.takes,
             wanted: step.by < from ? null : due ? step.by : sunday,
+            ...partOf(holder),
           },
-          deadline.id,
           step.takes ?? GUESS.thing,
           1,
-          lastFor(deadline),
+          deadline ? lastFor(deadline) : sunday,
         );
       }
     }
+
+  /** This week's part of a thesis: what it has to have by Sunday to be on time. */
+  for (const course of courses) {
+    const { thesis } = course;
+    if (!thesis || isHandedIn(course)) continue;
+    const towards = handInOf(course);
+    if (towards && towards.due < from) continue;
+    // Words written count as written, so only what is ticked off from today on is taken off.
+    const ticked = (thing: Thing) =>
+      (course.sittings ?? [])
+        .filter(
+          (one) =>
+            one.done &&
+            one.day >= from &&
+            one.day <= sunday &&
+            keyOf(course, one) === keyOf(course, thing),
+        )
+        .reduce((sum, one) => sum + one.minutes, 0);
+    const put = (
+      entry: Pick<Work, "kind" | "of" | "title"> & Partial<Work>,
+      minutes: number,
+      last: Day,
+    ) => {
+      const thing = {
+        course,
+        deadline: "",
+        towards,
+        guess: true,
+        wanted: null,
+        ...entry,
+      };
+      const left = minutes - ticked(thing);
+      if (left < (ticked(thing) > 0 ? SHORTEST_SITTING : 5)) return;
+      work.push({
+        ...thing,
+        ...(thing.words && left < minutes ? { words: wordsIn(left, thesis) } : {}),
+        key: keyOf(course, thing),
+        minutes: five(left),
+        last: between(last, from, sunday),
+      });
+    };
+    /** The minutes of revising that fall in this week. */
+    const revising = (words: number, last: Day) =>
+      Math.max(
+        SHORTEST_SITTING,
+        shareOf(revisingFor(words, thesis), last, from, sunday),
+      );
+    for (const chapter of thesis.chapters) {
+      const words = wordsFor(chapter, from, sunday);
+      const about = { of: chapter.id, title: chapter.title, chapter };
+      if (words > 0)
+        put(
+          { ...about, kind: "write", words },
+          minutesFor(words, thesis),
+          chapter.draft!,
+        );
+      if (chapter.back && !chapter.done) {
+        const last = chapter.revised ?? sunday;
+        put({ ...about, kind: "revise" }, revising(chapter.words, last), last);
+      }
+    }
+    if (thesis.full.back) {
+      const last = thesis.full.revised ?? towards?.due ?? sunday;
+      put(
+        { kind: "revise", of: FULL_DRAFT, title: course.title },
+        revising(wordsOf(thesis).words, last),
+        last,
+      );
+    }
+    for (const meeting of thesis.meetings) {
+      // Prepared before its day, or on the day itself when that is the first one left.
+      if (meeting.day < from || meeting.day > sunday) continue;
+      const thing = { kind: "meeting" as const, of: meeting.id, deadline: "" };
+      if (
+        (course.sittings ?? []).some(
+          (one) => one.done && keyOf(course, one) === keyOf(course, thing),
+        )
+      )
+        continue;
+      put(
+        { ...thing, title: meeting.with || thesis.supervisor, meeting },
+        GUESS.meeting,
+        addDays(meeting.day, -1),
+      );
+    }
+  }
 
   if (reviews) {
     const days = Math.min(MOST_REVIEWS, 7 - weekdayOf(from));
@@ -325,12 +499,12 @@ export function workOf(
           course,
           kind: "review",
           of: topic.id,
+          deadline: "",
           title: topic.title,
           towards: exam,
           guess: true,
           wanted: null,
         },
-        "",
         GUESS.review,
         1,
         addDays(exam.due, -1),
@@ -345,6 +519,9 @@ const KIND_WORDS: Record<SittingKind, string[]> = {
   lecture: ["lecture", "lectures", "recording", "recordings"],
   step: ["step", "steps", "plan step", "plan steps"],
   review: ["review", "reviews"],
+  write: ["write", "writing"],
+  revise: ["revise", "revising"],
+  meeting: ["meeting", "meetings"],
 };
 
 /** The kind of work a wish names, such as "reading"; null when it names one thing or course. */
@@ -362,9 +539,12 @@ export function isAbout(work: Work, what: string): boolean {
   const asked = plain(what);
   return (
     kindAsked(what) === work.kind ||
-    [work.title, work.course.title, work.towards?.title ?? ""].some(
-      (name) => name !== "" && plain(name) === asked,
-    )
+    [
+      work.title,
+      work.course.title,
+      work.towards?.title ?? "",
+      work.chapter?.title ?? "",
+    ].some((name) => name !== "" && plain(name) === asked)
   );
 }
 
@@ -406,11 +586,14 @@ export function planWeek(work: Work[], options: PlanOptions): WeekPlan {
 }
 
 const RANK: Record<SittingKind, number> = {
-  step: 0,
-  exercise: 1,
-  reading: 2,
-  lecture: 3,
-  review: 4,
+  meeting: 0,
+  step: 1,
+  revise: 2,
+  write: 3,
+  exercise: 4,
+  reading: 5,
+  lecture: 6,
+  review: 7,
 };
 
 function place(
@@ -559,7 +742,7 @@ export const sittingFor = (work: Work, day: Day, minutes: number): Sitting => ({
   minutes,
   kind: work.kind,
   of: work.of,
-  deadline: work.kind === "step" ? (work.towards?.id ?? "") : "",
+  deadline: work.deadline,
   done: false,
 });
 
@@ -609,13 +792,8 @@ export const sameSitting = (a: Sitting, b: Sitting) =>
   a.deadline === b.deadline &&
   a.done === b.done;
 
-type Thing = Pick<Sitting, "kind" | "of" | "deadline">;
-
 const sameThing = (a: Thing, b: Thing) =>
-  a.of === b.of &&
-  (a.kind === "step" || b.kind === "step"
-    ? a.kind === b.kind && a.deadline === b.deadline
-    : (a.kind === "review") === (b.kind === "review"));
+  keyOf({ path: "" }, a) === keyOf({ path: "" }, b);
 
 /** A course with one more sitting; one for the same thing on that day grows instead. */
 export function placeSitting(course: Course, sitting: Sitting): Course {
@@ -663,46 +841,60 @@ export function takesFor(course: Course, thing: Thing, minutes: number): number 
     .filter((one) => one.done && sameThing(one, thing))
     .reduce((sum, one) => sum + one.minutes, 0);
   const progress =
-    thing.kind === "step" || thing.kind === "review"
-      ? null
-      : course.items.find((one) => one.id === thing.of)?.progress;
+    isItem(thing.kind) && course.items.find((one) => one.id === thing.of)?.progress;
   const share = progress ? 1 - progress.done / progress.total : 1;
   return five(Math.max(share > 0 ? minutes / share : minutes, minutes + ticked));
 }
 
 /** The time a course gives for a thing; null when it gives none. */
 export function takesOf(course: Course, thing: Thing): number | null {
-  if (thing.kind === "review") return null;
-  if (thing.kind !== "step")
+  if (isItem(thing.kind))
     return course.items.find((one) => one.id === thing.of)?.takes ?? null;
+  if (thing.kind !== "step") return null;
   return (
-    course.deadlines
-      .find((one) => one.id === thing.deadline)
-      ?.steps.find((one) => one.text.trim() === thing.of)?.takes ?? null
+    holderOf(course, thing.deadline, thing.of)?.steps.find(
+      (one) => one.text.trim() === thing.of,
+    )?.takes ?? null
   );
 }
 
 /** A course that says how long a thing takes in all; null takes that out. */
 export function withTakes(course: Course, thing: Thing, takes: number | null): Course {
-  if (thing.kind === "review") return course;
-  if (thing.kind !== "step")
+  if (isItem(thing.kind))
     return {
       ...course,
       items: course.items.map((one) => (one.id === thing.of ? { ...one, takes } : one)),
     };
-  return {
-    ...course,
-    deadlines: course.deadlines.map((deadline) =>
-      deadline.id !== thing.deadline
-        ? deadline
-        : {
-            ...deadline,
-            steps: deadline.steps.map((step) =>
-              step.text.trim() === thing.of ? { ...step, takes } : step,
-            ),
-          },
-    ),
-  };
+  return thing.kind === "step"
+    ? withStep(course, thing, (step) => ({ ...step, takes }))
+    : course;
+}
+
+/** A course with one step changed: of a deadline, or of a thesis's chapter or meeting. */
+export function withStep(
+  course: Course,
+  { deadline, of }: Pick<Thing, "deadline" | "of">,
+  change: (step: Step) => Step,
+): Course {
+  const holder = holderOf(course, deadline, of);
+  const { thesis } = course;
+  const steps = holder?.steps.map((step) =>
+    step.text.trim() === of ? change(step) : step,
+  );
+  if (!holder || !steps) return course;
+  const put = <T extends { id: string }>(all: T[], next: Partial<T>) =>
+    all.map((one) => (one.id === holder.id ? { ...one, ...next } : one));
+  if (holder.kind === "deadline")
+    return { ...course, deadlines: put(course.deadlines, { steps }) };
+  return thesis
+    ? {
+        ...course,
+        thesis:
+          holder.kind === "chapter"
+            ? { ...thesis, chapters: put(thesis.chapters, { steps }) }
+            : { ...thesis, meetings: put(thesis.meetings, { agreed: steps }) },
+      }
+    : course;
 }
 
 /**
@@ -745,6 +937,8 @@ export function withoutSteps(
             deadline.due > from &&
             deadline.due <= addDays(from, days) &&
             deadline.steps.length === 0 &&
+            // A thesis has its chapters.
+            !(course.thesis && handInOf(course) === deadline) &&
             !course.items.some((item) => item.for === deadline.title),
         )
         .map((deadline) => ({ course, deadline })),

@@ -4,7 +4,9 @@ import { t } from "@scholarkit/i18n";
 import { languageName, notAllowedText } from "./plan";
 import type { PlanChange, PlanInput, Week } from "./use-week";
 import {
+  hasTime,
   isAbout,
+  kindAsked,
   movedBetween,
   sameWish,
   withWeek,
@@ -13,7 +15,13 @@ import {
   type Wish,
   type Work,
 } from "./week-plan";
-import { addDays, dateOf, type DatedDeadline, type Day } from "./year";
+import {
+  addDays,
+  dateOf,
+  type DatedDeadline,
+  type Day,
+  type SittingKind,
+} from "./year";
 
 /**
  * The assistant in Plan my week, on our model (Plus and Pro). It never plans itself: what
@@ -30,9 +38,18 @@ const DAYS = [
   "Saturday",
   "Sunday",
 ];
-const KINDS = ["reading", "exercise", "lecture", "step", "review"];
+const KINDS: SittingKind[] = [
+  "reading",
+  "exercise",
+  "lecture",
+  "step",
+  "review",
+  "write",
+  "revise",
+  "meeting",
+];
 /** Earlier questions of the same week that go along, for "and Friday too". */
-const KEPT_TURNS = 3;
+export const KEPT_TURNS = 3;
 
 const DAY = { type: "string", enum: DAYS };
 const THING = { type: "integer", description: "The number of a thing in the list." };
@@ -132,7 +149,7 @@ const TIMES_TOOL: ToolSpec = {
 
 const weekdayIn = (day: Day) => (dateOf(day).getDay() + 6) % 7;
 const dayName = (day: Day) => DAYS[weekdayIn(day)];
-const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+export const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
 function daysOf(planned: Planned[], key: string): string {
   const days = planned
@@ -141,11 +158,19 @@ function daysOf(planned: Planned[], key: string): string {
   return days.length > 0 ? days.join(", ") : "no day yet";
 }
 
+/** What a kind of a thesis's work is about, for the model. */
+const KIND_NOTES: Partial<Record<SittingKind, string>> = {
+  write: "write, a chapter of the thesis",
+  revise: "revise, with the feedback on the thesis",
+  meeting: "meeting, to prepare",
+};
+
 /** One thing to do, for the model. */
 function describe(work: Work, n: number, planned: Planned[]): string {
   const { towards } = work;
   return [
-    `${n}. ${oneLine(work.title)} (${work.kind}, ${work.course.title})`,
+    `${n}. ${oneLine(work.title || "The supervisor")} (${KIND_NOTES[work.kind] ?? work.kind}, ${work.course.title})`,
+    ...(work.words ? [`about ${work.words} words`] : []),
     `${work.minutes} min${work.guess ? ", a guess" : ""}`,
     ...(towards
       ? [
@@ -235,7 +260,7 @@ export function askMessages(
   ];
 }
 
-const list = (value: unknown): Array<Record<string, unknown>> =>
+export const list = (value: unknown): Array<Record<string, unknown>> =>
   Array.isArray(value)
     ? value.filter(
         (one): one is Record<string, unknown> => typeof one === "object" && !!one,
@@ -250,7 +275,7 @@ const minutesOf = (value: unknown, least: number): number | null =>
     ? Math.min(960, Math.max(least, Math.round(value / 5) * 5))
     : null;
 
-function parse(text: string): Record<string, unknown> | null {
+export function parse(text: string): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(text);
     return typeof parsed === "object" && parsed && !Array.isArray(parsed)
@@ -303,11 +328,11 @@ export function readChange(
   const wishes: Wish[] = [];
   const wish = (value: unknown, make: (what: string) => Wish) => {
     const asked = typeof value === "string" ? oneLine(value) : "";
-    const kind = KINDS.find((one) => `${one}s` === asked.toLowerCase());
+    const kind = kindAsked(asked);
     // The list's own words may come with its brackets or number.
     const what = kind ?? asked;
     if (!what) return;
-    if (!KINDS.includes(what.toLowerCase()) && !week.work.some((w) => isAbout(w, what)))
+    if (!kind && !week.work.some((w) => isAbout(w, what)))
       return void problems.push(`Nothing this week is called "${what}".`);
     const next = make(what);
     if (![...week.wishes, ...wishes].some((one) => sameWish(one, next)))
@@ -334,9 +359,7 @@ export function readChange(
   const times = list(args.times).flatMap((one) => {
     const work = thingOf(one.thing);
     const minutes = minutesOf(one.minutes, 5);
-    return work && minutes !== null && work.kind !== "review"
-      ? [{ work, minutes }]
-      : [];
+    return work && minutes !== null && hasTime(work.kind) ? [{ work, minutes }] : [];
   });
 
   const changed = Object.keys(hours).length + wishes.length > 0;
@@ -491,7 +514,7 @@ export interface Estimate {
 
 /** The things of a week that Waypoint guessed a time for. */
 export const guessedIn = (week: Week) =>
-  week.work.filter((work) => work.guess && work.kind !== "review");
+  week.work.filter((work) => work.guess && hasTime(work.kind));
 
 /** Asks how long the things without a time take. Nothing is changed. */
 export async function estimateTimes(

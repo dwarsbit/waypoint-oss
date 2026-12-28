@@ -129,12 +129,15 @@ export class WaypointServer extends AccountServer {
     );
   }
 
-  /** How far documents are: their words and when they were last edited. */
-  async projectsProgress(projects: string[]): Promise<ProjectProgress[]> {
+  /** How far documents are: their words, of each file too when asked, and when they were edited. */
+  async projectsProgress(
+    projects: string[],
+    files = false,
+  ): Promise<ProjectProgress[]> {
     const answer = await this.call<{ projects: ProjectProgress[] }>(
       "POST",
       "/api/projects/progress",
-      { json: { projects } },
+      { json: { projects, files } },
     );
     return answer.projects;
   }

@@ -1,4 +1,4 @@
-import { ExternalLink, type LucideIcon } from "lucide-react";
+import { ExternalLink, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { formatDate, formatList, t, tn } from "@scholarkit/i18n";
 import {
@@ -10,6 +10,8 @@ import {
   nearDay,
   ratingLabel,
   ratingTone,
+  shortDay,
+  stepOf,
   wordsLabel,
 } from "@/lib/labels";
 import { useDocumentState, wordTarget } from "@/lib/documents";
@@ -19,6 +21,7 @@ import { CalendarMark } from "./Platform";
 import { TemplateMark } from "./AddTemplate";
 import { nextExam, type WeakSpot } from "@/lib/audit";
 import { minutesLeft, type DatedItem } from "@/lib/tracker";
+import { meetingDetails, meetingTitle, type DatedMeeting } from "@/lib/thesis";
 import { thingsOn, type DayThings, type Planned } from "@/lib/week-plan";
 import {
   addDays,
@@ -64,6 +67,8 @@ export function TodayView({
   planned,
   onTogglePlanned,
   onOpenPlanned,
+  meetings,
+  onMeeting,
   onDeadline,
   onAllDeadlines,
   spots,
@@ -85,6 +90,9 @@ export function TodayView({
   planned: Planned[];
   onTogglePlanned: (one: Planned) => void;
   onOpenPlanned: (one: Planned) => void;
+  /** The meetings about a thesis, soonest first. */
+  meetings: DatedMeeting[];
+  onMeeting: (entry: DatedMeeting) => void;
   onDeadline: (entry: DatedDeadline) => void;
   onAllDeadlines: () => void;
   /** The weak spots before the exams coming up. */
@@ -94,6 +102,8 @@ export function TodayView({
 }) {
   const open = deadlines.filter((entry) => entry.deadline.status !== "handed-in");
   const totals = dayTotals(thingsOn(items, planned, today));
+  const meetingsOn = (day: Day) =>
+    meetings.filter(({ meeting }) => meeting.day === day);
   const rows = (day: Day) => {
     const things = thingsOn(items, planned, day);
     const row = (entry: DatedItem) => (
@@ -109,8 +119,21 @@ export function TodayView({
     );
     // At their times first, then what is planned, then the rest of the day.
     const timed = things.items.filter(({ item }) => item.time !== null);
+    const atTimes = [
+      ...timed.map((entry) => ({ time: entry.item.time ?? "", row: row(entry) })),
+      ...meetingsOn(day).map((entry) => ({
+        time: entry.meeting.time ?? "",
+        row: (
+          <MeetingRow
+            key={`${entry.course.path}#${entry.meeting.id}`}
+            entry={entry}
+            onOpen={() => onMeeting(entry)}
+          />
+        ),
+      })),
+    ].sort((a, b) => a.time.localeCompare(b.time));
     return [
-      ...timed.map(row),
+      ...atTimes.map((one) => one.row),
       ...things.planned.map((one, n) => (
         <PlannedRow
           key={`${one.key}#${n}`}
@@ -137,7 +160,9 @@ export function TodayView({
                   done: totals.count - totals.left,
                   count: totals.count,
                 })
-              : t("Nothing planned")
+              : meetingsOn(today).length > 0
+                ? tn(meetingsOn(today).length, "{count} meeting", "{count} meetings")
+                : t("Nothing planned")
           }
           note=""
           end={
@@ -361,6 +386,22 @@ function TodayRow({
   );
 }
 
+/** A meeting about the thesis: it has its own time, and nothing to tick off. */
+function MeetingRow({ entry, onOpen }: { entry: DatedMeeting; onOpen: () => void }) {
+  const { course, meeting } = entry;
+  return (
+    <Row
+      box={<span className="w-4 flex-none" aria-hidden />}
+      icon={Users}
+      title={meetingTitle(course.thesis, meeting)}
+      done={false}
+      course={course}
+      details={meetingDetails(meeting)}
+      onOpen={onOpen}
+    />
+  );
+}
+
 /** Something Plan my week put on this day: a reading, a step of a plan, a topic to review. */
 function PlannedRow({
   planned,
@@ -373,7 +414,7 @@ function PlannedRow({
   onToggle: () => void;
   onOpen: () => void;
 }) {
-  const { course, item, deadline, topic } = planned;
+  const { course, item, deadline, topic, chapter, sitting } = planned;
   const towards =
     deadline ??
     course.deadlines.find((one) => one.title === (item?.for || topic?.for || "\n")) ??
@@ -381,10 +422,15 @@ function PlannedRow({
   const link = item ? itemLink(item) : null;
   const details = [
     item && progressText(item) !== item.where ? progressText(item) : "",
+    sitting.kind === "write" && chapter?.draft
+      ? t("draft by {day}", { day: shortDay(chapter.draft) })
+      : "",
+    // A step of a chapter, or one agreed in a meeting.
+    sitting.kind === "step" && !deadline ? stepOf(planned) : "",
     towards && towards.status !== "handed-in"
       ? t("{name} due {day}", { name: towards.title, day: nearDay(towards.due, today) })
       : "",
-    t("about {time}", { time: duration(planned.sitting.minutes) }),
+    t("about {time}", { time: duration(sitting.minutes) }),
     planned.parts > 1
       ? t("part {part} of {count}", { part: planned.part, count: planned.parts })
       : "",
@@ -392,7 +438,7 @@ function PlannedRow({
   return (
     <Row
       box={<PlannedBox planned={planned} onToggle={onToggle} />}
-      icon={WORK_ICONS[planned.sitting.kind]}
+      icon={WORK_ICONS[sitting.kind]}
       title={plannedTitle(planned)}
       done={planned.done}
       course={course}

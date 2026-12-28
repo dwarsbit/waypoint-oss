@@ -5,6 +5,7 @@ import {
   ChevronsUpDown,
   Clock,
   Flag,
+  Users,
   X,
 } from "lucide-react";
 import { CheckBox, Chips, Section, Sheet } from "@scholarkit/mobile";
@@ -21,9 +22,11 @@ import {
   workTitle,
 } from "@/lib/labels";
 import type { DatedItem } from "@/lib/tracker";
+import { meetingTitle, type DatedMeeting } from "@/lib/thesis";
 import type { Week, WeekControl } from "@/lib/use-week";
 import {
   FIRST_HOURS,
+  hasTime,
   type Hours,
   type Planned,
   type StudySettings,
@@ -92,10 +95,12 @@ export function WeekSheet({
   label,
   items,
   deadlines,
+  meetings,
   today,
   onPlan,
   onHours,
   onOpen,
+  onMeeting,
   onClose,
   ask,
 }: {
@@ -105,11 +110,14 @@ export function WeekSheet({
   label: string;
   items: DatedItem[];
   deadlines: DatedDeadline[];
+  /** The meetings about a thesis. */
+  meetings: DatedMeeting[];
   today: Day;
   onPlan: () => void;
   onHours: () => void;
   /** Opens what a sitting works on. */
-  onOpen: (thing: Pick<Work, "course" | "kind" | "of" | "towards">) => void;
+  onOpen: (thing: Pick<Work, "course" | "kind" | "of" | "deadline">) => void;
+  onMeeting: (entry: DatedMeeting) => void;
   onClose: () => void;
   /** The assistant, at the foot. */
   ask?: ReactNode;
@@ -222,6 +230,7 @@ export function WeekSheet({
             const lectures = items.filter(
               ({ item }) => item.kind === "lecture" && item.on === day,
             );
+            const met = meetings.filter(({ meeting }) => meeting.day === day);
             const time =
               used > 0
                 ? t("{time} of {total}", {
@@ -292,6 +301,23 @@ export function WeekSheet({
                     <span className="text-muted-foreground">{entry.item.time}</span>
                   </p>
                 ))}
+                {met.map((entry) => (
+                  <button
+                    key={`${entry.course.path}#${entry.meeting.id}`}
+                    type="button"
+                    className="mx-3 my-2 flex w-[calc(100%-24px)] items-center gap-2 rounded-lg bg-muted px-3 py-2 text-left text-[13px]"
+                    onClick={() => onMeeting(entry)}
+                  >
+                    <Users
+                      className="size-3.5 flex-none text-muted-foreground"
+                      aria-hidden
+                    />
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      {meetingTitle(entry.course.thesis, entry.meeting)}
+                    </span>
+                    <span className="text-muted-foreground">{entry.meeting.time}</span>
+                  </button>
+                ))}
                 {planned.map((one, i) => (
                   <PlannedItem
                     key={`${one.key}#${i}`}
@@ -300,7 +326,7 @@ export function WeekSheet({
                     onOpen={() => setOpen({ planned: one })}
                   />
                 ))}
-                {due.length + lectures.length + planned.length === 0 && (
+                {due.length + lectures.length + met.length + planned.length === 0 && (
                   <p className="px-4 py-3 text-sm text-muted-foreground">
                     {t("Nothing planned")}
                   </p>
@@ -377,7 +403,7 @@ function SittingSheet({
   control: WeekControl;
   /** The days that can take it. */
   days: Day[];
-  onOpen: (thing: Pick<Work, "course" | "kind" | "of" | "towards">) => void;
+  onOpen: (thing: Pick<Work, "course" | "kind" | "of" | "deadline">) => void;
   onClose: () => void;
 }) {
   const planned = "planned" in open ? open.planned : null;
@@ -387,7 +413,7 @@ function SittingSheet({
           course: open.planned.course,
           kind: open.planned.sitting.kind,
           of: open.planned.sitting.of,
-          towards: open.planned.deadline ?? null,
+          deadline: open.planned.sitting.deadline,
         }
       : open.work;
   const minutes = "planned" in open ? open.planned.sitting.minutes : open.minutes;
@@ -433,7 +459,7 @@ function SittingSheet({
               />
             </div>
           </div>
-          {thing.kind !== "review" && (
+          {(planned ? thing.kind !== "review" : hasTime(thing.kind)) && (
             <div className="phone-field">
               <span className="phone-field-label">{t("Time it takes")}</span>
               <div className="phone-wrap-chips">

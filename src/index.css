@@ -201,6 +201,122 @@
   display: none;
 }
 
+/* The thesis: its numbers, the timeline, and what comes next, narrower as the page is. */
+.view-with-panel > :first-child:has(.thesis-timeline) {
+  container-type: inline-size;
+}
+.thesis-timeline {
+  --thesis-names: 11.5rem;
+}
+.thesis-name {
+  width: var(--thesis-names);
+}
+.thesis-lane {
+  left: calc(var(--thesis-names) + 1.25rem);
+  right: 1.25rem;
+}
+.thesis-facts,
+.thesis-below {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.thesis-facts > * + *,
+.thesis-below > * + * {
+  border-left: 1px solid var(--border);
+}
+.thesis-below {
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container (max-width: 760px) {
+  .thesis-timeline {
+    --thesis-names: 9.5rem;
+  }
+}
+@container (max-width: 640px) {
+  .thesis-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .thesis-facts > :nth-child(3) {
+    border-left: 0;
+  }
+  .thesis-facts > :nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+  .thesis-below {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .thesis-below > * + * {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .thesis-timeline {
+    --thesis-names: 7.5rem;
+  }
+}
+.confirm.thesis-dialog {
+  width: min(42rem, calc(100vw - 2rem));
+  max-width: none;
+}
+.thesis-chapter {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) 5rem 5rem 5rem 5rem 1.5rem;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 10px 6px;
+}
+@media (max-width: 640px) {
+  .thesis-chapter {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 4rem 3.75rem 1.5rem;
+  }
+  .thesis-wide {
+    display: none;
+  }
+}
+
+/* A chapter or meeting in a sheet on the phone: the panel's parts, large enough for a thumb. */
+.thesis-sheet {
+  font-size: 15px;
+}
+.thesis-sheet .text-xs {
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.thesis-sheet h2 {
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.thesis-sheet li:has(> input[type="checkbox"]) {
+  min-height: 44px;
+}
+.thesis-sheet li > span {
+  font-size: inherit;
+}
+.thesis-sheet li > input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+}
+.thesis-sheet li > button {
+  display: grid;
+}
+.thesis-sheet :is(button, input:not([type="checkbox"]), [role="combobox"]).h-8 {
+  height: 44px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.thesis-sheet button.size-8 {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+/* Without a mouse, a chapter's button to take it out always shows. */
+:root[data-phone] .thesis-chapter {
+  font-size: 15px;
+}
+:root[data-phone] .thesis-chapter > button {
+  opacity: 1;
+}
+
 /* The list, and the deadline that is open beside it. */
 .view-with-panel {
   display: grid;

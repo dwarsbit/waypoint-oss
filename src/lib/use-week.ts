@@ -4,7 +4,9 @@ import type { OpenDegree } from "./use-degree";
 import {
   changeSitting,
   finishes,
+  hasTime,
   hoursOf,
+  keyOf,
   placeSitting,
   plannedIn,
   plannedOf,
@@ -14,6 +16,7 @@ import {
   takesOf,
   unplanned,
   withPlan,
+  withStep,
   withTakes,
   withWeek,
   workOf,
@@ -63,7 +66,7 @@ export interface PlanChange {
 
 /** A thing's time, in minutes that are left of it. */
 export interface TimeFor {
-  work: Pick<Work, "course" | "kind" | "of" | "towards">;
+  work: Pick<Work, "course" | "kind" | "of" | "deadline">;
   minutes: number;
 }
 
@@ -79,7 +82,7 @@ export interface PlanInput {
 const thingOf = ({ work }: TimeFor) => ({
   kind: work.kind,
   of: work.of,
-  deadline: work.kind === "step" ? (work.towards?.id ?? "") : "",
+  deadline: work.deadline,
 });
 
 function look(
@@ -239,18 +242,13 @@ export function useWeek({
 
   /** Ticks a sitting off, or not. The last one of a thing ticks off the thing itself. */
   const toggle = (one: Planned) => {
-    const { course, sitting, item, step, deadline } = one;
+    const { course, sitting, item, step } = one;
     setChange(null);
     const set = (done: boolean): Sitting => ({ ...sitting, done });
     const setStep = (done: boolean) =>
-      deadline &&
-      step &&
-      degree.changeDeadline(course.path, deadline.id, (now) => ({
-        ...now,
-        steps: now.steps.map((other) =>
-          other.text === step.text ? { ...other, done } : other,
-        ),
-      }));
+      degree.changeCourse(course.path, (now) =>
+        withStep(now, sitting, (step) => ({ ...step, done })),
+      );
     if (!one.done) {
       const last = finishes(fresh(), one, today);
       degree.changeCourse(course.path, (now) => changeSitting(now, sitting, set(true)));
@@ -265,6 +263,54 @@ export function useWeek({
       ...now,
       sittings: changeSitting(course, sitting, set(false)).sittings,
     }));
+  };
+
+  /**
+   * Ticks off all of something this week asks, also what has no day yet, which then counts as
+   * done today. Gives the way back.
+   */
+  const finish = (work: Work): (() => void) => {
+    const { course, kind, of, deadline } = work;
+    const before = fresh().find((one) => one.path === course.path);
+    if (!before) return () => {};
+    setChange(null);
+    const item = hasTime(kind) && before.items.find((one) => one.id === of);
+    if (item) {
+      onToggleItem({ course: before, item });
+      return () => onToggleItem({ course: before, item: { ...item, done: today } });
+    }
+    if (hasTime(kind)) {
+      const setDone = (done: boolean) =>
+        degree.changeCourse(course.path, (now) =>
+          withStep(now, { deadline, of }, (step) => ({ ...step, done })),
+        );
+      setDone(true);
+      return () => setDone(false);
+    }
+    const sunday = addDays(thisMonday, 6);
+    const mine = (one: Sitting) =>
+      keyOf(course, one) === work.key &&
+      !one.done &&
+      one.day >= thisMonday &&
+      one.day <= sunday;
+    const planned = (before.sittings ?? []).filter(mine);
+    const left = work.minutes - planned.reduce((sum, one) => sum + one.minutes, 0);
+    degree.changeCourse(course.path, (now) => ({
+      ...now,
+      sittings: [
+        ...(now.sittings ?? []).map((one) =>
+          mine(one)
+            ? { ...one, done: true, day: one.day > today ? today : one.day }
+            : one,
+        ),
+        ...(left >= 5 ? [{ ...sittingFor(work, today, left), done: true }] : []),
+      ],
+    }));
+    return () =>
+      degree.changeCourse(course.path, (now) => ({
+        ...now,
+        sittings: before.sittings,
+      }));
   };
 
   const move = (one: Planned, day: Day) =>
@@ -324,6 +370,7 @@ export function useWeek({
     dismissChange: () => setChange(null),
     plan,
     toggle,
+    finish,
     move,
     place,
     remove,

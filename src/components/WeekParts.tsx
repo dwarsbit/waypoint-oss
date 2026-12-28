@@ -4,15 +4,24 @@ import {
   CalendarCheck,
   ListTodo,
   PencilLine,
+  PenLine,
   Presentation,
   RotateCcw,
   Target,
+  Users,
 } from "lucide-react";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { t, tn } from "@scholarkit/i18n";
-import { duration, studyTime, studyTimes, weekdayName, workTitle } from "@/lib/labels";
+import {
+  duration,
+  stepOf,
+  studyTime,
+  studyTimes,
+  weekdayName,
+  workTitle,
+} from "@/lib/labels";
 import { countPlanned, type PlanChange } from "@/lib/use-week";
 import {
   FIRST_HOURS,
@@ -30,11 +39,14 @@ export const WORK_ICONS = {
   lecture: Presentation,
   step: ListTodo,
   review: Target,
+  write: PenLine,
+  revise: RotateCcw,
+  meeting: Users,
 } satisfies Record<SittingKind, unknown>;
 
 /** What a sitting is called. */
-export const plannedTitle = ({ sitting, title }: Planned) =>
-  workTitle({ kind: sitting.kind, title });
+export const plannedTitle = ({ sitting, title, words }: Planned) =>
+  workTitle({ kind: sitting.kind, title, words });
 
 /** The day a sitting's thing is due, when it is planned after that. */
 export function isAfterDue({ course, deadline, item, sitting }: Planned): boolean {
@@ -53,7 +65,7 @@ export const plannedDetails = (one: Planned): string[] =>
     one.parts > 1
       ? t("part {part} of {count}", { part: one.part, count: one.parts })
       : "",
-    one.deadline?.title ?? "",
+    one.sitting.kind === "step" ? stepOf(one) : "",
     !one.done && isAfterDue(one) ? t("after it is due") : "",
   ].filter(Boolean);
 

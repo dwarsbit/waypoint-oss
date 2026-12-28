@@ -9,6 +9,7 @@ import {
   missedIn,
   movedBetween,
   plannedIn,
+  plannedOf,
   placeSitting,
   planWeek,
   takesFor,
@@ -17,6 +18,7 @@ import {
   unplanned,
   withoutSteps,
   withPlan,
+  withStep,
   withTakes,
   workOf,
   type PlanOptions,
@@ -313,6 +315,7 @@ describe("a week's plan", () => {
           course: STATISTICS,
           kind: kinds[upTo(4)],
           of: String(n),
+          deadline: "",
           title: String(n),
           towards: null,
           minutes: 5 * (3 + upTo(30)),
@@ -466,5 +469,145 @@ describe("changing a planned week by hand", () => {
         ({ deadline }) => deadline.title,
       ),
     ).toEqual(["Essay 2"]);
+  });
+});
+
+describe("the week of a thesis", () => {
+  const THESIS = course(
+    `## Deadlines
+
+### Thesis
+
+- Kind: hand-in
+- Due: 2027-06-18 17:00
+- Status: in progress
+
+## Thesis
+
+- Starts: 2027-02-01
+- Hand in: Thesis
+- Supervisor: Dr. Bakker
+- Reads in: 7 days
+- Kind: own data
+
+## Chapters
+
+### Theory
+
+- Phase: prepare
+- Words: 2400 of 2500
+- Draft: 2027-03-05
+- Revised: 2027-03-19
+- Sent: 2027-03-05
+- Back: 2027-03-12
+
+### Methods
+
+- Phase: research
+- Words: 620 of 1800
+- Starts: 2027-03-14
+- Draft: 2027-04-23
+
+#### Plan
+
+- [ ] Participants and procedure · 2 h · 2027-03-18
+
+### Results
+
+- Phase: write
+- Words: 0 of 2000
+- Starts: 2027-04-23
+- Draft: 2027-05-06
+
+## Meetings
+
+### 2027-03-18 14:00
+
+#### Agreed
+
+- [ ] Send the analysis plan · 2027-03-19
+`,
+    "Bachelor thesis",
+  );
+  const week = (courses: Course[], today = TODAY) =>
+    workOf(courses, MONDAY, today).map(({ kind, title, minutes, words }) => [
+      kind,
+      title,
+      minutes,
+      ...(words ? [words] : []),
+    ]);
+
+  it("has the chapter's words, what came back, tasks and the meeting", () => {
+    expect(week([THESIS])).toEqual([
+      ["step", "Participants and procedure", 120],
+      ["step", "Send the analysis plan", 60],
+      ["revise", "Theory", 150],
+      ["write", "Methods", 50, 210],
+      ["meeting", "Dr. Bakker", 30],
+    ]);
+    expect(withoutSteps([THESIS], TODAY, 120)).toEqual([]);
+  });
+
+  it("plans the meeting's preparation before the meeting", () => {
+    const plan = planWeek(workOf([THESIS], MONDAY, TODAY), {
+      hours: HOURS,
+      monday: MONDAY,
+      today: TODAY,
+    });
+    expect(plan.left).toEqual([]);
+    const meeting = plan.placed.find(({ work }) => work.kind === "meeting")!;
+    expect(meeting.day < "2027-03-18").toBe(true);
+    const [planned] = withPlan([THESIS], MONDAY, TODAY, plan);
+    const again = readCourse(planned.path, writeCourse(planned));
+    expect(again.sittings).toEqual(planned.sittings);
+    expect(new Set(plannedOf([again]).map(({ title }) => title)).size).toBe(5);
+  });
+
+  it("takes off what is ticked, and never finishes a chapter with it", () => {
+    const written: Course = {
+      ...THESIS,
+      sittings: [
+        {
+          day: MONDAY,
+          minutes: 30,
+          kind: "write",
+          of: "Methods",
+          deadline: "",
+          done: true,
+        },
+        {
+          day: "2027-03-17",
+          minutes: 30,
+          kind: "meeting",
+          of: "2027-03-18 14:00",
+          deadline: "",
+          done: true,
+        },
+      ],
+    };
+    expect(week([written])).toContainEqual(["write", "Methods", 20, 80]);
+    expect(week([written]).some(([kind]) => kind === "meeting")).toBe(false);
+    // Tomorrow the words say what was written.
+    expect(week([written], "2027-03-16")).toContainEqual(["write", "Methods", 45, 190]);
+  });
+
+  it("changes a step of a chapter and of a meeting", () => {
+    const thing = (deadline: string, of: string) => ({
+      kind: "step" as const,
+      deadline,
+      of,
+    });
+    const chapter = thing("Methods", "Participants and procedure");
+    expect(takesOf(THESIS, chapter)).toBe(120);
+    expect(takesOf(withTakes(THESIS, chapter, 90), chapter)).toBe(90);
+    const done = withStep(
+      THESIS,
+      thing("2027-03-18 14:00", "Send the analysis plan"),
+      (step) => ({ ...step, done: true }),
+    );
+    expect(done.thesis?.meetings[0].agreed[0].done).toBe(true);
+    expect(week([done]).some(([, title]) => title === "Send the analysis plan")).toBe(
+      false,
+    );
   });
 });

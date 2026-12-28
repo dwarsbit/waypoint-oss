@@ -7,7 +7,7 @@ import { t } from "@scholarkit/i18n";
 import { lectureOf, topicsOfLecture } from "@/lib/audit";
 import { useDocumentSource, type DocumentSource } from "@/lib/documents";
 import { wordsLabel } from "@/lib/labels";
-import type { Course, NotesPageRef, Topic, TrackerItem } from "@/lib/year";
+import type { Course, Day, NotesPageRef, Topic, TrackerItem } from "@/lib/year";
 import { AppMark } from "./YourWork";
 
 /** Keeps what Take notes made: the course's notes project and the lecture's page in it. */
@@ -15,13 +15,38 @@ export const LinkNotes = createContext<
   (course: string, item: string, project: string, page: NotesPageRef) => void
 >(() => {});
 
-/**
- * Take notes on a lecture: opens its page in the course's notes in Cursive, making the
- * page (and the notes, the first time) when it has none, or when its page is gone.
- */
-function useTakeNotes(course: Course, item: TrackerItem) {
-  const source = useDocumentSource();
+/** What a page of notes is about: a lecture, or a meeting of a thesis. */
+export interface NotesFor {
+  title: string;
+  day: Day;
+  page: NotesPageRef | null;
+  /** The headings a new page starts with. */
+  headings: string[];
+  /** Keeps the notes project and the page. */
+  link: (project: string, page: NotesPageRef) => void;
+}
+
+/** Take notes on a lecture. */
+function useLectureNotes(course: Course, item: TrackerItem) {
   const link = useContext(LinkNotes);
+  return useTakeNotes(course, {
+    title: item.title,
+    day: item.on,
+    page: item.page ?? null,
+    headings: topicsOfLecture(course, item).map((topic) => topic.title),
+    link: (project, page) => link(course.path, item.id, project, page),
+  });
+}
+
+/**
+ * Take notes: opens the page in the course's notes in Cursive, making the page (and the
+ * notes, the first time) when there is none, or when it is gone.
+ */
+export function useTakeNotes(
+  course: Course,
+  { title, day, page, headings, link }: NotesFor,
+) {
+  const source = useDocumentSource();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -31,14 +56,11 @@ function useTakeNotes(course: Course, item: TrackerItem) {
     const opener = source.hold();
     try {
       // A linked page opens where it is now: it may have moved.
-      if (course.notes && item.page) {
-        const [found] = await source.readNotes(course.notes, [item.page]);
+      if (course.notes && page) {
+        const [found] = await source.readNotes(course.notes, [page]);
         if (found?.state === "found") {
-          if (found.path !== item.page.path)
-            link(course.path, item.id, course.notes, {
-              id: item.page.id,
-              path: found.path,
-            });
+          if (found.path !== page.path)
+            link(course.notes, { id: page.id, path: found.path });
           opener.page(course.notes, found.path);
           return;
         }
@@ -46,13 +68,9 @@ function useTakeNotes(course: Course, item: TrackerItem) {
       const made = await source.takeNotes({
         project: course.notes ?? undefined,
         course: course.title,
-        lecture: {
-          title: item.title,
-          day: item.on,
-          topics: topicsOfLecture(course, item).map((topic) => topic.title),
-        },
+        lecture: { title, day, topics: headings },
       });
-      link(course.path, item.id, made.project.id, made.page);
+      link(made.project.id, made.page);
       opener.page(made.project.id, made.page.path);
     } catch (error) {
       opener.cancel();
@@ -66,14 +84,14 @@ function useTakeNotes(course: Course, item: TrackerItem) {
     source,
     busy,
     problem,
-    linked: !!(course.notes && item.page),
+    linked: !!(course.notes && page),
     take: () => source && void go(source),
   };
 }
 
 /** A lecture row's Take notes: a small chip, which says Notes once there are some. */
 export function NotesButton({ course, item }: { course: Course; item: TrackerItem }) {
-  const notes = useTakeNotes(course, item);
+  const notes = useLectureNotes(course, item);
   if (!notes.source || item.kind !== "lecture") return null;
   const label = notes.linked ? t("Notes") : t("Take notes");
   return (
@@ -133,7 +151,7 @@ function LectureNotesCard({
   lecture: TrackerItem;
   topic: Topic;
 }) {
-  const notes = useTakeNotes(course, lecture);
+  const notes = useLectureNotes(course, lecture);
   const [page, setPage] = useState<NotesPage | null>(null);
   const source = notes.source;
   const project = course.notes;

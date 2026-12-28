@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
+  BookText,
   Check,
   ChevronRight,
   CloudOff,
@@ -33,6 +34,7 @@ export function PhoneLayout({
   add,
   account,
   status,
+  thesis,
   onDegrees,
   onSettings,
   children,
@@ -57,6 +59,8 @@ export function PhoneLayout({
   account?: ReactNode;
   /** Whether everything is saved, and where. */
   status: { text: string; warn?: boolean };
+  /** Opens the year's thesis, or plans one. */
+  thesis?: { label: string; run: () => void };
   onDegrees: () => void;
   onSettings: () => void;
   children: ReactNode;
@@ -123,6 +127,22 @@ export function PhoneLayout({
             </>
           )}
           <ul className="phone-list">
+            {thesis && (
+              <li>
+                <button
+                  type="button"
+                  className="phone-row"
+                  onClick={() => {
+                    close();
+                    thesis.run();
+                  }}
+                >
+                  <BookText className="size-5 text-muted-foreground" aria-hidden />
+                  <span className="flex-1">{thesis.label}</span>
+                  <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+                </button>
+              </li>
+            )}
             <li>
               <button
                 type="button"

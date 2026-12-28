@@ -1,20 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  ArrowRight,
-  ChevronsUpDown,
-  CircleCheck,
-  Clock,
-  Flag,
-  LoaderCircle,
-  X,
-} from "lucide-react";
-import {
-  moreAssistantOffer,
-  useAccountPlan,
-  useBuyCredits,
-  useUpgrade,
-} from "@scholarkit/account-menu";
-import { AskBar, type SendTurn } from "@scholarkit/assistant";
+import { ArrowRight, ChevronsUpDown, CircleCheck, Clock, Flag } from "lucide-react";
+import { useAccountPlan, useUpgrade } from "@scholarkit/account-menu";
+import type { SendTurn } from "@scholarkit/assistant";
 import { BUTTON, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
@@ -28,14 +15,13 @@ import {
   workTimes,
   workTitle,
 } from "@/lib/labels";
-import { planNeedsPlan, planUsedUp } from "@/lib/plan";
+import { planNeedsPlan } from "@/lib/plan";
 import { weekOffer } from "@/lib/upgrade-offers";
 import type { PlanChange, Week, WeekControl } from "@/lib/use-week";
 import {
   askWeek,
   estimateTimes,
   guessedIn,
-  weekProblem,
   type AskedBefore,
   type Estimate,
   type WeekAnswer,
@@ -48,14 +34,24 @@ import {
   type Day,
   type Deadline,
 } from "@/lib/year";
+import {
+  AskFailed,
+  AskSheet,
+  CARD,
+  CARD_BUTTON,
+  ChangeRow,
+  Dot,
+  ON_PRIMARY,
+  ROW,
+  Suggestion,
+  Working,
+} from "./AskSheet";
 import { BOX } from "./Forms";
 import { plannedTitle } from "./WeekParts";
 import { TimeSelect } from "./phone/TimeSelect";
 
 /** Work without steps gets the offer to write them this many days before it is due. */
 const STEPS_DAYS = 21;
-/** `.assistant-floating` gives its buttons the text's color. */
-const ON_PRIMARY = { color: "var(--primary-foreground)" };
 
 type Shown = { question: string } & (
   | { kind: "answer"; working: boolean; text: string; change: WeekAnswer["change"] }
@@ -105,7 +101,6 @@ export function WeekAsk({
 
   const upgrade = useUpgrade();
   const accountPlan = useAccountPlan();
-  const buyCredits = useBuyCredits();
   /** On Free the upgrade dialog opens, and nothing is sent. */
   const needsPlan = () => {
     if (accountPlan !== "free" || !upgrade) return false;
@@ -198,226 +193,92 @@ export function WeekAsk({
   const [needsSteps] = withoutSteps(courses, today, STEPS_DAYS);
 
   return (
-    <div
-      className="assistant-floating"
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || !shown) return;
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-      }}
-    >
-      {shown ? (
-        <section
-          className="assistant-sheet"
-          aria-label={t("Assistant")}
-          aria-live="polite"
-        >
-          <header className="assistant-sheet-head">
-            <span className="assistant-sheet-question">{shown.question}</span>
-            <span className="assistant-grow" />
-            <button
-              type="button"
-              className="assistant-icon"
-              aria-label={t("Close")}
-              title={t("Close")}
-              onClick={close}
-            >
-              <X className="size-[15px]" aria-hidden />
-            </button>
-          </header>
-          <div className="assistant-sheet-body">
-            {shown.kind === "answer" && (
-              <>
-                {shown.text ? (
-                  <p className="whitespace-pre-wrap">{shown.text}</p>
-                ) : (
-                  shown.working && (
-                    <Working>
-                      {shown.change ? t("Looking at the week…") : t("Thinking…")}
-                    </Working>
-                  )
-                )}
-                {shown.change && (
-                  <ChangeCard
-                    change={shown.change}
-                    onUndo={
-                      control.change === shown.change.done
-                        ? () => {
-                            shown.change?.done.undo();
-                            running.current?.abort();
-                            setShown(null);
-                          }
-                        : undefined
-                    }
-                  />
-                )}
-              </>
-            )}
-            {shown.kind === "estimating" && <Working>{t("Estimating…")}</Working>}
-            {shown.kind === "times" && (
-              <TimesCard
-                estimates={shown.estimates}
-                phone={phone}
-                onCancel={close}
-                onUse={(estimates) => {
-                  setShown(null);
-                  if (week.planned.length > 0)
-                    control.plan(week.monday, { times: estimates });
-                  else
-                    for (const { work, minutes } of estimates)
-                      control.setTime(work, minutes);
-                }}
-              />
-            )}
-            {shown.kind === "failed" && (
-              <>
-                <p role="alert">{weekProblem(shown.error)}</p>
-                <p className="mt-2.5 flex justify-end gap-2">
-                  {planUsedUp(shown.error) && buyCredits ? (
-                    <>
-                      {accountPlan === "plus" && upgrade && (
-                        <button
-                          type="button"
-                          className={BUTTON}
-                          onClick={() => upgrade(moreAssistantOffer())}
-                        >
-                          {t("Upgrade to Pro")}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className={PRIMARY_BUTTON}
-                        style={ON_PRIMARY}
-                        onClick={buyCredits}
-                      >
-                        {t("Buy credits")}
-                      </button>
-                    </>
-                  ) : planNeedsPlan(shown.error) ? (
-                    upgrade && (
-                      <button
-                        type="button"
-                        className={PRIMARY_BUTTON}
-                        style={ON_PRIMARY}
-                        onClick={() => upgrade(weekOffer())}
-                      >
-                        {t("See plans")}
-                      </button>
-                    )
-                  ) : (
-                    <button type="button" className={BUTTON} onClick={shown.retry}>
-                      {t("Try again")}
-                    </button>
+    <AskSheet
+      question={shown?.question ?? null}
+      onClose={close}
+      value={text}
+      onChange={setText}
+      onSend={() => void ask(text.trim())}
+      onStop={stop}
+      working={working}
+      placeholder={t("Ask for a change to your week")}
+      idle={
+        notice ? (
+          <div className="flex justify-center">{notice}</div>
+        ) : (
+          (guessed.length > 0 || needsSteps) && (
+            <div className="flex flex-wrap justify-center gap-2">
+              {guessed.length > 0 && (
+                <Suggestion
+                  onClick={(question) => void estimate(question)}
+                  text={tn(
+                    guessed.length,
+                    "Estimate {count} time",
+                    "Estimate {count} times",
                   )}
-                </p>
-              </>
-            )}
-          </div>
-        </section>
-      ) : notice ? (
-        <div className="flex justify-center">{notice}</div>
-      ) : (
-        (guessed.length > 0 || needsSteps) && (
-          <div className="flex flex-wrap justify-center gap-2">
-            {guessed.length > 0 && (
-              <Suggestion
-                onClick={(question) => void estimate(question)}
-                text={tn(
-                  guessed.length,
-                  "Estimate {count} time",
-                  "Estimate {count} times",
-                )}
-              />
-            )}
-            {needsSteps && (
-              <Suggestion
-                onClick={() => onSteps(needsSteps)}
-                text={t("Add steps for {deadline}", {
-                  deadline: needsSteps.deadline.title,
-                })}
-              />
-            )}
-          </div>
+                />
+              )}
+              {needsSteps && (
+                <Suggestion
+                  onClick={() => onSteps(needsSteps)}
+                  text={t("Add steps for {deadline}", {
+                    deadline: needsSteps.deadline.title,
+                  })}
+                />
+              )}
+            </div>
+          )
         )
-      )}
-      <AskBar
-        value={text}
-        onChange={setText}
-        onSend={() => void ask(text.trim())}
-        onStop={stop}
-        working={working}
-        placeholder={t("Ask for a change to your week")}
-      />
-    </div>
-  );
-}
-
-function Working({ children }: { children: ReactNode }) {
-  return (
-    <p className="flex items-center gap-2 text-muted-foreground">
-      <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
-      {children}
-    </p>
-  );
-}
-
-function Suggestion({
-  text,
-  onClick,
-}: {
-  text: string;
-  onClick: (text: string) => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="max-w-full truncate rounded-full border bg-popover px-3 py-1 text-[13px] shadow-[0_2px_8px_oklch(14.5%_0.008_326/8%)] hover:bg-muted"
-      onClick={() => onClick(text)}
+      }
     >
-      {text}
-    </button>
-  );
-}
-
-const ROW = "flex min-h-9 items-center gap-2.5 px-3 py-1.5 text-[13px]";
-const CARD = "mt-2.5 overflow-hidden rounded-lg border bg-background";
-
-/** "Thursday, this week only", from 2 h to 1 h. */
-function ChangeRow({
-  mark,
-  label,
-  from,
-  to,
-}: {
-  mark: ReactNode;
-  label: string;
-  from?: string;
-  to?: string;
-}) {
-  return (
-    <li className={ROW}>
-      {mark}
-      <span className="min-w-0 flex-1 truncate" title={label}>
-        {label}
-      </span>
-      {to !== undefined && (
-        <span className="flex flex-none items-center gap-1.5 tabular-nums">
-          <span className="text-muted-foreground">{from}</span>
-          <ArrowRight className="size-3 text-muted-foreground" aria-hidden />
-          <span className="font-medium">{to}</span>
-        </span>
+      {shown?.kind === "answer" && (
+        <>
+          {shown.text ? (
+            <p className="whitespace-pre-wrap">{shown.text}</p>
+          ) : (
+            shown.working && (
+              <Working>
+                {shown.change ? t("Looking at the week…") : t("Thinking…")}
+              </Working>
+            )
+          )}
+          {shown.change && (
+            <ChangeCard
+              change={shown.change}
+              onUndo={
+                control.change === shown.change.done
+                  ? () => {
+                      shown.change?.done.undo();
+                      running.current?.abort();
+                      setShown(null);
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </>
       )}
-    </li>
+      {shown?.kind === "estimating" && <Working>{t("Estimating…")}</Working>}
+      {shown?.kind === "times" && (
+        <TimesCard
+          estimates={shown.estimates}
+          phone={phone}
+          onCancel={close}
+          onUse={(estimates) => {
+            setShown(null);
+            if (week.planned.length > 0)
+              control.plan(week.monday, { times: estimates });
+            else
+              for (const { work, minutes } of estimates) control.setTime(work, minutes);
+          }}
+        />
+      )}
+      {shown?.kind === "failed" && (
+        <AskFailed error={shown.error} offer={weekOffer} onRetry={shown.retry} />
+      )}
+    </AskSheet>
   );
 }
-
-const Dot = ({ color }: { color: string }) => (
-  <span
-    className="mx-[3px] size-2 flex-none rounded-full"
-    style={{ background: color }}
-  />
-);
 
 const shortDays = (days: Day[]) =>
   days.length > 0
@@ -455,11 +316,7 @@ function ChangeCard({
           {said.length > 0 ? formatList(said) : t("Nothing had to move")}
         </span>
         {onUndo && (
-          <button
-            type="button"
-            className="rounded-md px-1.5 py-0.5 font-medium hover:bg-muted"
-            onClick={onUndo}
-          >
+          <button type="button" className={CARD_BUTTON} onClick={onUndo}>
             {t("Undo")}
           </button>
         )}

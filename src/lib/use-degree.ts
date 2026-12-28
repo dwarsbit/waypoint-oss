@@ -6,9 +6,11 @@ import {
   writeStudy,
   type StudySettings,
 } from "@scholarkit/degree/study-hours";
+import { isThesis, type ThesisCourse } from "@scholarkit/degree/thesis-plan";
 import type { DegreeStore } from "./store";
 import { addRows, type ImportRow } from "./syllabus";
 import {
+  holdersOf,
   coursePathFor,
   newCourse,
   readCourse,
@@ -16,6 +18,7 @@ import {
   writeYear,
   YEAR_FILE,
   DEGREE_FILE,
+  ITEM_KINDS,
   coursesOf,
   readDegree,
   writeDegree,
@@ -30,6 +33,7 @@ import {
   type NotesPageRef,
   type Scale,
   type Sitting,
+  type Step,
   type Topic,
   type TrackerItem,
   type Year,
@@ -56,6 +60,29 @@ function untick(
     sitting === last ? { ...sitting, done: false } : sitting,
   );
 }
+
+/** Undoes the last sitting of each step that was done and no longer is. */
+const untickSteps = (
+  sittings: Sitting[] | undefined,
+  holder: string,
+  before: Step[],
+  after: Step[],
+) =>
+  before
+    .filter(
+      (step) => step.done && after.some((one) => one.text === step.text && !one.done),
+    )
+    .reduce(
+      (left, step) =>
+        untick(
+          left,
+          (one) =>
+            one.kind === "step" &&
+            one.deadline === holder &&
+            one.of === step.text.trim(),
+        ),
+      sittings,
+    );
 
 /**
  * An open degree: its files as the store has them, its years, and the
@@ -244,25 +271,27 @@ export function useDegree(store: DegreeStore) {
         const before = course.deadlines.find((deadline) => deadline.id === id);
         if (!before) return course;
         const after = change(before);
-        const reopened = before.steps.filter(
-          (step) =>
-            step.done && after.steps.some((one) => one.text === step.text && !one.done),
-        );
         return {
           ...course,
           deadlines: course.deadlines.map((deadline) =>
             deadline === before ? after : deadline,
           ),
-          sittings: reopened.reduce(
-            (sittings, step) =>
-              untick(
-                sittings,
-                (one) =>
-                  one.kind === "step" &&
-                  one.deadline === id &&
-                  one.of === step.text.trim(),
-              ),
-            course.sittings,
+          sittings: untickSteps(course.sittings, id, before.steps, after.steps),
+        };
+      }),
+
+    /** Changes a thesis: its chapters, its meetings or its plan. */
+    changeThesis: (path: string, change: (course: ThesisCourse) => ThesisCourse) =>
+      changeCourse(path, (course) => {
+        if (!isThesis(course)) return course;
+        const after = change(course);
+        const steps = new Map(holdersOf(after).map((one) => [one.id, one.steps]));
+        return {
+          ...after,
+          sittings: holdersOf(course).reduce(
+            (sittings, one) =>
+              untickSteps(sittings, one.id, one.steps, steps.get(one.id) ?? []),
+            after.sittings,
           ),
         };
       }),
@@ -321,8 +350,7 @@ export function useDegree(store: DegreeStore) {
             before.done !== null && after.done === null
               ? untick(
                   course.sittings,
-                  (one) =>
-                    one.kind !== "step" && one.kind !== "review" && one.of === id,
+                  (one) => (ITEM_KINDS as string[]).includes(one.kind) && one.of === id,
                 )
               : course.sittings,
         };

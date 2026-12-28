@@ -1,6 +1,14 @@
 import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, Clock, Flag, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Flag,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { QUIET_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { scrollNearEdge, startPointerDrag } from "@scholarkit/editor/lib/pointer-drag";
@@ -10,6 +18,7 @@ import {
   courseColor,
   duration,
   longDay,
+  stepOf,
   studyTime,
   studyTimes,
   weekdayName,
@@ -18,8 +27,9 @@ import {
   workTitle,
 } from "@/lib/labels";
 import type { DatedItem } from "@/lib/tracker";
+import { meetingTitle, type DatedMeeting } from "@/lib/thesis";
 import type { Week, WeekControl } from "@/lib/use-week";
-import type { Planned, Work } from "@/lib/week-plan";
+import { hasTime, type Planned, type Work } from "@/lib/week-plan";
 import {
   addDays,
   dateOf,
@@ -67,11 +77,13 @@ export function WeekView({
   label,
   items,
   deadlines,
+  meetings,
   today,
   onHours,
   onOpen,
   onOpenItem,
   onDeadline,
+  onMeeting,
   onPractice,
   floating,
 }: {
@@ -82,13 +94,16 @@ export function WeekView({
   /** The year's items; the week shows its lectures. */
   items: DatedItem[];
   deadlines: DatedDeadline[];
+  /** The meetings about a thesis. */
+  meetings: DatedMeeting[];
   today: Day;
   /** Opens the study hours of a normal week. */
   onHours: () => void;
   /** Opens what a sitting works on. */
-  onOpen: (thing: Pick<Work, "course" | "kind" | "of" | "towards">) => void;
+  onOpen: (thing: Pick<Work, "course" | "kind" | "of" | "deadline">) => void;
   onOpenItem: (entry: DatedItem) => void;
   onDeadline: (entry: DatedDeadline) => void;
+  onMeeting: (entry: DatedMeeting) => void;
   /** Practices a topic to review in Primer, for a study plan in the account. */
   onPractice?: (course: string, topic: string) => void;
   /** Over the foot of the days: what planning did, and the assistant. */
@@ -197,7 +212,7 @@ export function WeekView({
         label: t("Move to"),
         items: dayItems(null, (day) => control.place(work, minutes, day)),
       },
-      ...(work.kind === "review"
+      ...(!hasTime(work.kind)
         ? []
         : [
             {
@@ -211,7 +226,7 @@ export function WeekView({
       course: one.course,
       kind: one.sitting.kind,
       of: one.sitting.of,
-      towards: one.deadline ?? null,
+      deadline: one.sitting.deadline,
     });
   const hoursMenu = (event: React.MouseEvent, weekday: number) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -384,6 +399,22 @@ export function WeekView({
                           .filter(Boolean)
                           .join(" · ")}
                         onOpen={() => onOpenItem(entry)}
+                      />
+                    ))}
+                  {meetings
+                    .filter(({ meeting }) => meeting.day === day)
+                    .map((entry) => (
+                      <Fixed
+                        key={`${entry.course.path}#${entry.meeting.id}`}
+                        icon={Users}
+                        color={courseColor(entry.course.color)}
+                        title={meetingTitle(entry.course.thesis, entry.meeting)}
+                        meta={
+                          [entry.meeting.time, entry.meeting.where]
+                            .filter(Boolean)
+                            .join(" · ") || t("Meeting")
+                        }
+                        onOpen={() => onMeeting(entry)}
                       />
                     ))}
                   {deadlines
@@ -593,25 +624,31 @@ const leftCard = (work: Work, minutes: number) => ({
   title: workTitle(work),
   details: [
     work.guess ? t("about {time}", { time: duration(minutes) }) : duration(minutes),
-    work.kind === "step" ? (work.towards?.title ?? "") : "",
+    work.kind === "step"
+      ? stepOf({
+          ...work,
+          deadline: (work.chapter ?? work.meeting) ? null : work.towards,
+        })
+      : "",
   ].filter(Boolean),
 });
 
-/** A lecture or a deadline: it has its own time, so it isn't planned. */
+/** A lecture, a meeting or a deadline: it has its own time, so it isn't planned. */
 function Fixed({
   color,
   title,
   meta,
   due = false,
+  icon: Icon = due ? Flag : Clock,
   onOpen,
 }: {
   color: string;
   title: string;
   meta: string;
   due?: boolean;
+  icon?: LucideIcon;
   onOpen: () => void;
 }) {
-  const Icon = due ? Flag : Clock;
   return (
     <button
       type="button"

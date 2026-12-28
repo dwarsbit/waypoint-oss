@@ -64,7 +64,7 @@ export function FeedSettings({ feed }: { feed: FeedControl }) {
   };
 
   const description = t(
-    "Your deadlines in Google Calendar, Apple Calendar or Outlook, kept up to date. Calendar apps check the feed every few hours.",
+    "Your deadlines and thesis meetings in Google Calendar, Apple Calendar or Outlook, kept up to date. Calendar apps check the feed every few hours.",
   );
   const shown = state?.feed ?? null;
   const upgrade = useUpgrade();
@@ -125,7 +125,7 @@ export function FeedSettings({ feed }: { feed: FeedControl }) {
             description={t(
               "Add it as a calendar by link (Google Calendar: Other calendars, From URL).",
             )}
-            note={t("Anyone with the link sees your deadlines.")}
+            note={t("Anyone with the link sees your deadlines and meetings.")}
           >
             <div className="flex gap-1.5 pb-2.5">
               <input

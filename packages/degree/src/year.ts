@@ -1,5 +1,56 @@
 import { readPage, writePage } from "@scholarkit/editor/lib/page-file";
 import { quizSubjects, type QuizSubject } from "@scholarkit/contracts";
+import {
+  addDays,
+  daysBetween,
+  isDay,
+  mondayOf,
+  PROPERTY,
+  readMinutes,
+  readNotesPageRef,
+  readStep,
+  TIME,
+  withIds,
+  writeMinutes,
+  writeNotesPageRef,
+  writeStep,
+  type Day,
+  type NotesPageRef,
+  type Span,
+  type Step,
+} from "./parts";
+import {
+  meetingHeading,
+  meetingsByDay,
+  readChapter,
+  readMeeting,
+  readThesis,
+  withChapterIds,
+  withMeetingIds,
+  writeChapter,
+  writeMeeting,
+  writeThesis,
+  type Chapter,
+  type Meeting,
+  type Thesis,
+} from "./thesis";
+
+export {
+  addDays,
+  dateOf,
+  daysBetween,
+  dayOf,
+  isDay,
+  mondayOf,
+  readMinutes,
+  readNotesPageRef,
+  writeMinutes,
+  writeNotesPageRef,
+  type Day,
+  type NotesPageRef,
+  type Span,
+  type Step,
+} from "./parts";
 
 /**
  * A degree as files, as docs/format.md specifies: `degree.md`, and a folder
@@ -12,15 +63,6 @@ import { quizSubjects, type QuizSubject } from "@scholarkit/contracts";
 export const FORMAT = 1;
 export const DEGREE_FILE = "degree.md";
 export const YEAR_FILE = "year.md";
-
-/** A day, as `YYYY-MM-DD`. */
-export type Day = string;
-
-/** Days from one to another, both included. */
-export interface Span {
-  starts: Day;
-  ends: Day;
-}
 
 /** A semester, trimester, block or quarter of the year. */
 export interface Period extends Span {
@@ -36,51 +78,7 @@ export interface Year extends Span {
   periods: Period[];
 }
 
-// ---------- Days ----------
-
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
-const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
-
-/** Whether a string is a day that exists, as `YYYY-MM-DD`. */
-export function isDay(value: string): boolean {
-  const match = DAY.exec(value);
-  if (!match) return false;
-  const date = new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
-  return date.toISOString().slice(0, 10) === value;
-}
-
-/** The day of a date, in the computer's time zone. */
-export function dayOf(date: Date): Day {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** Noon on a day, in the computer's time zone: safe from summer time. */
-export function dateOf(day: Day): Date {
-  const [y, m, d] = day.split("-").map(Number);
-  return new Date(y, m - 1, d, 12);
-}
-
-/** Days from one day to another: negative when `to` comes first. */
-export function daysBetween(from: Day, to: Day): number {
-  const [a, b] = [from, to].map((day) => {
-    const [y, m, d] = day.split("-").map(Number);
-    return Date.UTC(y, m - 1, d);
-  });
-  return Math.round((b - a) / 86_400_000);
-}
-
-export function addDays(day: Day, days: number): Day {
-  const date = dateOf(day);
-  date.setDate(date.getDate() + days);
-  return dayOf(date);
-}
-
-/** The Monday of a day's week. */
-export function mondayOf(day: Day): Day {
-  const weekday = (dateOf(day).getDay() + 6) % 7;
-  return addDays(day, -weekday);
-}
+// ---------- Weeks ----------
 
 /** The week of a span a day falls in: 1 for the first, 0 or less before it. */
 export function weekOf(span: Span, day: Day): number {
@@ -316,15 +314,6 @@ export const STATUSES: DeadlineStatus[] = [
   "handed-in",
 ];
 
-export interface Step {
-  text: string;
-  /** The day it should be done by. */
-  by: Day | null;
-  /** About how long it takes, in minutes; null or absent when it doesn't say. */
-  takes?: number | null;
-  done: boolean;
-}
-
 export interface Deadline {
   /** Unique in its course: the name, with a number after it when two share one. */
   id: string;
@@ -429,19 +418,24 @@ export interface Course {
   sittings?: Sitting[];
   /** Lines under `## Week plan` that aren't sittings Waypoint can read, kept as written. */
   otherSittings?: string;
+  /** The plan of the thesis it is; null or absent for any other course. */
+  thesis?: Thesis | null;
 }
 
-/** What a sitting works on: a tracker item, a step of a deadline's plan, or a topic to review. */
-export type SittingKind = ItemKind | "step" | "review";
+/**
+ * What a sitting works on: a tracker item, a step of a plan, a topic to review, or for a thesis
+ * a chapter to write, something to revise with its feedback, or a meeting to prepare.
+ */
+export type SittingKind = ItemKind | "step" | "review" | "write" | "revise" | "meeting";
 
 /** Work planned on a day, by Plan my week or by hand. */
 export interface Sitting {
   day: Day;
   minutes: number;
   kind: SittingKind;
-  /** The item's or topic's id, or the step's text. */
+  /** The id of the item, topic, chapter or meeting, or the step's text. */
   of: string;
-  /** For a step: the id of the deadline whose plan has it. Empty for the rest. */
+  /** For a step: the id of the deadline, chapter or meeting that has it. Empty for the rest. */
   deadline: string;
   done: boolean;
 }
@@ -482,12 +476,15 @@ export interface Topic {
   otherCheckLines: string[];
 }
 
-/** A `##` section of a course: Deadlines, Tracker, Topics, Week plan, or one Waypoint doesn't know. */
+/** A `##` section of a course: Waypoint's own, or one it doesn't know. */
 export type CourseSection =
   | { kind: "deadlines" }
   | { kind: "tracker" }
   | { kind: "topics" }
   | { kind: "week-plan" }
+  | { kind: "thesis" }
+  | { kind: "chapters" }
+  | { kind: "meetings" }
   | { kind: "other"; text: string };
 
 export type ItemKind = "reading" | "exercise" | "lecture";
@@ -699,21 +696,6 @@ const writeCourseQuizzes = (quizzes: CourseQuiz[]) =>
     )
     .join(", ");
 
-/** A page of a course's notes: its file id, and its path then, which finds it when its id changed. */
-export interface NotesPageRef {
-  id: string;
-  path: string;
-}
-
-/** "<file id> · <path>", as the `Notes page` key holds it. */
-export function readNotesPageRef(value: string): NotesPageRef | null {
-  const found = /^([^\s·]{1,200})(?:[ \t]+·[ \t]+(.+))?$/.exec(value.trim());
-  return found ? { id: found[1], path: found[2]?.trim() ?? "" } : null;
-}
-
-export const writeNotesPageRef = (ref: NotesPageRef) =>
-  `${ref.id}${ref.path ? ` · ${ref.path}` : ""}`;
-
 /** "cursive/<project>", as a course's `notes` holds it: the project's id, or null. */
 export function readNotesProject(value: string): string | null {
   return /^cursive\/([A-Za-z0-9_-]{1,64})$/i.exec(value.trim())?.[1] ?? null;
@@ -802,11 +784,6 @@ const STATUS_TEXT: Record<DeadlineStatus, string> = {
   "handed-in": "handed in",
 };
 
-const STEP = /^[-*][ \t]+\[([ xX])\][ \t]+(.*)$/;
-const STEP_BY = /^(.*?)[ \t]+·[ \t]+(\d{4}-\d{2}-\d{2})[ \t]*$/;
-const STEP_TAKES = /^(.*?\S)[ \t]+·[ \t]+(\d+ (?:h|min)(?: \d+ min)?)[ \t]*$/;
-const PROPERTY = /^[-*][ \t]+([A-Za-z][A-Za-z ]*?):[ \t]*(.*)$/;
-
 /** One deadline from its `###` heading and the lines under it; null when it has no day. */
 function readDeadline(title: string, lines: string[]): Omit<Deadline, "id"> | null {
   const deadline: Omit<Deadline, "id"> = {
@@ -831,19 +808,9 @@ function readDeadline(title: string, lines: string[]): Omit<Deadline, "id"> | nu
       continue;
     }
     if (part === "plan") {
-      const step = STEP.exec(line);
-      if (step) {
-        const by = STEP_BY.exec(step[2]);
-        const text = (by ? by[1] : step[2]).trim();
-        const takes = STEP_TAKES.exec(text);
-        const minutes = takes && readMinutes(takes[2]);
-        deadline.steps.push({
-          text: takes && minutes ? takes[1] : text,
-          by: by && isDay(by[2]) ? by[2] : null,
-          ...(minutes ? { takes: minutes } : {}),
-          done: step[1] !== " ",
-        });
-      } else if (line.trim()) deadline.otherPlanLines.push(line);
+      const step = readStep(line);
+      if (step) deadline.steps.push(step);
+      else if (line.trim()) deadline.otherPlanLines.push(line);
       continue;
     }
     if (part === "list") {
@@ -880,17 +847,6 @@ function readDeadline(title: string, lines: string[]): Omit<Deadline, "id"> | nu
   }
   deadline.notes = notes.join("\n").trim();
   return deadline.due ? deadline : null;
-}
-
-/** Ids for deadlines and items: their names, with " 2", " 3" for a name that comes again. */
-function withIds<T extends { title: string }>(entries: T[]): Array<T & { id: string }> {
-  const seen = new Map<string, number>();
-  return entries.map((entry) => {
-    const key = entry.title.trim().toLowerCase();
-    const count = (seen.get(key) ?? 0) + 1;
-    seen.set(key, count);
-    return { ...entry, id: count === 1 ? entry.title : `${entry.title} ${count}` };
-  });
 }
 
 const ITEM_KEYS: Record<string, keyof TrackerItem> = {
@@ -938,25 +894,6 @@ function readProgress(value: string): Progress | null {
   const total = Number(found[2] ?? found[1]);
   const done = found[2] === undefined ? 0 : Number(found[1]);
   return total > 0 ? { done: Math.min(done, total), total } : null;
-}
-
-/** "1 h 35 min", "2 h", "40 min", as minutes. */
-export function readMinutes(value: string): number | null {
-  const found =
-    /^(?:(\d+)[ \t]*h(?:ours?|rs?)?)?[ \t]*(?:(\d+)[ \t]*m(?:in(?:utes?)?)?)?$/i.exec(
-      value.trim(),
-    );
-  if (!found || (found[1] === undefined && found[2] === undefined)) return null;
-  const minutes = Number(found[1] ?? 0) * 60 + Number(found[2] ?? 0);
-  return minutes > 0 ? minutes : null;
-}
-
-/** Minutes as the format writes them: "1 h 35 min". */
-export function writeMinutes(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return `${rest} min`;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
 /** One tracker item from its `###` heading and the lines under it; null when it has no day. */
@@ -1165,10 +1102,17 @@ function writeTopic(topic: Topic): string {
   return parts.join("\n\n");
 }
 
-const SITTING_KINDS: SittingKind[] = [...ITEM_KINDS, "step", "review"];
+const SITTING_KINDS: SittingKind[] = [
+  ...ITEM_KINDS,
+  "step",
+  "review",
+  "write",
+  "revise",
+  "meeting",
+];
 const SITTING =
   /^[-*][ \t]+\[([ xX])\][ \t]+(\d{4}-\d{2}-\d{2})[ \t]+·[ \t]+([^·]+?)[ \t]+·[ \t]+([a-z]+)[ \t]+·[ \t]+(.+?)[ \t]*$/;
-/** Between a step and the deadline it is of. */
+/** Between a step and what has it. */
 const STEP_FOR = " · for ";
 
 /** `- [ ] 2027-03-16 · 40 min · reading · Clark (2013), Whatever next?`; null for another line. */
@@ -1210,33 +1154,89 @@ function readSittings(lines: string[]): { read: Sitting[]; others: string[] } {
   return { read, others };
 }
 
+/** Something with steps: a deadline, or a chapter or meeting of a thesis. */
+export type StepHolder =
+  | { kind: "deadline"; id: string; title: string; steps: Step[]; deadline: Deadline }
+  | { kind: "chapter"; id: string; title: string; steps: Step[]; chapter: Chapter }
+  | { kind: "meeting"; id: string; title: string; steps: Step[]; meeting: Meeting };
+
+/** Everything in a course that has steps. */
+export const holdersOf = (course: Course): StepHolder[] => [
+  ...course.deadlines.map((deadline) => ({
+    kind: "deadline" as const,
+    id: deadline.id,
+    title: deadline.title,
+    steps: deadline.steps,
+    deadline,
+  })),
+  ...(course.thesis?.chapters ?? []).map((chapter) => ({
+    kind: "chapter" as const,
+    id: chapter.id,
+    title: chapter.title,
+    steps: chapter.steps,
+    chapter,
+  })),
+  ...(course.thesis?.meetings ?? []).map((meeting) => ({
+    kind: "meeting" as const,
+    id: meeting.id,
+    title: meeting.id,
+    steps: meeting.agreed,
+    meeting,
+  })),
+];
+
+/** What has a step, by the id a sitting gives: a chapter can share its name with a deadline. */
+export const holderOf = (course: Course, id: string, step: string) =>
+  holdersOf(course).find(
+    (one) => one.id === id && one.steps.some(({ text }) => text.trim() === step),
+  );
+
+/** What revising the whole thesis is called in the file, as `revise · Full draft`. */
+export const FULL_DRAFT = "Full draft";
+
+/** The ids entries get when they are written, by the ids they have now. */
+function renamed(entries: Array<{ id: string; title: string }>): Map<string, string> {
+  const ids = new Map<string, string>();
+  withIds(entries.map(({ title }) => ({ title: title.trim() }))).forEach(
+    ({ id }, n) => {
+      if (!ids.has(entries[n].id)) ids.set(entries[n].id, id);
+    },
+  );
+  return ids;
+}
+
 /**
- * The sittings as the file names what they work on: an item, a deadline or a topic that was
- * renamed keeps its sittings, and the sittings of one that is gone go with it.
+ * The sittings as the file names what they work on: an item, a deadline, a topic or a chapter
+ * that was renamed keeps its sittings, and the sittings of one that is gone go with it.
  */
 function sittingsToWrite(course: Course): Sitting[] {
-  const renamed = (entries: Array<{ id: string; title: string }>) => {
-    const ids = new Map<string, string>();
-    withIds(entries.map(({ title }) => ({ title: title.trim() }))).forEach(
-      ({ id }, n) => {
-        if (!ids.has(entries[n].id)) ids.set(entries[n].id, id);
-      },
-    );
-    return ids;
-  };
   const items = renamed(course.items);
-  const deadlines = renamed(course.deadlines);
   const topics = renamed(course.topics);
+  const deadlines = renamed(course.deadlines);
+  const chapters = renamed(course.thesis?.chapters ?? []);
+  const meetings = renamed(
+    meetingsByDay(course.thesis?.meetings ?? []).map((meeting) => ({
+      id: meeting.id,
+      title: meetingHeading(meeting),
+    })),
+  );
+  const holders = { deadline: deadlines, chapter: chapters, meeting: meetings };
   return (course.sittings ?? [])
     .flatMap((sitting): Sitting[] => {
       if (sitting.kind === "step") {
-        const deadline = deadlines.get(sitting.deadline);
-        const has = course.deadlines
-          .find((one) => one.id === sitting.deadline)
-          ?.steps.some((step) => step.text.trim() === sitting.of);
-        return deadline && has ? [{ ...sitting, deadline }] : [];
+        const holder = holderOf(course, sitting.deadline, sitting.of);
+        const deadline = holder && holders[holder.kind].get(holder.id);
+        return deadline ? [{ ...sitting, deadline }] : [];
       }
-      const of = (sitting.kind === "review" ? topics : items).get(sitting.of);
+      const of =
+        sitting.kind === "review"
+          ? topics.get(sitting.of)
+          : sitting.kind === "meeting"
+            ? meetings.get(sitting.of)
+            : sitting.kind === "write" || sitting.kind === "revise"
+              ? (chapters.get(sitting.of) ??
+                (course.thesis && sitting.of === FULL_DRAFT ? FULL_DRAFT : undefined))
+              : items.get(sitting.of);
       return of ? [{ ...sitting, of }] : [];
     })
     .sort((a, b) => a.day.localeCompare(b.day));
@@ -1360,17 +1360,25 @@ export function readCourse(path: string, source: string): Course {
   let otherTopics: string[] = [];
   let sittings: Sitting[] = [];
   let otherSittings: string[] = [];
+  let thesis: Thesis | null = null;
   const sections: CourseSection[] = [];
   if (first >= 0) {
     const starts = lines.flatMap((line, i) =>
       i >= first && /^##[ \t]/.test(line) ? [i] : [],
     );
-    starts.forEach((at, n) => {
-      const body = lines.slice(at + 1, starts[n + 1] ?? lines.length);
-      const name = lines[at]
+    const nameAt = (at: number) =>
+      lines[at]
         .replace(/^##[ \t]+/, "")
         .trim()
         .toLowerCase();
+    const bodyAt = (n: number) =>
+      lines.slice(starts[n] + 1, starts[n + 1] ?? lines.length);
+    // Chapters and Meetings are Waypoint's only in a course with a thesis.
+    const thesisAt = starts.findIndex((at) => nameAt(at) === "thesis");
+    if (thesisAt >= 0) thesis = readThesis(bodyAt(thesisAt));
+    starts.forEach((at, n) => {
+      const body = bodyAt(n);
+      const name = nameAt(at);
       if (name === "deadlines" && !sections.some((one) => one.kind === "deadlines")) {
         ({ read: deadlines, others: otherDeadlines } = readEntries(body, readDeadline));
         sections.push({ kind: "deadlines" });
@@ -1389,6 +1397,32 @@ export function readCourse(path: string, source: string): Course {
       ) {
         ({ read: sittings, others: otherSittings } = readSittings(body));
         sections.push({ kind: "week-plan" });
+      } else if (thesis && n === thesisAt) {
+        sections.push({ kind: "thesis" });
+      } else if (
+        thesis &&
+        name === "chapters" &&
+        !sections.some((one) => one.kind === "chapters")
+      ) {
+        const { read, others } = readEntries(body, readChapter);
+        thesis = {
+          ...thesis,
+          chapters: withChapterIds(read),
+          otherChapters: others.join("\n\n"),
+        };
+        sections.push({ kind: "chapters" });
+      } else if (
+        thesis &&
+        name === "meetings" &&
+        !sections.some((one) => one.kind === "meetings")
+      ) {
+        const { read, others } = readEntries(body, readMeeting);
+        thesis = {
+          ...thesis,
+          meetings: withMeetingIds(read),
+          otherMeetings: others.join("\n\n"),
+        };
+        sections.push({ kind: "meetings" });
       } else {
         sections.push({ kind: "other", text: [lines[at], ...body].join("\n").trim() });
       }
@@ -1420,6 +1454,7 @@ export function readCourse(path: string, source: string): Course {
     otherTopics: otherTopics.join("\n\n"),
     ...(sittings.length > 0 ? { sittings } : {}),
     ...(otherSittings.length > 0 ? { otherSittings: otherSittings.join("\n") } : {}),
+    ...(thesis ? { thesis } : {}),
   };
 }
 
@@ -1443,15 +1478,14 @@ function writeDeadline(deadline: Deadline): string {
   const parts = [`### ${deadline.title.trim()}`, list.join("\n")];
   if (deadline.notes.trim()) parts.push(deadline.notes.trim());
   if (deadline.steps.length > 0 || deadline.otherPlanLines.length > 0) {
-    const steps = deadline.steps.map(
-      (step) =>
-        `- [${step.done ? "x" : " "}] ${[
-          step.text.trim(),
-          ...(step.takes ? [writeMinutes(step.takes)] : []),
-          ...(step.by ? [step.by] : []),
-        ].join(" · ")}`,
+    parts.push(
+      [
+        "#### Plan",
+        "",
+        ...deadline.steps.map(writeStep),
+        ...deadline.otherPlanLines,
+      ].join("\n"),
     );
-    parts.push(["#### Plan", "", ...steps, ...deadline.otherPlanLines].join("\n"));
   }
   return parts.join("\n\n");
 }
@@ -1512,6 +1546,23 @@ export function writeCourse(course: Course): string {
     order.splice(order.findIndex((one) => one.kind === "deadlines") + 1, 0, {
       kind: "tracker",
     });
+  // A thesis and its chapters and meetings, right after Deadlines.
+  const thesis = course.thesis && {
+    ...course.thesis,
+    handIn: renamed(course.deadlines).get(course.thesis.handIn) ?? course.thesis.handIn,
+    meetings: withMeetingIds(course.thesis.meetings),
+  };
+  if (thesis) {
+    let after = order.findIndex((one) => one.kind === "deadlines");
+    for (const kind of ["thesis", "chapters", "meetings"] as const) {
+      const at = order.findIndex((one) => one.kind === kind);
+      const empty =
+        (kind === "chapters" && !thesis.chapters.length && !thesis.otherChapters) ||
+        (kind === "meetings" && !thesis.meetings.length && !thesis.otherMeetings);
+      if (at < 0 && !empty) order.splice(++after, 0, { kind });
+      else if (at >= 0) after = at;
+    }
+  }
   // Topics once it has one, after Tracker, or after Deadlines without one.
   if (
     (course.topics.length > 0 || course.otherTopics) &&
@@ -1550,6 +1601,26 @@ export function writeCourse(course: Course): string {
             ...sittings.map(writeSitting),
             ...(course.otherSittings ? [course.otherSittings] : []),
           ].join("\n"),
+        );
+    } else if (section.kind === "thesis") {
+      if (thesis) parts.push(writeThesis(thesis));
+    } else if (section.kind === "chapters") {
+      if (thesis)
+        parts.push(
+          [
+            "## Chapters",
+            ...thesis.chapters.map(writeChapter),
+            ...(thesis.otherChapters ? [thesis.otherChapters] : []),
+          ].join("\n\n"),
+        );
+    } else if (section.kind === "meetings") {
+      if (thesis)
+        parts.push(
+          [
+            "## Meetings",
+            ...thesis.meetings.map(writeMeeting),
+            ...(thesis.otherMeetings ? [thesis.otherMeetings] : []),
+          ].join("\n\n"),
         );
     } else if (section.kind === "topics")
       parts.push(

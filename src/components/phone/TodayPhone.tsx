@@ -4,11 +4,13 @@ import { Section } from "@scholarkit/mobile";
 import { formatDate, t } from "@scholarkit/i18n";
 import { courseColor, kindLabel, nearDay } from "@/lib/labels";
 import type { DatedItem } from "@/lib/tracker";
+import type { DatedMeeting, ThesisCourse } from "@/lib/thesis";
 import { thingsOn, type Planned } from "@/lib/week-plan";
 import { addDays, dateOf, mondayOf, type DatedDeadline, type Day } from "@/lib/year";
 import { itemKey, progressText } from "../ItemParts";
 import { plannedDetails } from "../WeekParts";
 import { Meta, PhoneItem } from "./PhoneItem";
+import { MeetingItem, ThesisCard } from "./ThesisPhone";
 import { PlannedItem } from "./WeekPhone";
 
 /** How many of the week's other things Today shows before "All". */
@@ -32,6 +34,9 @@ export function TodayPhone({
   onTogglePlanned,
   onOpenPlanned,
   onMyWeek,
+  meetings,
+  onMeeting,
+  thesis,
 }: {
   today: Day;
   items: DatedItem[];
@@ -52,6 +57,15 @@ export function TodayPhone({
   onOpenPlanned: (one: Planned) => void;
   /** Opens the planned week, or plans it; none when there is nothing to plan. */
   onMyWeek?: () => void;
+  /** The meetings about a thesis, soonest first. */
+  meetings: DatedMeeting[];
+  onMeeting: (entry: DatedMeeting) => void;
+  /** The thesis's card, under the next deadline. */
+  thesis?: {
+    course: ThesisCourse;
+    thisWeek: (chapter: string) => number | null;
+    onOpen: () => void;
+  };
 }) {
   const next = deadlines.find(
     (entry) => entry.deadline.status !== "handed-in" && entry.deadline.due >= today,
@@ -92,10 +106,26 @@ export function TodayPhone({
       onOpen={() => onOpenPlanned(one)}
     />
   );
+  const meetingsOn = (day: Day) =>
+    meetings
+      .filter(({ meeting }) => meeting.day === day)
+      .map((entry) => (
+        <MeetingItem
+          key={`${entry.course.path}#${entry.meeting.id}`}
+          entry={entry}
+          day={day === today ? undefined : nearDay(day, today)}
+          onOpen={() => onMeeting(entry)}
+        />
+      ));
+  const meetingsToday = meetingsOn(today);
   const later: ReactNode[] = [];
+  let laterMeetings = 0;
   for (let day = addDays(today, 1); day <= sunday; day = addDays(day, 1)) {
     const things = thingsOn(items, planned, day);
+    const met = meetingsOn(day);
+    laterMeetings += met.length;
     later.push(
+      ...met,
       ...things.planned.map(plannedRow),
       ...things.items
         .filter((entry) => entry.item.kind !== "lecture")
@@ -113,7 +143,11 @@ export function TodayPhone({
           onHandIn={() => onHandIn(next)}
         />
       )}
+      {thesis && <ThesisCard {...thesis} today={today} />}
       {banner && <div className="mx-4 mt-3">{banner}</div>}
+      {meetingsToday.length > 0 && (
+        <Section title={t("Meetings today")}>{meetingsToday}</Section>
+      )}
       {lectures.length > 0 && (
         <Section title={t("Lectures today")}>
           {lectures.map((entry) => row(entry, false))}
@@ -129,16 +163,19 @@ export function TodayPhone({
         <Section
           title={t("Later this week")}
           end={
-            <button
-              type="button"
-              className="phone-link inline-flex items-center"
-              onClick={hasPlan && onMyWeek ? onMyWeek : onWeek}
-            >
-              {hasPlan && onMyWeek
-                ? t("My week")
-                : t("All {count}", { count: later.length })}
-              <ChevronRight className="size-3.5" aria-hidden />
-            </button>
+            // The Tracker has no meetings: with nothing else, there is no more to see there.
+            (hasPlan || later.length > laterMeetings) && (
+              <button
+                type="button"
+                className="phone-link inline-flex items-center"
+                onClick={hasPlan && onMyWeek ? onMyWeek : onWeek}
+              >
+                {hasPlan && onMyWeek
+                  ? t("My week")
+                  : t("All {count}", { count: later.length - laterMeetings })}
+                <ChevronRight className="size-3.5" aria-hidden />
+              </button>
+            )
           }
         >
           {later.slice(0, SHOWN)}
@@ -152,6 +189,8 @@ export function TodayPhone({
         </p>
       )}
       {!next &&
+        !thesis &&
+        meetingsToday.length === 0 &&
         todays.items.length + todays.planned.length === 0 &&
         later.length === 0 && (
           <p className="phone-empty">{t("Nothing planned for today.")}</p>
