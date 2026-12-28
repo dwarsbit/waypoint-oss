@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.25.2 (unreleased)
+## 0.25.2 (2026-12-28)
 
 - **App list**: the list behind Waypoint's icon at the top left shows the main apps and the smaller ones side by side, so it fits on your screen. **Dashboard** opens all your projects, and **Scholarkit home** and **Documentation** open our website.
 - **Import a syllabus**: reading a PDF or a link no longer stops with “The server answered 504.” when it takes more than a minute, and it's faster. The dialog closes while Waypoint reads, so you can keep working: a message at the bottom right says when it's ready, and **Review** shows what was found. On Plus and Pro, the dialog no longer says that it comes with Plus and Pro.
