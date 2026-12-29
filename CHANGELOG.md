@@ -5,6 +5,7 @@
 - **Work in the background**: **Import a syllabus** and **Draft a plan** go on while you do something else, and also when you close Waypoint. A button at the bottom right shows how far they are, and a card says when one is ready. You see the work from your other Scholarkit apps there too. Results wait for you for 7 days.
 - **Settings**: Waypoint's own settings stand apart from the ones every app has. **Reminders**, with the Monday email, moved out of **General** and stands with **Calendar** and **Templates**.
 - **Add to tracker**: the dialog has two tabs, **Course** and **Thesis**, until you've planned a thesis. **+** beside **Courses** opens it on **Course**, to add a course.
+- **App list**: the list behind Waypoint's icon has our two new apps: Formula, for math, and Chart, for charts of your data.
 - **Fixed**: the lists you choose from in dialogs, such as **Runs from** in **New course**, have their border and padding again.
 - **Fixed**: a window stays open when you cancel choosing a file, such as a file in **Add a template** or **Import a syllabus**.
 - **Fixed**: menus have a thin border again, not a double one.
