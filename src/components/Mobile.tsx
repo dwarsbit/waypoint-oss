@@ -11,7 +11,11 @@ import { invoke } from "@tauri-apps/api/core";
 import App from "@/App";
 import type { Account } from "@scholarkit/editor/lib/account";
 import { connectTo, type Connect } from "@scholarkit/editor/lib/sync";
-import { connectTasks, startTask } from "@scholarkit/account-menu";
+import {
+  connectTasks,
+  refreshNotifications,
+  startTask,
+} from "@scholarkit/account-menu";
 import { t } from "@scholarkit/i18n";
 import {
   WaypointServer,
@@ -279,6 +283,8 @@ function DegreeView({
     void shouldAsk().then(setAsking);
     return onPush((data) => {
       if (data.kind === "refresh" && data.project === id) store.wake();
+      // Something new in the account's notifications: the bell shows it at once.
+      if (data.kind === "notification") void refreshNotifications();
     });
   }, [id, store]);
   return (

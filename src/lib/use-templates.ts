@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { fileNotification } from "@scholarkit/account-menu";
 import type { CourseWork, WaypointTemplatePublic } from "@scholarkit/contracts";
 import { followClassWork } from "@scholarkit/degree/class-work";
 import { followTemplate, templateAddress } from "@scholarkit/degree/template";
@@ -155,6 +156,13 @@ export function useTemplateFollow(
           if (followed) changed.push(followed.course);
         }
         latest.current.putCourses(changed);
+        // Also in the account's notifications, for the person's other devices and their email.
+        if (changed.length > 0)
+          fileNotification({
+            kind: "template_updated",
+            key: `${address}:${newest.version}`.slice(0, 300),
+            course: newest.name.slice(0, 200),
+          });
         await putQuizzes(source, templateAddress(address)!, courses, latest);
       }
       setNews(found);

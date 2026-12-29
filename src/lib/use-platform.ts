@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { fileNotification } from "@scholarkit/account-menu";
 import { messageOf } from "@scholarkit/editor/components/Dialog";
 import { platformEvents } from "./ics";
 import { platformName, syncPlatform, type Unplaced } from "./platform";
@@ -122,6 +123,16 @@ export function usePlatformSync(
         skip: current.settings.skip,
       });
       current.putCourses(result.courses.values());
+      // Later checks only: the first one adds everything. Also in the account's notifications,
+      // for the person's other devices and their email.
+      const day = today ?? dayOf(new Date());
+      if (readChecked(link) !== null && result.added + result.moved > 0)
+        fileNotification({
+          kind: "calendar_changed",
+          key: `${day}:${result.added}:${result.moved}`,
+          added: Math.min(result.added, 1000),
+          moved: Math.min(result.moved, 1000),
+        });
       const at = Date.now();
       writeChecked(link, at);
       setState({ for: link, checkedAt: at, problem: null, unplaced: result.unplaced });

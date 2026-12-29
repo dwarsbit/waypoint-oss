@@ -8,6 +8,7 @@ import {
   AppSwitcher,
   connectTasks,
   FeedbackProvider,
+  setSystemNotifier,
   startTask,
   SupportProvider,
   systemDetails,
@@ -479,6 +480,14 @@ export function Desktop() {
   useEffect(
     () => (signedIn ? connectTasks(server.tasks(false)) : undefined),
     [signedIn],
+  );
+  // What arrives in the account's notifications while the window is in the background.
+  useEffect(
+    () =>
+      setSystemNotifier((title, body) => {
+        void invoke("system_notify", { title, body }).catch(() => {});
+      }),
+    [],
   );
 
   useEffect(() => {

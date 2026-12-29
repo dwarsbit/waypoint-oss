@@ -33,6 +33,7 @@ import {
   dismissTask,
   DownloadApps,
   samePlace,
+  setOpenProject,
   taskResult,
   TaskTray,
   type TaskInfo,
@@ -422,6 +423,12 @@ export default function App({
   );
   useGrowthGoal(mostDeadlines, ACTIVATION_DEADLINES, onActivated);
   const today = fixedToday ?? dayOf(new Date());
+  // What happens in the open study plan shows in it: its notifications get no card here.
+  const accountProject = place.project ?? null;
+  useEffect(() => {
+    setOpenProject(accountProject);
+    return () => setOpenProject(null);
+  }, [accountProject]);
   const platform = usePlatformSync(degree, calendar, fixedToday);
   const reminders = useReminders(degree.allCourses, notify, schedule);
   // Asked once a session: Later leaves the events out until Waypoint opens again.

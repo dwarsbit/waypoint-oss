@@ -3597,6 +3597,7 @@ dependencies = [
  "sha2 0.10.9",
  "tauri",
  "tauri-plugin-deep-link",
+ "tauri-plugin-notification",
  "tauri-plugin-notifications",
  "tauri-plugin-opener",
  "url",

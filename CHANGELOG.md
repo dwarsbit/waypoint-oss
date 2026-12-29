@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.28.0 (unreleased)
+
+- **Notifications**: a bell beside your account lists what happened in your study plans and your account: a deadline or a thesis meeting that comes up today or tomorrow, new deadlines from your course calendar, a new version of a template you added, a new assignment or quiz from your class, a payment that failed. A card at the bottom right says what arrives while you work, and the desktop app shows a notification of your computer while its window is in the background. Choose what comes in the apps, on your phone and by email under **Notifications** on your account page.
+
 ## 0.27.0 (2026-12-29)
 
 - **Add to tracker**: you choose **Reading**, **Exercise** or **Lecture** with three buttons at the top, and the fields under them follow. A reading asks for its pages and an exercise for its questions. A lecture asks for its time and room, and until when it comes back every week. The course has a row of its own, so its name is no longer cut off. Planning a thesis moved to **Add to curriculum**.

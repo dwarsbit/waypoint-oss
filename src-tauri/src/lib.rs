@@ -63,6 +63,7 @@ pub fn run() {
         account_link::link_remove,
         account_link::link_list,
         links::open_in_browser,
+        scholarkit_tauri::notify::system_notify,
         notify::notify,
         notify::notify_at,
         notify::notify_cancel_all,
