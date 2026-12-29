@@ -5285,7 +5285,7 @@ dependencies = [
 
 [[package]]
 name = "waypoint"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "base64 0.22.1",
  "reqwest 0.12.28",
