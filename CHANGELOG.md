@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.27.0 (unreleased)
+## 0.27.0 (2026-12-29)
 
 - **Add to tracker**: you choose **Reading**, **Exercise** or **Lecture** with three buttons at the top, and the fields under them follow. A reading asks for its pages and an exercise for its questions. A lecture asks for its time and room, and until when it comes back every week. The course has a row of its own, so its name is no longer cut off. Planning a thesis moved to **Add to curriculum**.
 - **Curriculum**: the list of courses in the sidebar is now called **Curriculum**. **+** beside it opens **Add to curriculum**, with **Course**, **Thesis** and **Internship** as buttons at the top. A course's subject for Practice in Primer is under **More options**.
