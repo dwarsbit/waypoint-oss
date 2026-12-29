@@ -403,7 +403,7 @@ function Review({
               value={target}
               onChange={setTarget}
               aria-label={t("Course")}
-              className="w-full"
+              className={INPUT}
               options={[
                 ...courses.map((one) => ({
                   value: one.path,
@@ -442,7 +442,7 @@ function Review({
                     value={period}
                     onChange={setPeriod}
                     aria-label={t("Runs in")}
-                    className="w-full"
+                    className={INPUT}
                     options={[
                       { value: ALL_YEAR, label: t("All year") },
                       ...year.periods.map((one) => ({

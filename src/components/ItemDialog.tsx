@@ -45,6 +45,7 @@ export function ItemDialog({
   kind: startKind = "reading",
   onSave,
   onClose,
+  tabs,
   extra,
 }: {
   courses: Course[];
@@ -58,6 +59,8 @@ export function ItemDialog({
   /** Saves the items: one, or one a week for a repeating new one. */
   onSave: (course: string, drafts: ItemDraft[]) => void;
   onClose: () => void;
+  /** Over the form: Add to tracker's tabs. */
+  tabs?: React.ReactNode;
   /** Left of the buttons, such as Delete. */
   extra?: React.ReactNode;
 }) {
@@ -84,6 +87,7 @@ export function ItemDialog({
 
   return (
     <Dialog title={item ? t("Edit item") : t("Add to tracker")} onClose={onClose}>
+      {tabs}
       <form
         className="mt-3 grid w-[460px] max-w-full grid-cols-2 gap-3"
         onSubmit={(event) => {
@@ -137,6 +141,7 @@ export function ItemDialog({
         <Field label={t("Name")} className="col-span-2">
           <input
             autoFocus
+            data-first-focus
             value={title}
             maxLength={200}
             onChange={(event) => setTitle(event.target.value)}
@@ -158,7 +163,7 @@ export function ItemDialog({
               setTowards("");
             }}
             aria-label={t("Course")}
-            className="w-full"
+            className={INPUT}
             options={courses.map((entry) => ({
               value: entry.path,
               label: entry.title,
@@ -176,7 +181,7 @@ export function ItemDialog({
             value={kind}
             onChange={setKind}
             aria-label={t("Kind")}
-            className="w-full"
+            className={INPUT}
             options={ITEM_KINDS.map((value) => ({ value, label: itemLabel(value) }))}
           />
         </Field>
@@ -280,7 +285,7 @@ export function ItemDialog({
                 value={towards}
                 onChange={setTowards}
                 aria-label={t("For a deadline")}
-                className="w-full"
+                className={INPUT}
                 options={[
                   { value: "", label: t("None") },
                   ...deadlines.map((deadline) => ({

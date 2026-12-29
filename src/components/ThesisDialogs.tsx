@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Flag, GripVertical, Plus, X } from "lucide-react";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { DateField } from "@scholarkit/editor/components/DateField";
@@ -84,6 +84,7 @@ export function ThesisDialog({
   course,
   first,
   today,
+  tabs,
   onSave,
   onRemove,
   onClose,
@@ -93,6 +94,8 @@ export function ThesisDialog({
   /** The days a new thesis starts with. */
   first: Span;
   today: Day;
+  /** Over the form: Add to tracker's tabs. */
+  tabs?: ReactNode;
   onSave: (title: string, draft: ThesisDraft) => void;
   /** Takes the plan off the course. */
   onRemove?: () => void;
@@ -193,10 +196,17 @@ export function ThesisDialog({
 
   return (
     <Dialog
-      title={thesis ? t("Change your thesis plan") : t("Plan your thesis")}
+      title={
+        thesis
+          ? t("Change your thesis plan")
+          : tabs
+            ? t("Add to tracker")
+            : t("Plan your thesis")
+      }
       onClose={onClose}
       className="thesis-dialog"
     >
+      {tabs}
       <form
         className="mt-3 text-[13px]"
         onSubmit={(event) => {
@@ -209,6 +219,7 @@ export function ThesisDialog({
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("Name")}>
             <input
+              data-first-focus
               value={fields.title}
               maxLength={120}
               onChange={(event) => set({ title: event.target.value })}

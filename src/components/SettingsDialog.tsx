@@ -1,4 +1,5 @@
 import {
+  Bell,
   CalendarSync,
   LayoutTemplate,
   Palette,
@@ -111,41 +112,6 @@ export function SettingsDialog({
           content: <LanguageSettings />,
         },
         {
-          title: t("Reminders"),
-          hidden: !reminders,
-          rows: [
-            {
-              id: "reminders",
-              label: t("Reminders on this computer"),
-              keywords: t(
-                "reminders notifications notify alert deadline lecture exam weak spots evening",
-              ),
-              control: null,
-            },
-          ],
-          content: reminders ? <ReminderSettings reminders={reminders} /> : null,
-        },
-        {
-          title: t("Monday email"),
-          hidden: !week && !push,
-          rows: [
-            {
-              id: "monday-email",
-              label: t("Monday email"),
-              keywords: t(
-                "monday email week mail summary deadlines readings weak spots",
-              ),
-              control: null,
-            },
-          ],
-          content: (
-            <>
-              {week && <WeekEmailSettings week={week} />}
-              {push && <WeekPushSettings push={push} week={week} />}
-            </>
-          ),
-        },
-        {
           title: t("Error reports"),
           hidden: !(isDesktop && reportsBuiltIn),
           rows: [
@@ -181,7 +147,52 @@ export function SettingsDialog({
       ],
     },
     {
+      id: "reminders",
+      own: true,
+      hidden: !reminders && !week && !push,
+      label: t("Reminders"),
+      icon: <Bell />,
+      cards: [
+        {
+          title: t("Reminders"),
+          hidden: !reminders,
+          rows: [
+            {
+              id: "reminders",
+              label: t("Reminders on this computer"),
+              keywords: t(
+                "reminders notifications notify alert deadline lecture exam weak spots evening",
+              ),
+              control: null,
+            },
+          ],
+          content: reminders ? <ReminderSettings reminders={reminders} /> : null,
+        },
+        {
+          title: t("Monday email"),
+          hidden: !week && !push,
+          rows: [
+            {
+              id: "monday-email",
+              label: t("Monday email"),
+              keywords: t(
+                "monday email week mail summary deadlines readings weak spots",
+              ),
+              control: null,
+            },
+          ],
+          content: (
+            <>
+              {week && <WeekEmailSettings week={week} />}
+              {push && <WeekPushSettings push={push} week={week} />}
+            </>
+          ),
+        },
+      ],
+    },
+    {
       id: "calendar",
+      own: true,
       hidden: !feed && !platform,
       label: t("Calendar"),
       icon: <CalendarSync />,
@@ -222,6 +233,7 @@ export function SettingsDialog({
     },
     {
       id: "templates",
+      own: true,
       hidden: !templates,
       label: t("Templates"),
       icon: <LayoutTemplate />,

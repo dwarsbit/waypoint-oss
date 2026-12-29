@@ -40,7 +40,7 @@ export function GradingDialog({
       onClose={onClose}
     >
       <form
-        className="mt-3 w-[340px] max-w-full space-y-3"
+        className="mt-3 space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
           if (pass.trim() && readGrade(scale, pass) === null)
@@ -66,7 +66,7 @@ export function GradingDialog({
             value={scale}
             onChange={(next) => setScale(next as Scale)}
             aria-label={t("Grades are given as")}
-            className="w-full"
+            className={INPUT}
             options={SCALES.map((one) => ({ value: one, label: scaleLabel(one) }))}
           />
         </Field>

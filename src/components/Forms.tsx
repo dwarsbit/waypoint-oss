@@ -46,6 +46,37 @@ export function Field({
   );
 }
 
+/** The tabs of Add to tracker: something for a course, or a thesis to plan. */
+export function AddTabs({
+  active,
+  onSwitch,
+}: {
+  active: "course" | "thesis";
+  onSwitch: (tab: "course" | "thesis") => void;
+}) {
+  return (
+    <div role="tablist" className="mt-2 flex gap-1 border-b">
+      {(["course", "thesis"] as const).map((one) => (
+        <button
+          key={one}
+          type="button"
+          role="tab"
+          aria-selected={active === one}
+          onClick={() => active !== one && onSwitch(one)}
+          className={cn(
+            "-mb-px border-b-2 px-2 py-1.5 text-[13px]",
+            active === one
+              ? "border-primary font-medium text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {one === "course" ? t("Course") : t("Thesis")}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const MORE_KEY = "waypoint.more-options";
 
 /**
@@ -179,6 +210,7 @@ export function CourseDialog({
   initial,
   periods,
   template,
+  tabs,
   onSave,
   onClose,
   extra,
@@ -195,6 +227,8 @@ export function CourseDialog({
   template?: { name: string; updates: boolean };
   /** The year's periods, by name: the course runs over some of them, or all year. */
   periods: string[];
+  /** Over the form: Add to tracker's tabs. */
+  tabs?: ReactNode;
   onSave: (
     title: string,
     color: CourseColor,
@@ -221,8 +255,9 @@ export function CourseDialog({
   ];
   return (
     <Dialog title={title} onClose={onClose}>
+      {tabs}
       <form
-        className="mt-3 w-[340px] max-w-full space-y-3"
+        className="mt-3 space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
           if (!name.trim()) return setProblem(t("Give the course a name."));
@@ -236,6 +271,7 @@ export function CourseDialog({
         <Field label={t("Name")}>
           <input
             autoFocus
+            data-first-focus
             value={name}
             maxLength={120}
             onChange={(event) => setName(event.target.value)}
@@ -264,7 +300,7 @@ export function CourseDialog({
                     setTo(next);
                 }}
                 aria-label={t("Runs from")}
-                className="w-full"
+                className={INPUT}
                 options={options}
               />
             </Field>
@@ -274,7 +310,7 @@ export function CourseDialog({
                   value={to}
                   onChange={setTo}
                   aria-label={t("Until")}
-                  className="w-full"
+                  className={INPUT}
                   options={periods
                     .filter((name) => periods.indexOf(name) >= periods.indexOf(from))
                     .map((name) => ({ value: name, label: name }))}
@@ -288,7 +324,7 @@ export function CourseDialog({
             value={subject ?? ""}
             onChange={(next) => setSubject(next ? (next as QuizSubject) : null)}
             aria-label={t("Subject, for Practice in Primer")}
-            className="w-full"
+            className={INPUT}
             options={[
               { value: "", label: t("From the course's name") },
               ...SUBJECTS.map((one) => ({ value: one, label: t(SUBJECT_LABELS[one]) })),
@@ -488,7 +524,7 @@ export function YearFields({
             });
           }}
           aria-label={t("Periods")}
-          className="w-full"
+          className={INPUT}
           options={[
             ...SPLIT_OPTIONS(),
             ...(split === "custom"

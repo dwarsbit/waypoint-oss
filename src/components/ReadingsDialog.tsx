@@ -18,7 +18,7 @@ import { binderStatusLabel } from "@/lib/binder-links";
 import type { BinderWriter } from "@/lib/binder-writes";
 import { courseColor, shortDay } from "@/lib/labels";
 import type { BinderRef, Course, TrackerItem } from "@/lib/year";
-import { Field } from "./Forms";
+import { Field, INPUT } from "./Forms";
 
 /** A course's readings that aren't linked to Binder yet, by day. */
 export const unlinkedReadings = (course: Course): TrackerItem[] =>
@@ -174,7 +174,7 @@ export function ReadingsDialog({
                   setOff(new Set());
                 }}
                 aria-label={t("Course")}
-                className="w-full"
+                className={INPUT}
                 options={courses.map((one) => ({
                   value: one.path,
                   label: one.title,
@@ -196,7 +196,7 @@ export function ReadingsDialog({
               value={binder}
               onChange={setBinder}
               aria-label={t("Binder")}
-              className="w-full"
+              className={INPUT}
               options={[
                 { value: NEW, label: t("New binder: {name}", { name: newName }) },
                 ...(binders ?? []).map((one) => ({ value: one.id, label: one.name })),
@@ -208,7 +208,7 @@ export function ReadingsDialog({
               value={status}
               onChange={(next) => setStatus(next as BinderStatus)}
               aria-label={t("Status in Binder")}
-              className="w-full"
+              className={INPUT}
               options={STARTS.map((one) => ({
                 value: one,
                 label: binderStatusLabel(one),

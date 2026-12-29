@@ -45,7 +45,7 @@ import { useFaded } from "@scholarkit/editor/lib/fade";
 import { useGrowthGoal } from "@scholarkit/editor/lib/activation";
 import { dragWindow, shortcut } from "@scholarkit/editor/lib/platform";
 import { formatNumber, t, tn } from "@scholarkit/i18n";
-import { openContextMenu, showMenu } from "@scholarkit/menu";
+import { openContextMenu } from "@scholarkit/menu";
 import { AuditView } from "@/components/AuditView";
 import { DeadlineDialog } from "@/components/DeadlineDialog";
 import { DeadlinePanel } from "@/components/DeadlinePanel";
@@ -53,6 +53,7 @@ import { DeadlinesView, keyOf, type DeadlineFilter } from "@/components/Deadline
 import { GradesPanel, GradesView } from "@/components/GradesView";
 import { GradingDialog } from "@/components/GradingDialog";
 import {
+  AddTabs,
   CourseDialog,
   YearDialog,
   YearFields,
@@ -226,16 +227,27 @@ function saveLine(place: DegreeStore["place"], save: OpenDegree["save"]) {
   };
 }
 
+/** What opened the tabs of Add to tracker: its button, or + beside Courses, to add a course. */
+type Adding = "item" | "course";
+
 type OpenDialog =
   | { kind: "deadline"; course: string; id?: string }
-  | { kind: "item"; course: string; id?: string; day: Day; itemKind?: ItemKind }
+  // `adding` shows Add to tracker's tabs, Course and Thesis, on what it opens.
+  | {
+      kind: "item";
+      course: string;
+      id?: string;
+      day: Day;
+      itemKind?: ItemKind;
+      adding?: Adding;
+    }
   | { kind: "remove-item"; course: string; id: string }
   | { kind: "topic"; course: string; id?: string }
   | { kind: "remove-topic"; course: string; id: string }
   | { kind: "score"; course: string; id: string }
-  | { kind: "course"; path?: string }
+  | { kind: "course"; path?: string; adding?: Adding }
   // Planning a thesis: a course's, or a new one without a path.
-  | { kind: "thesis"; path?: string }
+  | { kind: "thesis"; path?: string; adding?: Adding }
   // The phone's sheet with the thesis.
   | { kind: "your-thesis" }
   | { kind: "remove-thesis"; path: string }
@@ -594,8 +606,25 @@ export default function App({
     const monday =
       view === "tracker" ? trackerWeek : view === "week" ? week.monday : null;
     const day = monday !== null && monday !== thisMonday ? monday : today;
-    setDialog(course ? { kind: "item", course, day } : { kind: "course" });
+    setDialog(
+      course
+        ? { kind: "item", course, day, adding: "item" }
+        : { kind: "course", adding: "item" },
+    );
   };
+  /** Add to tracker's tabs; none once a thesis is planned, which is in the list of courses then. */
+  const addTabs = (active: "course" | "thesis") =>
+    dialog && "adding" in dialog && dialog.adding && theses.length === 0 ? (
+      <AddTabs
+        active={active}
+        onSwitch={(tab) => {
+          const adding = dialog.adding;
+          if (tab === "thesis") setDialog({ kind: "thesis", adding });
+          else if (adding === "course") setDialog({ kind: "course", adding });
+          else addItem();
+        }}
+      />
+    ) : undefined;
   const spots = weakSpots(
     filter.course === null
       ? courses
@@ -1055,10 +1084,14 @@ export default function App({
           : undefined
       }
       onReminders={
-        reminders && !phone ? () => setDialog({ kind: "settings" }) : undefined
+        reminders && !phone
+          ? () => setDialog({ kind: "settings", section: "reminders" })
+          : undefined
       }
       onMondayEmail={
-        weekEmail && !phone ? () => setDialog({ kind: "settings" }) : undefined
+        weekEmail && !phone
+          ? () => setDialog({ kind: "settings", section: "reminders" })
+          : undefined
       }
       onImport={() => setDialog({ kind: "import" })}
       onClose={closeSetup}
@@ -1807,23 +1840,7 @@ export default function App({
                             course: current.course === path ? null : path,
                           }));
                         }}
-                        onAdd={(event) => {
-                          const box = event.currentTarget.getBoundingClientRect();
-                          showMenu({
-                            x: box.left,
-                            y: box.bottom + 2,
-                            entries: [
-                              {
-                                label: t("Course…"),
-                                onSelect: () => setDialog({ kind: "course" }),
-                              },
-                              {
-                                label: t("Thesis…"),
-                                onSelect: () => setDialog({ kind: "thesis" }),
-                              },
-                            ],
-                          });
-                        }}
+                        onAdd={() => setDialog({ kind: "course", adding: "course" })}
                         onEdit={(path) => setDialog({ kind: "course", path })}
                         onMenu={courseMenu}
                       />
@@ -2259,6 +2276,7 @@ export default function App({
                   }
                   day={dialog.day}
                   kind={dialog.itemKind}
+                  tabs={addTabs("course")}
                   onClose={() => setDialog(null)}
                   onSave={(path, drafts) => {
                     degree.saveItems(path, drafts, dialog.course);
@@ -2505,6 +2523,7 @@ export default function App({
                       course={course ?? null}
                       first={firstDays(today, thesisPeriod)}
                       today={today}
+                      tabs={addTabs("thesis")}
                       onClose={() => setDialog(null)}
                       onRemove={
                         course?.thesis
@@ -2593,7 +2612,14 @@ export default function App({
                 })()}
               {dialog?.kind === "course" && year && (
                 <CourseDialog
-                  title={editingCourse ? t("Edit course") : t("New course")}
+                  title={
+                    editingCourse
+                      ? t("Edit course")
+                      : addTabs("course")
+                        ? t("Add to tracker")
+                        : t("New course")
+                  }
+                  tabs={addTabs("course")}
                   label={editingCourse ? t("Save") : t("Add course")}
                   initial={
                     editingCourse ?? {
@@ -2990,7 +3016,7 @@ function CourseList({
   period: Span | null;
   filtered: string | null;
   onFilter: (path: string) => void;
-  onAdd: (event: React.MouseEvent) => void;
+  onAdd: () => void;
   onEdit: (path: string) => void;
   onMenu: (event: React.MouseEvent, course: Course) => void;
 }) {
@@ -3004,7 +3030,6 @@ function CourseList({
           type="button"
           aria-label={t("Add course")}
           title={t("Add course")}
-          aria-haspopup="menu"
           onClick={onAdd}
           className="grid size-6 place-items-center rounded-md hover:bg-accent hover:text-foreground"
         >

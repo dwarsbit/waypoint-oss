@@ -99,7 +99,7 @@ export function DeadlineDialog({
             value={course}
             onChange={setCourse}
             aria-label={t("Course")}
-            className="w-full"
+            className={INPUT}
             options={courses.map((entry) => ({
               value: entry.path,
               label: entry.title,
@@ -117,7 +117,7 @@ export function DeadlineDialog({
             value={kind}
             onChange={setKind}
             aria-label={t("Kind")}
-            className="w-full"
+            className={INPUT}
             options={KINDS.map((value) => ({ value, label: kindLabel(value) }))}
           />
         </Field>
@@ -158,7 +158,7 @@ export function DeadlineDialog({
                 value={status}
                 onChange={setStatus}
                 aria-label={t("Status")}
-                className="w-full"
+                className={INPUT}
                 options={STATUSES.map((value) => ({
                   value,
                   label: statusLabel(value),

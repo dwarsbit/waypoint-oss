@@ -582,7 +582,7 @@ export function AddTemplateDialog({
                     aria-label={t("The template's {year} goes to", {
                       year: fit.year.name,
                     })}
-                    className="w-full"
+                    className={INPUT}
                     options={[
                       ...years.map((one) => ({ value: one.folder, label: one.name })),
                       {

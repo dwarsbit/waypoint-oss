@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.25.3 (unreleased)
+
+- **Settings**: Waypoint's own settings stand apart from the ones every app has. **Reminders**, with the Monday email, moved out of **General** and stands with **Calendar** and **Templates**.
+- **Add to tracker**: the dialog has two tabs, **Course** and **Thesis**, until you've planned a thesis. **+** beside **Courses** opens it on **Course**, to add a course.
+- **Fixed**: the lists you choose from in dialogs, such as **Runs from** in **New course**, have their border and padding again.
+- **Fixed**: a window stays open when you cancel choosing a file, such as a file in **Add a template** or **Import a syllabus**.
+- **Fixed**: menus have a thin border again, not a double one.
+
 ## 0.25.2 (2026-12-28)
 
 - **App list**: the list behind Waypoint's icon at the top left shows the main apps and the smaller ones side by side, so it fits on your screen. **Dashboard** opens all your projects, and **Scholarkit home** and **Documentation** open our website.

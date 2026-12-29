@@ -80,7 +80,7 @@ export function TopicDialog({
             value={exam}
             onChange={setExam}
             aria-label={t("Exam")}
-            className="w-full"
+            className={INPUT}
             options={[
               { value: "", label: t("Every exam") },
               ...exams.map((deadline) => ({

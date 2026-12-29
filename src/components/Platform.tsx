@@ -177,7 +177,7 @@ export function PlacementDialog({
                 }
                 placeholder={t("Choose a course")}
                 aria-label={t("Course of {label}", { label: group.label })}
-                className="w-full"
+                className={INPUT}
                 options={[
                   ...courses.map((course) => ({
                     value: course.path,
