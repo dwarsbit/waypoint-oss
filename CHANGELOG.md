@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.26.0 (unreleased)
+## 0.26.0 (2026-12-29)
 
 - **Work in the background**: **Import a syllabus** and **Draft a plan** go on while you do something else, and also when you close Waypoint. A button at the bottom right shows how far they are, and a card says when one is ready. You see the work from your other Scholarkit apps there too. Results wait for you for 7 days.
 - **Settings**: Waypoint's own settings stand apart from the ones every app has. **Reminders**, with the Monday email, moved out of **General** and stands with **Calendar** and **Templates**.
