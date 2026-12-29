@@ -4,6 +4,7 @@ import { Dialog } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
 import { t } from "@scholarkit/i18n";
 import { courseColor, itemLabel } from "@/lib/labels";
+import { ITEM_ICONS } from "./ItemParts";
 import type { ItemDraft } from "@/lib/use-degree";
 import {
   addDays,
@@ -20,6 +21,7 @@ import {
   Field,
   INPUT,
   MoreOptions,
+  Segments,
   TEXTAREA,
   useMoreOptions,
 } from "./Forms";
@@ -33,9 +35,10 @@ const count = (value: string) => {
 };
 
 /**
- * Adds a reading, exercise or lecture to a course, or changes one: its name, course, kind,
- * day and time, how far it is, how long it takes, the deadline it is for and notes. A new
- * one can repeat every week until a day, as lectures do.
+ * Adds a reading, exercise or lecture to a course, or changes one. What it is comes first,
+ * as three buttons, and decides the fields under it: a reading or an exercise asks how many
+ * pages or questions it has, a lecture its time and room and, for a new one, until when it
+ * comes back every week. What few entries need waits under More options.
  */
 export function ItemDialog({
   courses,
@@ -45,7 +48,6 @@ export function ItemDialog({
   kind: startKind = "reading",
   onSave,
   onClose,
-  tabs,
   extra,
 }: {
   courses: Course[];
@@ -59,8 +61,6 @@ export function ItemDialog({
   /** Saves the items: one, or one a week for a repeating new one. */
   onSave: (course: string, drafts: ItemDraft[]) => void;
   onClose: () => void;
-  /** Over the form: Add to tracker's tabs. */
-  tabs?: React.ReactNode;
   /** Left of the buttons, such as Delete. */
   extra?: React.ReactNode;
 }) {
@@ -87,9 +87,8 @@ export function ItemDialog({
 
   return (
     <Dialog title={item ? t("Edit item") : t("Add to tracker")} onClose={onClose}>
-      {tabs}
       <form
-        className="mt-3 grid w-[460px] max-w-full grid-cols-2 gap-3"
+        className="mt-3 grid grid-cols-2 gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           if (!title.trim()) return setProblem(t("Give it a name."));
@@ -138,6 +137,17 @@ export function ItemDialog({
           onSave(course, drafts);
         }}
       >
+        <Segments
+          label={t("Kind")}
+          className="col-span-2"
+          chosen={kind}
+          onChoose={setKind}
+          options={ITEM_KINDS.map((id) => ({
+            id,
+            label: itemLabel(id),
+            icon: ITEM_ICONS[id],
+          }))}
+        />
         <Field label={t("Name")} className="col-span-2">
           <input
             autoFocus
@@ -155,7 +165,7 @@ export function ItemDialog({
             className={INPUT}
           />
         </Field>
-        <Field label={t("Course")}>
+        <Field label={t("Course")} className="col-span-2">
           <Select
             value={course}
             onChange={(next) => {
@@ -169,29 +179,31 @@ export function ItemDialog({
               label: entry.title,
               icon: (
                 <span
-                  className="size-2 rounded-full"
+                  className="size-2 flex-none rounded-full"
                   style={{ background: courseColor(entry.color) }}
                 />
               ),
             }))}
           />
         </Field>
-        <Field label={t("Kind")}>
-          <Select
-            value={kind}
-            onChange={setKind}
-            aria-label={t("Kind")}
-            className={INPUT}
-            options={ITEM_KINDS.map((value) => ({ value, label: itemLabel(value) }))}
-          />
-        </Field>
         <Field label={t("Day")}>
           <DateField value={on} onChange={setOn} className={INPUT} />
         </Field>
-        <MoreOptions open={more} onToggle={toggleMore} />
-        {more && (
+        {counted ? (
+          <Field label={kind === "exercise" ? t("Questions") : t("Pages")}>
+            <input
+              type="number"
+              min={1}
+              inputMode="numeric"
+              value={total}
+              onChange={(event) => setTotal(event.target.value)}
+              placeholder={kind === "exercise" ? "6" : "24"}
+              className={INPUT}
+            />
+          </Field>
+        ) : (
           <>
-            <Field label={t("Time, if any")}>
+            <Field label={t("Time")}>
               <input
                 type="time"
                 value={time}
@@ -199,16 +211,39 @@ export function ItemDialog({
                 className={INPUT}
               />
             </Field>
+            <Field label={t("Where")} className={item ? "col-span-2" : undefined}>
+              <input
+                value={where}
+                maxLength={120}
+                onChange={(event) => setWhere(event.target.value)}
+                placeholder={t("Room C1.12")}
+                className={INPUT}
+              />
+            </Field>
+            {!item && (
+              <Field label={t("Every week until")}>
+                <DateField
+                  value={until}
+                  min={on}
+                  clearable
+                  placeholder={t("Doesn't repeat")}
+                  onChange={setUntil}
+                  className={INPUT}
+                />
+              </Field>
+            )}
+          </>
+        )}
+        <MoreOptions open={more} onToggle={toggleMore} />
+        {more && (
+          <>
             {counted ? (
               <>
-                <Field label={kind === "exercise" ? t("Questions") : t("Pages")}>
+                <Field label={t("Time, if any")}>
                   <input
-                    type="number"
-                    min={1}
-                    inputMode="numeric"
-                    value={total}
-                    onChange={(event) => setTotal(event.target.value)}
-                    placeholder={kind === "exercise" ? "6" : "24"}
+                    type="time"
+                    value={time}
+                    onChange={(event) => setTime(event.target.value)}
                     className={INPUT}
                   />
                 </Field>
@@ -227,44 +262,12 @@ export function ItemDialog({
                 </Field>
               </>
             ) : (
-              <>
-                <Field label={t("Where")}>
-                  <input
-                    value={where}
-                    maxLength={120}
-                    onChange={(event) => setWhere(event.target.value)}
-                    placeholder={t("Room C1.12")}
-                    className={INPUT}
-                  />
-                </Field>
-                <Field label={t("Recording, if any")}>
-                  <input
-                    value={recording}
-                    maxLength={500}
-                    onChange={(event) => setRecording(event.target.value)}
-                    placeholder={t("A link, or yes")}
-                    className={INPUT}
-                  />
-                </Field>
-              </>
-            )}
-            {kind === "reading" && (
-              <BinderPickerField
-                value={binder}
-                start={title}
-                onChange={(ref, work) => {
-                  setBinder(ref);
-                  if (work && !title.trim()) setTitle(work.title);
-                }}
-              />
-            )}
-            {kind === "reading" && !binder && (
-              <Field label={t("DOI or ISBN, if any")}>
+              <Field label={t("Recording, if any")}>
                 <input
-                  value={workId}
-                  maxLength={220}
-                  onChange={(event) => setWorkId(event.target.value)}
-                  placeholder="10.1017/S0140525X12000477"
+                  value={recording}
+                  maxLength={500}
+                  onChange={(event) => setRecording(event.target.value)}
+                  placeholder={t("A link, or yes")}
                   className={INPUT}
                 />
               </Field>
@@ -280,7 +283,10 @@ export function ItemDialog({
                 className={INPUT}
               />
             </Field>
-            <Field label={t("For a deadline")}>
+            <Field
+              label={t("For a deadline")}
+              className={counted ? undefined : "col-span-2"}
+            >
               <Select
                 value={towards}
                 onChange={setTowards}
@@ -300,7 +306,28 @@ export function ItemDialog({
                 ]}
               />
             </Field>
-            {!item && (
+            {kind === "reading" && (
+              <BinderPickerField
+                value={binder}
+                start={title}
+                onChange={(ref, work) => {
+                  setBinder(ref);
+                  if (work && !title.trim()) setTitle(work.title);
+                }}
+              />
+            )}
+            {kind === "reading" && !binder && (
+              <Field label={t("DOI or ISBN, if any")} className="col-span-2">
+                <input
+                  value={workId}
+                  maxLength={220}
+                  onChange={(event) => setWorkId(event.target.value)}
+                  placeholder="10.1017/S0140525X12000477"
+                  className={INPUT}
+                />
+              </Field>
+            )}
+            {!item && counted && (
               <Field
                 label={t("Every week until, if it repeats")}
                 className="col-span-2"

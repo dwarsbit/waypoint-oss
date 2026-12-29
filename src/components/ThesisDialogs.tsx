@@ -94,7 +94,7 @@ export function ThesisDialog({
   /** The days a new thesis starts with. */
   first: Span;
   today: Day;
-  /** Over the form: Add to tracker's tabs. */
+  /** Over the form: what Add to curriculum adds, a course, a thesis or an internship. */
   tabs?: ReactNode;
   onSave: (title: string, draft: ThesisDraft) => void;
   /** Takes the plan off the course. */
@@ -200,7 +200,7 @@ export function ThesisDialog({
         thesis
           ? t("Change your thesis plan")
           : tabs
-            ? t("Add to tracker")
+            ? t("Add to curriculum")
             : t("Plan your thesis")
       }
       onClose={onClose}

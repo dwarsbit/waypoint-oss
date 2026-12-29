@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.0 (unreleased)
+
+- **Add to tracker**: you choose **Reading**, **Exercise** or **Lecture** with three buttons at the top, and the fields under them follow. A reading asks for its pages and an exercise for its questions. A lecture asks for its time and room, and until when it comes back every week. The course has a row of its own, so its name is no longer cut off. Planning a thesis moved to **Add to curriculum**.
+- **Curriculum**: the list of courses in the sidebar is now called **Curriculum**. **+** beside it opens **Add to curriculum**, with **Course**, **Thesis** and **Internship** as buttons at the top. A course's subject for Practice in Primer is under **More options**.
+- **Internship**: you can add an internship, with where it is, its first and last day and a color. **More options** holds how many days a week it takes, who supervises it and the day its report is due, which becomes a deadline. It stands in the list with its place and runs on its own days. **Plan my week** doesn't count its days a week yet.
+
 ## 0.26.0 (2026-12-29)
 
 - **Work in the background**: **Import a syllabus** and **Draft a plan** go on while you do something else, and also when you close Waypoint. A button at the bottom right shows how far they are, and a card says when one is ready. You see the work from your other Scholarkit apps there too. Results wait for you for 7 days.

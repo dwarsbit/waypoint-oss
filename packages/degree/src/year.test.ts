@@ -8,6 +8,7 @@ import {
   isBehind,
   isDay,
   isGraded,
+  newCourse,
   readCourse,
   readMinutes,
   writeMinutes,
@@ -704,5 +705,99 @@ describe("what Waypoint works out", () => {
       "Day",
       "Late",
     ]);
+  });
+});
+
+describe("an internship", () => {
+  const source = `---
+title: Research internship
+color: orange
+---
+
+## Deadlines
+
+### Internship report
+
+- Kind: hand-in
+- Due: 2027-06-25
+- Status: not started
+
+## Internship
+
+- Where: Donders Institute
+- Starts: 2027-02-08
+- Ends: 2027-06-25
+- Days a week: 4
+- Supervisor: Dr. Bakker
+- Desk: 2.14
+
+Bring the signed agreement on the first day.
+
+## Reflections
+
+Week 1 went well.
+`;
+
+  it("reads its place, days, days a week and supervisor", () => {
+    const course = readCourse("Y/Research internship.md", source);
+    expect(course.internship).toEqual({
+      where: "Donders Institute",
+      starts: "2027-02-08",
+      ends: "2027-06-25",
+      days: 4,
+      supervisor: "Dr. Bakker",
+      notes: "Bring the signed agreement on the first day.",
+      otherLines: ["- Desk: 2.14"],
+    });
+    expect(course.deadlines.map((one) => one.title)).toEqual(["Internship report"]);
+  });
+
+  it("writes the file back as it was, with what it doesn't know", () => {
+    const course = readCourse("Y/Research internship.md", source);
+    expect(writeCourse(course)).toBe(source);
+  });
+
+  it("writes a new internship right after Deadlines", () => {
+    const course = {
+      ...newCourse("Y/Internship.md", "Internship", "teal" as const),
+      internship: {
+        where: "",
+        starts: "2027-02-08",
+        ends: "2027-04-30",
+        days: null,
+        supervisor: "",
+        notes: "",
+        otherLines: [],
+      },
+    };
+    const written = writeCourse(course);
+    expect(written).toContain(
+      "## Deadlines\n\n## Internship\n\n- Starts: 2027-02-08\n- Ends: 2027-04-30\n",
+    );
+    expect(readCourse(course.path, written).internship).toEqual(course.internship);
+  });
+
+  it("leaves a section of that name without days as it is", () => {
+    const own = "## Deadlines\n\n## Internship\n\nStill looking for a place.\n";
+    const course = readCourse("Y/Course.md", own);
+    expect(course.internship).toBeUndefined();
+    expect(writeCourse(course)).toContain(
+      "## Internship\n\nStill looking for a place.",
+    );
+  });
+
+  it("runs on its own days, whatever its periods are", () => {
+    const year = readYear("Y", YEAR)!;
+    const course = readCourse("Y/Research internship.md", source);
+    expect(courseSpan(course, year)).toEqual({
+      starts: "2027-02-08",
+      ends: "2027-06-25",
+    });
+    expect(runsIn(course, year, { starts: "2027-06-20", ends: "2027-06-26" })).toBe(
+      true,
+    );
+    expect(runsIn(course, year, { starts: "2027-01-04", ends: "2027-01-10" })).toBe(
+      false,
+    );
   });
 });

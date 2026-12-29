@@ -34,6 +34,7 @@ import {
   type Meeting,
   type Thesis,
 } from "./thesis";
+import { readInternship, writeInternship, type Internship } from "./internship";
 
 export {
   addDays,
@@ -420,6 +421,8 @@ export interface Course {
   otherSittings?: string;
   /** The plan of the thesis it is; null or absent for any other course. */
   thesis?: Thesis | null;
+  /** The internship it is; null or absent for any other course. */
+  internship?: Internship | null;
 }
 
 /**
@@ -485,6 +488,7 @@ export type CourseSection =
   | { kind: "thesis" }
   | { kind: "chapters" }
   | { kind: "meetings" }
+  | { kind: "internship" }
   | { kind: "other"; text: string };
 
 export type ItemKind = "reading" | "exercise" | "lecture";
@@ -1361,6 +1365,7 @@ export function readCourse(path: string, source: string): Course {
   let sittings: Sitting[] = [];
   let otherSittings: string[] = [];
   let thesis: Thesis | null = null;
+  let internship: Internship | null = null;
   const sections: CourseSection[] = [];
   if (first >= 0) {
     const starts = lines.flatMap((line, i) =>
@@ -1376,6 +1381,8 @@ export function readCourse(path: string, source: string): Course {
     // Chapters and Meetings are Waypoint's only in a course with a thesis.
     const thesisAt = starts.findIndex((at) => nameAt(at) === "thesis");
     if (thesisAt >= 0) thesis = readThesis(bodyAt(thesisAt));
+    const internshipAt = starts.findIndex((at) => nameAt(at) === "internship");
+    if (internshipAt >= 0) internship = readInternship(bodyAt(internshipAt));
     starts.forEach((at, n) => {
       const body = bodyAt(n);
       const name = nameAt(at);
@@ -1399,6 +1406,8 @@ export function readCourse(path: string, source: string): Course {
         sections.push({ kind: "week-plan" });
       } else if (thesis && n === thesisAt) {
         sections.push({ kind: "thesis" });
+      } else if (internship && n === internshipAt) {
+        sections.push({ kind: "internship" });
       } else if (
         thesis &&
         name === "chapters" &&
@@ -1455,6 +1464,7 @@ export function readCourse(path: string, source: string): Course {
     ...(sittings.length > 0 ? { sittings } : {}),
     ...(otherSittings.length > 0 ? { otherSittings: otherSittings.join("\n") } : {}),
     ...(thesis ? { thesis } : {}),
+    ...(internship ? { internship } : {}),
   };
 }
 
@@ -1563,6 +1573,11 @@ export function writeCourse(course: Course): string {
       else if (at >= 0) after = at;
     }
   }
+  // An internship's own section, right after Deadlines.
+  if (course.internship && !order.some((one) => one.kind === "internship"))
+    order.splice(order.findIndex((one) => one.kind === "deadlines") + 1, 0, {
+      kind: "internship",
+    });
   // Topics once it has one, after Tracker, or after Deadlines without one.
   if (
     (course.topics.length > 0 || course.otherTopics) &&
@@ -1602,6 +1617,8 @@ export function writeCourse(course: Course): string {
             ...(course.otherSittings ? [course.otherSittings] : []),
           ].join("\n"),
         );
+    } else if (section.kind === "internship") {
+      if (course.internship) parts.push(writeInternship(course.internship));
     } else if (section.kind === "thesis") {
       if (thesis) parts.push(writeThesis(thesis));
     } else if (section.kind === "chapters") {
@@ -1753,6 +1770,9 @@ export function coursesOf(pages: Record<string, string>, folder: string): Course
  * last, or the whole year when it has none, or names a period the year hasn't.
  */
 export function courseSpan(course: Course, year: Year): Span {
+  // An internship runs on its own days, whatever the year's periods are.
+  if (course.internship)
+    return { starts: course.internship.starts, ends: course.internship.ends };
   if (!course.periods) return year;
   const from = year.periods.find((period) => period.name === course.periods!.from);
   const to = year.periods.find((period) => period.name === course.periods!.to);

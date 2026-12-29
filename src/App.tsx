@@ -11,6 +11,7 @@ import {
 import {
   BookPlus,
   BookText,
+  BriefcaseBusiness,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
@@ -18,6 +19,7 @@ import {
   FileUp,
   GraduationCap,
   LayoutTemplate,
+  LibraryBig,
   ListChecks,
   MonitorSmartphone,
   PanelLeft,
@@ -51,7 +53,7 @@ import { cn } from "@scholarkit/editor/lib/cn";
 import { useFaded } from "@scholarkit/editor/lib/fade";
 import { useGrowthGoal } from "@scholarkit/editor/lib/activation";
 import { dragWindow, shortcut } from "@scholarkit/editor/lib/platform";
-import { formatNumber, t, tn } from "@scholarkit/i18n";
+import { formatNumber, msg, t, tn } from "@scholarkit/i18n";
 import { openContextMenu } from "@scholarkit/menu";
 import { AuditView } from "@/components/AuditView";
 import { DeadlineDialog } from "@/components/DeadlineDialog";
@@ -59,9 +61,10 @@ import { DeadlinePanel } from "@/components/DeadlinePanel";
 import { DeadlinesView, keyOf, type DeadlineFilter } from "@/components/DeadlinesView";
 import { GradesPanel, GradesView } from "@/components/GradesView";
 import { GradingDialog } from "@/components/GradingDialog";
+import { InternshipDialog } from "@/components/InternshipDialog";
 import {
-  AddTabs,
   CourseDialog,
+  Segments,
   YearDialog,
   YearFields,
   type PeriodRow,
@@ -235,27 +238,34 @@ function saveLine(place: DegreeStore["place"], save: OpenDegree["save"]) {
   };
 }
 
-/** What opened the tabs of Add to tracker: its button, or + beside Courses, to add a course. */
-type Adding = "item" | "course";
+/** What Add to curriculum adds: each is a dialog of its own, with the others a click away. */
+type CurriculumKind = "course" | "thesis" | "internship";
+const CURRICULUM_KINDS: Array<{ id: CurriculumKind; label: string; icon: LucideIcon }> =
+  [
+    { id: "course", label: msg("Course"), icon: LibraryBig },
+    { id: "thesis", label: msg("Thesis"), icon: BookText },
+    { id: "internship", label: msg("Internship"), icon: BriefcaseBusiness },
+  ];
 
 type OpenDialog =
   | { kind: "deadline"; course: string; id?: string }
-  // `adding` shows Add to tracker's tabs, Course and Thesis, on what it opens.
   | {
       kind: "item";
       course: string;
       id?: string;
       day: Day;
       itemKind?: ItemKind;
-      adding?: Adding;
     }
   | { kind: "remove-item"; course: string; id: string }
   | { kind: "topic"; course: string; id?: string }
   | { kind: "remove-topic"; course: string; id: string }
   | { kind: "score"; course: string; id: string }
-  | { kind: "course"; path?: string; adding?: Adding }
+  // `adding` shows what Add to curriculum adds, over the form: a course, a thesis or an internship.
+  | { kind: "course"; path?: string; adding?: boolean }
   // Planning a thesis: a course's, or a new one without a path.
-  | { kind: "thesis"; path?: string; adding?: Adding }
+  | { kind: "thesis"; path?: string; adding?: boolean }
+  // An internship: a course's, or a new one without a path.
+  | { kind: "internship"; path?: string; adding?: boolean }
   // The phone's sheet with the thesis.
   | { kind: "your-thesis" }
   | { kind: "remove-thesis"; path: string }
@@ -631,25 +641,35 @@ export default function App({
     const monday =
       view === "tracker" ? trackerWeek : view === "week" ? week.monday : null;
     const day = monday !== null && monday !== thisMonday ? monday : today;
+    // Without a course there is nothing to add it to yet: the first course comes first.
     setDialog(
-      course
-        ? { kind: "item", course, day, adding: "item" }
-        : { kind: "course", adding: "item" },
+      course ? { kind: "item", course, day } : { kind: "course", adding: true },
     );
   };
-  /** Add to tracker's tabs; none once a thesis is planned, which is in the list of courses then. */
-  const addTabs = (active: "course" | "thesis") =>
-    dialog && "adding" in dialog && dialog.adding && theses.length === 0 ? (
-      <AddTabs
-        active={active}
-        onSwitch={(tab) => {
-          const adding = dialog.adding;
-          if (tab === "thesis") setDialog({ kind: "thesis", adding });
-          else if (adding === "course") setDialog({ kind: "course", adding });
-          else addItem();
-        }}
+  /**
+   * What Add to curriculum adds, over its form: a course, a thesis or an internship. No
+   * thesis once one is planned, which is in the list then.
+   */
+  const addKinds = (active: CurriculumKind) =>
+    dialog && "adding" in dialog && dialog.adding ? (
+      <Segments
+        label={t("Kind")}
+        className="mt-3"
+        chosen={active}
+        onChoose={(kind) => setDialog({ kind, adding: true })}
+        options={CURRICULUM_KINDS.filter(
+          (one) => one.id !== "thesis" || theses.length === 0,
+        ).map((one) => ({ ...one, label: t(one.label) }))}
       />
     ) : undefined;
+  /** Changes a course: an internship in its own form. */
+  const editCourse = (path: string) =>
+    setDialog({
+      kind: courses.find((course) => course.path === path)?.internship
+        ? "internship"
+        : "course",
+      path,
+    });
   const spots = weakSpots(
     filter.course === null
       ? courses
@@ -843,11 +863,20 @@ export default function App({
           ]
         : []),
       "separator",
+      ...(course.internship
+        ? []
+        : [
+            {
+              label: course.thesis
+                ? t("Change the thesis plan…")
+                : t("Plan as a thesis…"),
+              onSelect: () => setDialog({ kind: "thesis", path }),
+            },
+          ]),
       {
-        label: course.thesis ? t("Change the thesis plan…") : t("Plan as a thesis…"),
-        onSelect: () => setDialog({ kind: "thesis", path }),
+        label: course.internship ? t("Edit internship…") : t("Edit course…"),
+        onSelect: () => editCourse(path),
       },
-      { label: t("Edit course…"), onSelect: () => setDialog({ kind: "course", path }) },
       {
         label: t("Delete course…"),
         destructive: true,
@@ -1895,8 +1924,8 @@ export default function App({
                             course: current.course === path ? null : path,
                           }));
                         }}
-                        onAdd={() => setDialog({ kind: "course", adding: "course" })}
-                        onEdit={(path) => setDialog({ kind: "course", path })}
+                        onAdd={() => setDialog({ kind: "course", adding: true })}
+                        onEdit={editCourse}
                         onMenu={courseMenu}
                       />
                     )}
@@ -2331,7 +2360,6 @@ export default function App({
                   }
                   day={dialog.day}
                   kind={dialog.itemKind}
-                  tabs={addTabs("course")}
                   onClose={() => setDialog(null)}
                   onSave={(path, drafts) => {
                     degree.saveItems(path, drafts, dialog.course);
@@ -2568,7 +2596,7 @@ export default function App({
                       course={course ?? null}
                       first={firstDays(today, thesisPeriod)}
                       today={today}
-                      tabs={addTabs("thesis")}
+                      tabs={addKinds("thesis")}
                       onClose={() => setDialog(null)}
                       onRemove={
                         course?.thesis
@@ -2655,16 +2683,77 @@ export default function App({
                     )
                   );
                 })()}
+              {dialog?.kind === "internship" &&
+                year &&
+                (() => {
+                  const course =
+                    courses.find((one) => one.path === dialog.path) ?? null;
+                  return (
+                    <InternshipDialog
+                      course={course}
+                      first={firstDays(today, period ?? currentPeriod(year, today))}
+                      color={nextColor(courses)}
+                      tabs={addKinds("internship")}
+                      onClose={() => setDialog(null)}
+                      onSave={(title, color, internship, report) => {
+                        const periods = periodsFor(
+                          year,
+                          internship.starts,
+                          internship.ends,
+                        );
+                        const path =
+                          course?.path ??
+                          degree.addCourse(year.folder, title, color, periods);
+                        degree.changeCourse(path, (now) => ({
+                          ...now,
+                          title,
+                          color,
+                          periods,
+                          internship,
+                        }));
+                        if (report)
+                          degree.saveDeadline(path, {
+                            title: t("Internship report"),
+                            kind: "hand-in",
+                            due: report,
+                            time: null,
+                            weight: "",
+                            status: "not-started",
+                            length: "",
+                            handIn: "",
+                            notes: "",
+                            steps: [],
+                            otherLines: [],
+                            otherPlanLines: [],
+                          });
+                        setDialog(null);
+                      }}
+                      extra={
+                        course && (
+                          <button
+                            type="button"
+                            className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+                            onClick={() =>
+                              setDialog({ kind: "remove-course", path: course.path })
+                            }
+                          >
+                            {t("Delete internship")}
+                          </button>
+                        )
+                      }
+                    />
+                  );
+                })()}
               {dialog?.kind === "course" && year && (
                 <CourseDialog
                   title={
                     editingCourse
                       ? t("Edit course")
-                      : addTabs("course")
-                        ? t("Add to tracker")
+                      : dialog.adding
+                        ? t("Add to curriculum")
                         : t("New course")
                   }
-                  tabs={addTabs("course")}
+                  tabs={addKinds("course")}
                   label={editingCourse ? t("Save") : t("Add course")}
                   initial={
                     editingCourse ?? {
@@ -3073,13 +3162,13 @@ function CourseList({
   const now = (course: Course) => !period || runsIn(course, year, period);
   const sorted = [...courses.filter(now), ...courses.filter((course) => !now(course))];
   return (
-    <section className="mt-4 flex min-h-0 flex-1 flex-col" aria-label={t("Courses")}>
+    <section className="mt-4 flex min-h-0 flex-1 flex-col" aria-label={t("Curriculum")}>
       <div className="flex h-7 flex-none items-center px-2 text-xs text-muted-foreground">
-        <span className="flex-1">{t("Courses")}</span>
+        <span className="flex-1">{t("Curriculum")}</span>
         <button
           type="button"
-          aria-label={t("Add course")}
-          title={t("Add course")}
+          aria-label={t("Add to curriculum")}
+          title={t("Add to curriculum")}
           onClick={onAdd}
           className="grid size-6 place-items-center rounded-md hover:bg-accent hover:text-foreground"
         >
@@ -3110,18 +3199,20 @@ function CourseList({
               <span className="min-w-12 truncate" title={course.title}>
                 {course.title}
               </span>
-              {course.periods && (
+              {(course.internship?.where || course.periods) && (
                 <span className="ml-auto min-w-0 shrink-[999] truncate text-2xs text-muted-foreground group-hover:invisible">
-                  {course.periods.from === course.periods.to
-                    ? course.periods.from
-                    : t("{from} to {to}", { ...course.periods })}
+                  {course.internship?.where
+                    ? course.internship.where
+                    : course.periods!.from === course.periods!.to
+                      ? course.periods!.from
+                      : t("{from} to {to}", { ...course.periods! })}
                 </span>
               )}
             </button>
             <button
               type="button"
               aria-label={t("Edit {course}", { course: course.title })}
-              title={t("Edit course")}
+              title={course.internship ? t("Edit internship") : t("Edit course")}
               onClick={() => onEdit(course.path)}
               className="absolute top-0.5 right-1 grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100"
             >

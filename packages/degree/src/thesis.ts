@@ -251,7 +251,7 @@ const roundLines = (round: Round, draft: string) => [
 ];
 
 /** A list, then paragraphs: `take` reads a line of the list, and gives false for one it can't. */
-function readList(
+export function readList(
   lines: string[],
   take: (key: string, value: string) => boolean,
 ): { notes: string; otherLines: string[] } {

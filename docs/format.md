@@ -424,6 +424,37 @@ defense, are ordinary deadlines of the course. Lines Waypoint doesn't know
 are kept as written, and in a course without a thesis so are sections named
 Chapters and Meetings.
 
+### Internship
+
+A course with an `## Internship` section that says its first and last day
+is an internship: it runs on those days, whatever its `periods` are.
+
+```markdown
+## Internship
+
+- Where: Donders Institute
+- Starts: 2027-02-08
+- Ends: 2027-06-25
+- Days a week: 4
+- Supervisor: Dr. Bakker
+
+Anything you like about the internship: Waypoint keeps it.
+```
+
+| Line          | What it is                                           |
+| ------------- | ---------------------------------------------------- |
+| `Where`       | The company or organization. Optional.               |
+| `Starts`      | The first day.                                       |
+| `Ends`        | The last day, on or after the first.                 |
+| `Days a week` | How many days a week it takes, `1` to `7`. Optional. |
+| `Supervisor`  | Who supervises it there. Optional.                   |
+
+Waypoint writes the section after `## Deadlines`, and sets `periods` to the
+periods of the year those days touch. Its report, when it has one, is an
+ordinary deadline of the course. Lines Waypoint doesn't know and what comes
+after the list are kept as written. Without `Starts` and `Ends` the section
+is kept as any other section of the course.
+
 A course with a thesis writes these sections after `## Deadlines`. It writes `## Tracker` after `## Deadlines`, and only once it has
 an item, `## Topics` after them, only once it has a topic, and
 `## Week plan` last, only while something is planned. Other `##` sections

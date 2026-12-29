@@ -703,3 +703,32 @@ describe("versions", () => {
     expect(templateAddress("cog-neuro.zip")).toBeNull();
   });
 });
+
+describe("an internship in a template", () => {
+  it("leaves the student's place and days out", () => {
+    const path = "2026–27/Internship.md";
+    const source = `---
+title: Internship
+color: orange
+---
+
+## Deadlines
+
+### Internship report
+
+- Kind: hand-in
+- Due: 2027-06-25
+
+## Internship
+
+- Where: Donders Institute
+- Starts: 2027-02-08
+- Ends: 2027-06-25
+`;
+    const { template } = makeTemplate({ ...TEACHER, [path]: source }, [path], INFO, {
+      newId: ids(),
+    });
+    expect(template[path]).toContain("### Internship report");
+    expect(template[path]).not.toMatch(/^## Internship$|Donders/m);
+  });
+});

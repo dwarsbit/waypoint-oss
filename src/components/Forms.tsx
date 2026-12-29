@@ -1,6 +1,6 @@
 import { DateField } from "@scholarkit/editor/components/DateField";
 import { useState, type ReactNode } from "react";
-import { Check, ChevronRight, X } from "lucide-react";
+import { Check, ChevronRight, X, type LucideIcon } from "lucide-react";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
@@ -46,31 +46,70 @@ export function Field({
   );
 }
 
-/** The tabs of Add to tracker: something for a course, or a thesis to plan. */
-export function AddTabs({
-  active,
-  onSwitch,
+/** One of a few things a form can add, such as a reading, an exercise or a lecture. */
+export interface Segment<T extends string> {
+  id: T;
+  label: string;
+  icon: LucideIcon;
+}
+
+/**
+ * What a form adds, as buttons in a row over its fields: the choice that decides which
+ * fields follow. The arrow keys move the choice, as in any group of radio buttons.
+ */
+export function Segments<T extends string>({
+  label,
+  options,
+  chosen,
+  onChoose,
+  className,
 }: {
-  active: "course" | "thesis";
-  onSwitch: (tab: "course" | "thesis") => void;
+  /** What the choice is, for a screen reader. */
+  label: string;
+  options: Array<Segment<T>>;
+  chosen: T;
+  onChoose: (id: T) => void;
+  className?: string;
 }) {
   return (
-    <div role="tablist" className="mt-2 flex gap-1 border-b">
-      {(["course", "thesis"] as const).map((one) => (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn("flex gap-0.5 rounded-lg bg-muted p-0.5", className)}
+      onKeyDown={(event) => {
+        const step =
+          event.key === "ArrowRight" || event.key === "ArrowDown"
+            ? 1
+            : event.key === "ArrowLeft" || event.key === "ArrowUp"
+              ? -1
+              : 0;
+        if (!step) return;
+        event.preventDefault();
+        const at = options.findIndex((one) => one.id === chosen);
+        const next = options[(at + step + options.length) % options.length];
+        onChoose(next.id);
+        const buttons =
+          event.currentTarget.querySelectorAll<HTMLElement>("[role=radio]");
+        buttons[options.indexOf(next)]?.focus();
+      }}
+    >
+      {options.map((one) => (
         <button
-          key={one}
+          key={one.id}
           type="button"
-          role="tab"
-          aria-selected={active === one}
-          onClick={() => active !== one && onSwitch(one)}
+          role="radio"
+          aria-checked={chosen === one.id}
+          tabIndex={chosen === one.id ? 0 : -1}
+          onClick={() => chosen !== one.id && onChoose(one.id)}
           className={cn(
-            "-mb-px border-b-2 px-2 py-1.5 text-[13px]",
-            active === one
-              ? "border-primary font-medium text-foreground"
-              : "border-transparent text-muted-foreground hover:text-foreground",
+            "inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-1.5 text-[13px]",
+            chosen === one.id
+              ? "bg-background font-medium text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]"
+              : "text-muted-foreground hover:text-foreground",
           )}
         >
-          {one === "course" ? t("Course") : t("Thesis")}
+          <one.icon className="size-3.5 flex-none" aria-hidden />
+          <span className="truncate">{one.label}</span>
         </button>
       ))}
     </div>
@@ -227,7 +266,7 @@ export function CourseDialog({
   template?: { name: string; updates: boolean };
   /** The year's periods, by name: the course runs over some of them, or all year. */
   periods: string[];
-  /** Over the form: Add to tracker's tabs. */
+  /** Over the form: what Add to curriculum adds, a course, a thesis or an internship. */
   tabs?: ReactNode;
   onSave: (
     title: string,
@@ -249,6 +288,8 @@ export function CourseDialog({
   const [subject, setSubject] = useState(initial.subject ?? null);
   const [updates, setUpdates] = useState(template?.updates);
   const [problem, setProblem] = useState<string | null>(null);
+  // The subject is seldom changed: it waits under More options, open for a course that exists.
+  const [more, toggleMore] = useMoreOptions(Boolean(initial.title));
   const options = [
     { value: ALL_YEAR, label: t("All year") },
     ...periods.map((name) => ({ value: name, label: name })),
@@ -279,12 +320,6 @@ export function CourseDialog({
             className={INPUT}
           />
         </Field>
-        <div>
-          <span className="mb-1 block text-xs font-medium text-muted-foreground">
-            {t("Color")}
-          </span>
-          <ColorPicker value={color} onChange={setColor} />
-        </div>
         {periods.length > 0 && (
           <div className="grid grid-cols-2 gap-2">
             <Field label={t("Runs from")}>
@@ -319,18 +354,32 @@ export function CourseDialog({
             )}
           </div>
         )}
-        <Field label={t("Subject, for Practice in Primer")}>
-          <Select
-            value={subject ?? ""}
-            onChange={(next) => setSubject(next ? (next as QuizSubject) : null)}
-            aria-label={t("Subject, for Practice in Primer")}
-            className={INPUT}
-            options={[
-              { value: "", label: t("From the course's name") },
-              ...SUBJECTS.map((one) => ({ value: one, label: t(SUBJECT_LABELS[one]) })),
-            ]}
-          />
-        </Field>
+        <div>
+          <span className="mb-1 block text-xs font-medium text-muted-foreground">
+            {t("Color")}
+          </span>
+          <ColorPicker value={color} onChange={setColor} />
+        </div>
+        <div className="grid">
+          <MoreOptions open={more} onToggle={toggleMore} />
+        </div>
+        {more && (
+          <Field label={t("Subject, for Practice in Primer")}>
+            <Select
+              value={subject ?? ""}
+              onChange={(next) => setSubject(next ? (next as QuizSubject) : null)}
+              aria-label={t("Subject, for Practice in Primer")}
+              className={INPUT}
+              options={[
+                { value: "", label: t("From the course's name") },
+                ...SUBJECTS.map((one) => ({
+                  value: one,
+                  label: t(SUBJECT_LABELS[one]),
+                })),
+              ]}
+            />
+          </Field>
+        )}
         {template && (
           <label className="flex items-start gap-2.5 text-[13px]">
             <input
