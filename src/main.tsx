@@ -74,6 +74,7 @@ async function start() {
     { accountBinderSource, setBinderSource },
     { serverBinderWriter, setBinderWriter },
     { holdTab, openTab, serverDocumentSource, setDocumentSource },
+    { connectTasks, startTask },
   ] = await Promise.all([
     import("./App"),
     import("./components/Desktop"),
@@ -91,6 +92,7 @@ async function start() {
     import("@scholarkit/editor/references/binders"),
     import("./lib/binder-writes"),
     import("./lib/documents"),
+    import("@scholarkit/account-menu"),
   ]);
   const { DOWNLOAD_URL, updater } = updates;
   // The browser build says when a newer one is served (development builds have no name).
@@ -129,11 +131,7 @@ async function start() {
       // The demo has no account: work-back plans and reading a syllabus ask only on a
       // development server, to try them out.
       ask={import.meta.env.DEV ? assistantTurn() : undefined}
-      read={
-        import.meta.env.DEV
-          ? (request) => new WaypointServer(browserTransport).importSyllabus(request)
-          : undefined
-      }
+      work={import.meta.env.DEV ? startTask : undefined}
       feed={
         import.meta.env.DEV
           ? feedControl(new WaypointServer(browserTransport), "demo")
@@ -174,6 +172,7 @@ async function start() {
     );
     setBinderWriter(serverBinderWriter(server));
     setDocumentSource(serverDocumentSource(server, openTab, holdTab));
+    connectTasks(server.tasks(true));
   }
 
   // The desktop app checks for a new version soon after it starts, and once a day after that.

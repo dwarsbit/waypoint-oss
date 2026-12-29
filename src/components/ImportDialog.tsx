@@ -1,22 +1,26 @@
 import { DateField } from "@scholarkit/editor/components/DateField";
 import { useRef, useState } from "react";
-import { useAccountPlan, useUpgrade } from "@scholarkit/account-menu";
+import { taskProblem, useAccountPlan, useUpgrade } from "@scholarkit/account-menu";
+import { ServerError } from "@scholarkit/editor/lib/account";
+import { planNeedsPlan } from "@/lib/plan";
 import {
   CalendarDays,
   FileText,
   GraduationCap,
   Link2,
+  LoaderCircle,
   ListChecks,
   Presentation,
   Sparkles,
   Upload,
 } from "lucide-react";
-import type {
-  WaypointImportRequest,
-  WaypointImportResponse,
-  Syllabus,
-} from "@scholarkit/contracts";
-import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
+import type { WaypointImportRequest, Syllabus } from "@scholarkit/contracts";
+import {
+  BUTTON,
+  Dialog,
+  PRIMARY_BUTTON,
+  messageOf,
+} from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { toBase64 } from "@scholarkit/editor/lib/project-doc";
@@ -47,11 +51,6 @@ import { INPUT } from "./Forms";
 
 /** The largest PDF the server reads. */
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
-
-/** Reads a guide on the server: a PDF or a link. None where there is no account. */
-export type Importer = (
-  request: WaypointImportRequest,
-) => Promise<WaypointImportResponse>;
 
 /** Where the rows go: a course of the year, or a new one. */
 export type ImportTarget =
@@ -125,8 +124,8 @@ function periodOf(year: Year, syllabus: Syllabus): string | null {
 
 /**
  * Import a syllabus: a PDF or a link the assistant reads on our server (Plus and Pro), or a
- * calendar file read here (every plan). Reading a guide takes a minute or two: the dialog closes
- * and a toast says when it is done. What was found comes in tabs to tick, and nothing is added
+ * calendar file read here (every plan). Reading a guide takes a minute or two, in the background:
+ * the dialog closes, and the tray says when it is done. What was found comes in tabs to tick, and nothing is added
  * until the person confirms.
  */
 export function ImportDialog({
@@ -144,8 +143,8 @@ export function ImportDialog({
   course: string | null;
   /** What the assistant found in a guide, to check. */
   found?: FoundSyllabus;
-  /** Reads a guide, after this dialog closes. None where there is no account. */
-  onRead?: (guide: Guide) => void;
+  /** Starts reading a guide, in the background. None where there is no account. */
+  onRead?: (guide: Guide) => Promise<void>;
   /** `credits`: what the guide says the course is worth. */
   onAdd: (target: ImportTarget, rows: ImportRow[], credits: number | null) => void;
   onClose: () => void;
@@ -154,13 +153,14 @@ export function ImportDialog({
   const [problem, setProblem] = useState<string | null>(null);
   const [link, setLink] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [starting, setStarting] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
   const upgrade = useUpgrade();
   const plan = useAccountPlan();
   const included = plan === "plus" || plan === "pro";
 
-  const ask = (guide: Guide) => {
+  const ask = async (guide: Guide) => {
     if (!onRead)
       return setProblem(
         t(
@@ -168,7 +168,19 @@ export function ImportDialog({
         ),
       );
     if (plan === "free" && upgrade) return upgrade(importOffer());
-    onRead(guide);
+    setProblem(null);
+    setStarting(true);
+    try {
+      await onRead(guide);
+    } catch (error) {
+      setStarting(false);
+      if (planNeedsPlan(error) && upgrade) return upgrade(importOffer());
+      setProblem(
+        error instanceof ServerError
+          ? taskProblem({ problem: error })
+          : messageOf(error),
+      );
+    }
   };
 
   const openFile = async (chosen: File) => {
@@ -188,7 +200,7 @@ export function ImportDialog({
         t("This PDF is larger than 20 MB. Try a link to the course page."),
       );
     const data = toBase64(new Uint8Array(await chosen.arrayBuffer()));
-    ask({ source: { kind: "pdf", name: chosen.name, data }, name: chosen.name });
+    await ask({ source: { kind: "pdf", name: chosen.name, data }, name: chosen.name });
   };
 
   const openLink = () => {
@@ -200,7 +212,7 @@ export function ImportDialog({
     } catch {
       return setProblem(t("That doesn't look like a link."));
     }
-    ask({ source: { kind: "link", url: address.href }, name: address.host });
+    void ask({ source: { kind: "link", url: address.href }, name: address.host });
   };
 
   return (
@@ -216,7 +228,7 @@ export function ImportDialog({
           onClose={onClose}
         />
       ) : (
-        <div className="import import-start mt-3 space-y-3">
+        <fieldset disabled={starting} className="import import-start mt-3 space-y-3">
           <button
             type="button"
             onClick={() => file.current?.click()}
@@ -306,7 +318,13 @@ export function ImportDialog({
               </span>
             </p>
           )}
-        </div>
+          {starting && (
+            <p className="flex items-center gap-2 text-muted-foreground" role="status">
+              <LoaderCircle className="size-4 animate-spin" aria-hidden />
+              {t("Starting…")}
+            </p>
+          )}
+        </fieldset>
       )}
     </Dialog>
   );
@@ -390,9 +408,11 @@ function Review({
               >
                 {source.name}
               </span>
-              <span className="block text-xs text-muted-foreground">
-                {source.detail}
-              </span>
+              {source.detail && (
+                <span className="block text-xs text-muted-foreground">
+                  {source.detail}
+                </span>
+              )}
             </span>
           </div>
           <label className="block">

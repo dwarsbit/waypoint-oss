@@ -1,8 +1,8 @@
 import { DateField } from "@scholarkit/editor/components/DateField";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, Sparkles } from "lucide-react";
-import type { SendTurn } from "@scholarkit/assistant";
 import {
+  type TaskPlace,
   moreAssistantOffer,
   useAccountPlan,
   useBuyCredits,
@@ -11,28 +11,35 @@ import {
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { currentLanguage, t, tn } from "@scholarkit/i18n";
-import { longDay } from "@/lib/labels";
-import { draftPlan, planNeedsPlan, planUsedUp, planProblem } from "@/lib/plan";
+import {
+  planNeedsPlan,
+  planProblem,
+  planTask,
+  planUsedUp,
+  type StartWork,
+} from "@/lib/plan";
 import { isDay, type Course, type Day, type Deadline, type Step } from "@/lib/year";
 import { planOffer } from "@/lib/upgrade-offers";
 import { BOX } from "./Forms";
 
 type Stage =
-  | { kind: "writing" }
+  | { kind: "starting" }
   | { kind: "failed"; problem: string; plans?: boolean; usedUp?: boolean }
   | { kind: "review"; steps: Array<Step & { include: boolean }> };
 
 /**
- * Draft a work-back plan: the assistant suggests the steps towards a deadline, each with the
- * day it should be done by, and the person changes, unticks or keeps them before they are
- * added to the plan.
+ * Draft a work-back plan: the assistant suggests the steps towards a deadline, each with the day
+ * it should be done by. That is work in the background: this dialog starts it and closes, and
+ * opens again with the steps, to change, untick or keep before they are added to the plan.
  */
 export function PlanDialog({
   course,
   deadline,
   others,
   today,
-  send,
+  place,
+  steps,
+  work,
   onPlans,
   onSave,
   onClose,
@@ -42,22 +49,27 @@ export function PlanDialog({
   /** The other deadlines of the year, so the plan keeps their days free. */
   others: Array<{ course: Course; deadline: Deadline }>;
   today: Day;
-  /** Our model; none where there is no account, as in the demo. */
-  send?: SendTurn;
+  /** The study plan, as the list of work in the background names it. */
+  place: TaskPlace;
+  /** The steps the assistant drafted, to check; without them it is asked for some. */
+  steps?: Step[];
+  /** Starts work on our model; none where there is no account, as in the demo. */
+  work?: StartWork;
   /** Opens the plans of the account, for Free; none without an account. */
   onPlans?: () => void;
   onSave: (steps: Step[]) => void;
   onClose: () => void;
 }) {
   const [stage, setStage] = useState<Stage>(() =>
-    send
-      ? { kind: "writing" }
-      : {
-          kind: "failed",
-          problem: t("Sign in to your Scholarkit account to draft a plan."),
-        },
+    steps
+      ? { kind: "review", steps: steps.map((step) => ({ ...step, include: true })) }
+      : work
+        ? { kind: "starting" }
+        : {
+            kind: "failed",
+            problem: t("Sign in to your Scholarkit account to draft a plan."),
+          },
   );
-  const [attempt, setAttempt] = useState(0);
 
   // On Free, the upgrade dialog opens over the failed draft; See plans opens it again.
   const upgrade = useUpgrade();
@@ -67,40 +79,28 @@ export function PlanDialog({
   useEffect(() => {
     if (stage.kind === "failed" && stage.plans) upgrade?.(planOffer());
   }, [stage, upgrade]);
-  // As it was when the dialog opened: saving the plan doesn't draft another.
-  const [asked] = useState(() => ({ course, deadline, others }));
 
-  useEffect(() => {
-    if (!send) return;
-    const stop = new AbortController();
-    draftPlan(
-      send,
-      asked.course,
-      asked.deadline,
-      today,
-      currentLanguage(),
-      asked.others,
-      stop.signal,
-    ).then(
-      (steps) => {
-        if (!stop.signal.aborted)
-          setStage({
-            kind: "review",
-            steps: steps.map((step) => ({ ...step, include: true })),
-          });
-      },
-      (error: unknown) => {
-        if (!stop.signal.aborted)
-          setStage({
-            kind: "failed",
-            problem: planProblem(error),
-            plans: planNeedsPlan(error),
-            usedUp: planUsedUp(error),
-          });
-      },
+  const start = () => {
+    if (!work) return;
+    setStage({ kind: "starting" });
+    work(planTask(place, course, deadline, today, currentLanguage(), others)).then(
+      onClose,
+      (error: unknown) =>
+        setStage({
+          kind: "failed",
+          problem: planProblem(error),
+          plans: planNeedsPlan(error),
+          usedUp: planUsedUp(error),
+        }),
     );
-    return () => stop.abort();
-  }, [send, asked, today, attempt]);
+  };
+  // Asked once, also where React runs effects twice.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (steps || asked.current) return;
+    asked.current = true;
+    start();
+  });
 
   const chosen =
     stage.kind === "review" ? stage.steps.filter((step) => step.include) : [];
@@ -122,14 +122,14 @@ export function PlanDialog({
       onClose={onClose}
     >
       <div className="plan-draft mt-3 text-[13px]">
-        {stage.kind === "writing" && (
+        {stage.kind === "starting" && (
           <>
             <p
               className="flex items-center gap-2 py-6 text-muted-foreground"
               role="status"
             >
               <LoaderCircle className="size-4 animate-spin" aria-hidden />
-              {t("Working back from {day}…", { day: longDay(deadline.due) })}
+              {t("Starting…")}
             </p>
             <div className="flex justify-end">
               <button type="button" className={BUTTON} onClick={onClose}>
@@ -170,15 +170,8 @@ export function PlanDialog({
                   </button>
                 )
               ) : (
-                send && (
-                  <button
-                    type="button"
-                    className={PRIMARY_BUTTON}
-                    onClick={() => {
-                      setStage({ kind: "writing" });
-                      setAttempt((n) => n + 1);
-                    }}
-                  >
+                work && (
+                  <button type="button" className={PRIMARY_BUTTON} onClick={start}>
                     {t("Try again")}
                   </button>
                 )

@@ -16,8 +16,6 @@ import type {
   WaypointCalendarResponse,
   WaypointWeekResponse,
   WaypointFeedResponse,
-  WaypointImportRequest,
-  WaypointImportResponse,
   WaypointDocumentRequest,
   WaypointDocumentResponse,
   WaypointReadingsRequest,
@@ -84,14 +82,6 @@ export class WaypointServer extends AccountServer {
       "/api/mobile/min-version?app=waypoint",
     );
     return answer.min;
-  }
-
-  /**
-   * Reads a course guide, a PDF or a link, with our model (Plus and Pro), or fetches a
-   * calendar a link points to. It may take a minute or two.
-   */
-  importSyllabus(request: WaypointImportRequest): Promise<WaypointImportResponse> {
-    return this.callAsJob("/api/waypoint/import", request, "/api/waypoint/jobs");
   }
 
   /** Adds readings to a binder of the account, or to a new one; looks up those with a DOI or ISBN. */

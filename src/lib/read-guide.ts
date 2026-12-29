@@ -1,8 +1,11 @@
-import type { Syllabus, WaypointImportRequest } from "@scholarkit/contracts";
-import { taskFailed, type Task } from "@scholarkit/editor/components/TaskToasts";
-import { ServerError } from "@scholarkit/editor/lib/account";
-import { currentLanguage, formatDate, formatList, t, tn } from "@scholarkit/i18n";
-import type { Guide, Importer } from "@/components/ImportDialog";
+import type { TaskPlace, TaskRequest, TaskResult } from "@scholarkit/account-menu";
+import type {
+  Syllabus,
+  WaypointImportRequest,
+  WaypointImportResponse,
+} from "@scholarkit/contracts";
+import { currentLanguage, formatDate, t, tn } from "@scholarkit/i18n";
+import type { Guide } from "@/components/ImportDialog";
 import { readCalendar } from "./ics";
 import { dateOf, type Day, type Year } from "./year";
 
@@ -12,7 +15,7 @@ export interface FoundSyllabus {
   source: {
     kind: "pdf" | "link" | "calendar";
     name: string;
-    /** "14 pages · read in 9 seconds". */
+    /** "14 pages", or "" when there is nothing to say. */
     detail: string;
   };
 }
@@ -38,98 +41,75 @@ export const emptyCalendar = (year: Year) =>
     to: formatDate(dateOf(year.ends), { month: "long", day: "numeric" }),
   });
 
-/** Reads a guide on our server. */
-export async function readGuide(
-  read: Importer,
+/** What a guide's task keeps: what was read, and the year it was read for. */
+interface GuideData {
+  kind: "pdf" | "link";
+  name: string;
+  year: string;
+}
+
+/** The task that reads a guide, a PDF or a link, on our server. */
+export function guideTask(
+  place: TaskPlace,
   { source, name }: Guide,
   year: Year,
   today: Day,
-): Promise<FoundSyllabus> {
-  const context: WaypointImportRequest["context"] = {
-    today,
-    starts: year.starts,
-    ends: year.ends,
-    periods: year.periods.map(({ name, starts, ends }) => ({ name, starts, ends })),
-    language: currentLanguage(),
+): TaskRequest {
+  const request: WaypointImportRequest = {
+    source,
+    context: {
+      today,
+      starts: year.starts,
+      ends: year.ends,
+      periods: year.periods.map(({ name, starts, ends }) => ({ name, starts, ends })),
+      language: currentLanguage(),
+    },
   };
-  const started = Date.now();
-  const answer = await read({ source, context });
+  return {
+    app: "waypoint",
+    kind: "syllabus",
+    name: name.slice(0, 300),
+    place,
+    data: { kind: source.kind, name, year: year.folder } satisfies GuideData,
+    work: { kind: "route", route: "/api/waypoint/import", body: { ...request } },
+  };
+}
+
+/** What a task that is done found, with its year. Throws when there is nothing to check. */
+export function guideFound(
+  { data, answers }: Pick<TaskResult, "data" | "answers">,
+  years: Year[],
+): { year: Year; found: FoundSyllabus } {
+  const { kind, name, year: folder } = data as unknown as GuideData;
+  const year = years.find((one) => one.folder === folder);
+  if (!year) throw new Error(t("The year you read this guide for is gone."));
+  const [first] = answers;
+  const answer = (
+    first && "body" in first ? first.body : null
+  ) as WaypointImportResponse | null;
+  if (!answer) throw new Error(t("This guide wasn't read. Try again."));
   if (answer.kind === "calendar") {
     const events = calendarFound(answer.text, name, "link", year);
     if (!events) throw new Error(emptyCalendar(year));
-    return events;
+    return { year, found: events };
   }
-  const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
-  const took = tn(seconds, "read in {count} second", "read in {count} seconds");
+  const { deadlines, readings, lectures, topics } = answer.syllabus;
+  if (!deadlines.length && !readings.length && !lectures.length && !topics.length)
+    throw new Error(
+      t("It has no deadlines, readings, lectures or topics we could read."),
+    );
   return {
-    syllabus: answer.syllabus,
-    source: {
-      kind: source.kind,
-      name,
-      detail:
-        answer.pages === null
-          ? took
-          : t("{pages} · {took}", {
-              pages: tn(answer.pages, "{count} page", "{count} pages"),
-              took,
-            }),
-    },
-  };
-}
-
-/** "4 deadlines, 9 readings and 12 topics", or null when nothing was found. */
-export function foundText({ syllabus }: FoundSyllabus): string | null {
-  const { deadlines, readings, lectures, topics } = syllabus;
-  const parts = [
-    deadlines.length && tn(deadlines.length, "{count} deadline", "{count} deadlines"),
-    readings.length && tn(readings.length, "{count} reading", "{count} readings"),
-    lectures.length && tn(lectures.length, "{count} lecture", "{count} lectures"),
-    topics.length && tn(topics.length, "{count} topic", "{count} topics"),
-  ].filter((part) => typeof part === "string");
-  return parts.length ? formatList(parts) : null;
-}
-
-/** Reading a guide as work in a toast: the dialog is closed, and Review opens it again. */
-export function guideTask({
-  read,
-  guide,
-  year,
-  today,
-  onReview,
-  onNeedsPlan,
-}: {
-  read: Importer;
-  guide: Guide;
-  year: Year;
-  today: Day;
-  onReview: (found: FoundSyllabus) => void;
-  /** The plan has no reading: the upgrade dialog says so in place of the toast. */
-  onNeedsPlan?: () => void;
-}): Task<FoundSyllabus> {
-  const { name } = guide;
-  return {
-    title: t("Reading “{name}”", { name }),
-    detail: t("You can keep working. This takes a minute or two."),
-    run: () => readGuide(read, guide, year, today),
-    done: (found) => {
-      const what = foundText(found);
-      if (!what)
-        return {
-          title: t("Nothing found in “{name}”", { name }),
-          detail: t("It has no deadlines, readings, lectures or topics we could read."),
-        };
-      return {
-        title: t("Your course guide is ready"),
-        detail: t("Found {what}. Nothing is added until you confirm.", { what }),
-        action: { label: t("Review"), onSelect: () => onReview(found) },
-      };
-    },
-    failed: (error) => {
-      if (error instanceof ServerError && error.code === "plus_needed" && onNeedsPlan) {
-        onNeedsPlan();
-        return null;
-      }
-      return taskFailed(t("Couldn't read “{name}”", { name }), error);
+    year,
+    found: {
+      syllabus: answer.syllabus,
+      source: {
+        kind,
+        name,
+        detail:
+          answer.pages === null
+            ? ""
+            : tn(answer.pages, "{count} page", "{count} pages"),
+      },
     },
   };
 }

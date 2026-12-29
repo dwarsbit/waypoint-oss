@@ -36,11 +36,14 @@ import {
 import { t } from "@scholarkit/i18n";
 import {
   AppSwitcher,
+  connectTasks,
   FeedbackProvider,
   onAccountChange,
   ProjectsPage,
+  startTask,
   SupportProvider,
   systemDetails,
+  TaskTray,
   UpgradeProvider,
 } from "@scholarkit/account-menu";
 import { AccountMenu } from "./AccountMenu";
@@ -292,6 +295,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
   const week = useMemo(() => weekEmailControl(server, id), [id]);
   const templates = useMemo(() => templateControl(server, id), [id]);
   const following = useMemo(() => templateSource(server), []);
+  const place = useMemo(() => ({ project: id }), [id]);
   const [info, setInfo] = useState<ServerProject | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -362,7 +366,8 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
           "noopener",
         )
       }
-      read={(request) => server.importSyllabus(request)}
+      work={startTask}
+      place={place}
       calendar={fetchCalendar}
       feed={feed}
       week={week}
@@ -415,6 +420,12 @@ export function Web() {
       setDocumentSource(null);
     };
   }, [account]);
+
+  const signedIn = account !== null;
+  useEffect(
+    () => (signedIn ? connectTasks(server.tasks(true)) : undefined),
+    [signedIn],
+  );
 
   useEffect(() => {
     server.me().then(
@@ -471,7 +482,10 @@ export function Web() {
           {id ? (
             <DegreeAt key={id} id={id} account={account} />
           ) : (
-            <Degrees account={account} />
+            <>
+              <Degrees account={account} />
+              <TaskTray app="waypoint" />
+            </>
           )}
         </FeedbackProvider>
       </SupportProvider>

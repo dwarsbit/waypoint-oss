@@ -11,7 +11,7 @@ import { invoke } from "@tauri-apps/api/core";
 import App from "@/App";
 import type { Account } from "@scholarkit/editor/lib/account";
 import { connectTo, type Connect } from "@scholarkit/editor/lib/sync";
-import type { WaypointImportRequest } from "@scholarkit/contracts";
+import { connectTasks, startTask } from "@scholarkit/account-menu";
 import { t } from "@scholarkit/i18n";
 import {
   WaypointServer,
@@ -75,10 +75,7 @@ const notAllowed = () =>
   new AssistantError("not_allowed", "Sending to Mistral isn't allowed.");
 // Nothing goes to the model before the person allows it, once.
 const ask = withAiConsent(assistantTurn(), notAllowed);
-const readGuide = withAiConsent(
-  (request: WaypointImportRequest) => server.importSyllabus(request),
-  () => new Error(notAllowedText()),
-);
+const work = withAiConsent(startTask, () => new Error(notAllowedText()));
 // The spike's name for the phone's copies, so degrees opened then still open offline.
 const cache = indexedDbCache("waypoint-offline", "degrees");
 const LAST = "waypoint.phone.degree";
@@ -272,6 +269,8 @@ function DegreeView({
   const week = useMemo(() => weekEmailControl(server, id), [id]);
   const push = useMemo(() => phonePushControl(server, id), [id]);
   const online = useOnline(store);
+  const place = useMemo(() => ({ project: id }), [id]);
+  useEffect(() => connectTasks(server.tasks(false)), []);
   // Pushes: the token for this study plan, the question before the phone's own (once), and a
   // quiet push when the plan changed elsewhere, which connects now.
   const [asking, setAsking] = useState(false);
@@ -296,7 +295,9 @@ function DegreeView({
             practice={(course, topic) =>
               openAccountPage(primerPractice(id, course, topic))
             }
-            read={readGuide}
+            work={work}
+            place={place}
+            openPage={openAccountPage}
             calendar={fetchCalendar}
             plan={id}
             feed={feed}

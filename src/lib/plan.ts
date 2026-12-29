@@ -1,10 +1,8 @@
-import type {
-  AssistantReply,
-  ChatMessage,
-  SendTurn,
-  ToolSpec,
-} from "@scholarkit/assistant";
-import { AssistantError } from "@scholarkit/assistant";
+import type { TaskPlace, TaskRequest, TaskResult } from "@scholarkit/account-menu";
+import type { AssistantReply, ChatMessage, ToolSpec } from "@scholarkit/assistant";
+import { taskProblem } from "@scholarkit/account-menu";
+import { AssistantError, errorFromServer } from "@scholarkit/assistant";
+import { ServerError } from "@scholarkit/editor/lib/account";
 import { t } from "@scholarkit/i18n";
 import { covers } from "./audit";
 import { withDays } from "./labels";
@@ -185,23 +183,58 @@ export class PlanError extends Error {
   }
 }
 
-/** Asks the model for a plan towards a deadline. */
-export async function draftPlan(
-  send: SendTurn,
+/** Starts work in the background, on our model. Rejects when it can't start. */
+export type StartWork = (request: TaskRequest) => Promise<unknown>;
+
+/** What a plan's task keeps: the deadline, by its course's path and its id. */
+interface PlanData {
+  course: string;
+  id: string;
+}
+
+/** The task that asks our model for a plan towards a deadline. */
+export const planTask = (
+  place: TaskPlace,
   course: Course,
   deadline: Deadline,
   today: Day,
   language: string,
   others: Array<{ course: Course; deadline: Deadline }>,
-  signal?: AbortSignal,
-): Promise<Step[]> {
-  const reply = await send(
-    planMessages(course, deadline, today, language, others),
-    [PLAN_TOOL],
-    () => {},
-    signal,
-  );
-  return readPlan(reply, today, deadline.due);
+): TaskRequest => ({
+  app: "waypoint",
+  kind: "plan",
+  name: deadline.title.slice(0, 300),
+  place,
+  data: { course: course.path, id: deadline.id } satisfies PlanData,
+  work: {
+    kind: "turns",
+    turns: [
+      {
+        messages: planMessages(course, deadline, today, language, others),
+        tools: [PLAN_TOOL],
+      },
+    ],
+  },
+});
+
+/** The steps of a task that is done, for the deadline as it is now. Throws without any. */
+export function planFound(
+  { data, answers }: Pick<TaskResult, "data" | "answers">,
+  courses: Course[],
+  today: Day,
+): { course: Course; deadline: Deadline; steps: Step[] } {
+  const { course: path, id } = data as unknown as PlanData;
+  const course = courses.find((one) => one.path === path);
+  const deadline = course?.deadlines.find((one) => one.id === id);
+  if (!course || !deadline)
+    throw new Error(t("The deadline these steps are for is gone."));
+  const [answer] = answers;
+  try {
+    if (!answer || !("reply" in answer)) throw new PlanError();
+    return { course, deadline, steps: readPlan(answer.reply, today, deadline.due) };
+  } catch (error) {
+    throw error instanceof PlanError ? new Error(planProblem(error)) : error;
+  }
 }
 
 /** Whether a deadline can get a drafted plan: not handed in, and not past. */
@@ -210,11 +243,13 @@ export const canDraft = (deadline: Deadline, today: Day) =>
 
 /** Whether a plan failed because the plan has no assistant: Free. */
 export const planNeedsPlan = (error: unknown) =>
-  error instanceof AssistantError && error.code === "plus_needed";
+  (error instanceof AssistantError || error instanceof ServerError) &&
+  error.code === "plus_needed";
 
 /** Whether a plan failed because this month's AI credits are used: extra credits, or Pro on Plus. */
 export const planUsedUp = (error: unknown) =>
-  error instanceof AssistantError && error.code === "used_up";
+  (error instanceof AssistantError && error.code === "used_up") ||
+  (error instanceof ServerError && error.code === "assistant_used_up");
 
 /** Why nothing reached the model: the person didn't allow sending to Mistral. */
 export const notAllowedText = () =>
@@ -222,6 +257,13 @@ export const notAllowedText = () =>
 
 /** Why a plan couldn't be drafted, for the person. */
 export function planProblem(error: unknown): string {
+  // What the server says when the work can't start in the background.
+  if (error instanceof ServerError) {
+    const known = errorFromServer(error.code, error.message);
+    return known.code === "failed"
+      ? taskProblem({ problem: error })
+      : planProblem(known);
+  }
   if (error instanceof PlanError)
     return t("The assistant's plan couldn't be read. Try again.");
   if (!(error instanceof AssistantError)) return t("The assistant stopped. Try again.");

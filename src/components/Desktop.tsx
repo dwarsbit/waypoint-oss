@@ -6,9 +6,13 @@ import { AccountDialog } from "@/components/AccountDialog";
 import { Mark } from "@/components/Mark";
 import {
   AppSwitcher,
+  connectTasks,
   FeedbackProvider,
+  startTask,
   SupportProvider,
   systemDetails,
+  TaskTray,
+  type TaskPlace,
   UpgradeProvider,
 } from "@scholarkit/account-menu";
 import { contactSupportSignedOut } from "@scholarkit/editor/lib/account";
@@ -37,7 +41,7 @@ import {
 } from "@/lib/server";
 import { assistantTurn } from "@/lib/ask";
 import { primerPractice } from "@/lib/primer";
-import { memoryAt } from "@scholarkit/editor/lib/memory";
+import { folderMemoryId, memoryAt } from "@scholarkit/editor/lib/memory";
 import type { WaypointMemory } from "@/components/SettingsDialog";
 import {
   accountBinderSource,
@@ -65,13 +69,47 @@ const openAccountPage = (path: string) =>
     invoke("open_in_browser", { url: pageAddress(path, url) }),
   );
 
+/** The project in the account this folder syncs with, if any. */
+const projectOf = async (dir: string) =>
+  (await invoke<Linked[]>("link_list").catch(() => [])).find((link) => link.dir === dir)
+    ?.projectId;
+
+/** Names this computer's folders to the account without saying where they are. */
+const FOLDERS = "waypoint.folders";
+
+/** Where the list of work in the background has this folder: its project, or this computer. */
+function usePlace(dir: string, syncing: boolean): TaskPlace {
+  const [linked, setProject] = useState<string>();
+  const project = syncing ? linked : undefined;
+  useEffect(() => {
+    if (!syncing) return;
+    let current = true;
+    let timer: ReturnType<typeof setTimeout>;
+    // A new folder gets its project with its first sync.
+    const look = (wait: number) =>
+      void projectOf(dir).then((found) => {
+        if (!current) return;
+        if (found) setProject(found);
+        else if (wait < 60_000) timer = setTimeout(() => look(wait * 2), wait);
+      });
+    look(2_000);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [dir, syncing]);
+  return useMemo(
+    () => (project ? { project } : { device: folderMemoryId(FOLDERS, dir) ?? "here" }),
+    [project, dir],
+  );
+}
+
 /**
  * Opens a topic in Primer, in the browser: the degree's project in the account is the one this
  * folder syncs with.
  */
 async function openInPrimer(dir: string, course: string, topic: string) {
-  const linked = await invoke<Linked[]>("link_list").catch(() => []);
-  const project = linked.find((link) => link.dir === dir)?.projectId;
+  const project = await projectOf(dir);
   if (project) openAccountPage(primerPractice(project, course, topic));
 }
 
@@ -169,6 +207,7 @@ function OpenDegree({
     [dir, syncing],
   );
   useEffect(() => () => store.close(), [store]);
+  const place = usePlace(dir, syncing);
   return (
     <App
       store={store}
@@ -189,7 +228,9 @@ function OpenDegree({
       practice={
         syncing ? (course, topic) => void openInPrimer(dir, course, topic) : undefined
       }
-      read={(request) => server.importSyllabus(request)}
+      work={sync && startTask}
+      place={place}
+      openPage={openAccountPage}
       calendar={fetchCalendar}
       plan={dir}
       templateSource={templates}
@@ -435,6 +476,11 @@ export function Desktop() {
     };
   }, [linked]);
 
+  useEffect(
+    () => (signedIn ? connectTasks(server.tasks(false)) : undefined),
+    [signedIn],
+  );
+
   useEffect(() => {
     if (!signedIn) return;
     let current = true;
@@ -519,15 +565,18 @@ export function Desktop() {
               sync={sync}
             />
           ) : (
-            <DegreePicker
-              account={header}
-              syncing={syncing}
-              onSignIn={signedIn ? undefined : () => setSigningIn(true)}
-              onOpen={(opened) => {
-                remember(opened.path);
-                setDegree(opened);
-              }}
-            />
+            <>
+              <DegreePicker
+                account={header}
+                syncing={syncing}
+                onSignIn={signedIn ? undefined : () => setSigningIn(true)}
+                onOpen={(opened) => {
+                  remember(opened.path);
+                  setDegree(opened);
+                }}
+              />
+              <TaskTray app="waypoint" openPage={openAccountPage} />
+            </>
           )}
           {signingIn && (
             <AccountDialog

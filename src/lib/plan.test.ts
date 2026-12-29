@@ -3,7 +3,15 @@ import { splitWorkId } from "@/components/ItemDialog";
 import { linkedRefs, refKey } from "./binder-links";
 import { doiIn } from "./ics";
 import { AssistantError } from "@scholarkit/assistant";
-import { canDraft, PlanError, planMessages, planNeedsPlan, readPlan } from "./plan";
+import {
+  canDraft,
+  PlanError,
+  planFound,
+  planMessages,
+  planNeedsPlan,
+  planTask,
+  readPlan,
+} from "./plan";
 import {
   newCourse,
   readBinderRef,
@@ -166,6 +174,29 @@ describe("drafting a plan", () => {
     expect(() =>
       readPlan({ role: "assistant", content: "Sorry" }, "2027-03-01", "2027-03-26"),
     ).toThrow(PlanError);
+  });
+
+  it("finds the deadline again when the background is done", () => {
+    const task = planTask(
+      { project: "p1" },
+      course,
+      deadline(),
+      "2027-03-01",
+      "en",
+      [],
+    );
+    const result = {
+      data: task.data ?? {},
+      answers: [{ reply: reply([{ text: "Full draft", by: "2027-03-23" }]) }],
+    };
+    const now = { ...course, deadlines: [deadline({ due: "2027-03-20" })] };
+    const found = planFound(result, [now], "2027-03-01");
+    expect(found.deadline).toBe(now.deadlines[0]);
+    // The deadline moved while the plan was drafted: no step comes after it.
+    expect(found.steps).toEqual([
+      { text: "Full draft", by: "2027-03-20", done: false },
+    ]);
+    expect(() => planFound(result, [course], "2027-03-01")).toThrow("is gone");
   });
 
   it("drafts only for what isn't handed in or past", () => {

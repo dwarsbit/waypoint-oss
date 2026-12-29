@@ -27,8 +27,15 @@ import {
   Sun,
   type LucideIcon,
 } from "lucide-react";
-import { DownloadApps, useUpgrade } from "@scholarkit/account-menu";
-import { TaskToasts, useTasks } from "@scholarkit/editor/components/TaskToasts";
+import {
+  dismissTask,
+  DownloadApps,
+  samePlace,
+  taskResult,
+  TaskTray,
+  type TaskInfo,
+  type TaskPlace,
+} from "@scholarkit/account-menu";
 import type { SendTurn } from "@scholarkit/assistant";
 import { ConfirmDialog } from "@scholarkit/editor/components/ConfirmDialog";
 import { EmptyState } from "@scholarkit/editor/components/EmptyState";
@@ -59,9 +66,9 @@ import {
   YearFields,
   type PeriodRow,
 } from "@/components/Forms";
-import { ImportDialog, type Importer } from "@/components/ImportDialog";
-import { guideTask, type FoundSyllabus } from "@/lib/read-guide";
-import { importOffer } from "@/lib/upgrade-offers";
+import { ImportDialog } from "@/components/ImportDialog";
+import { planFound, type StartWork } from "@/lib/plan";
+import { guideFound, guideTask, type FoundSyllabus } from "@/lib/read-guide";
 import { ItemDialog } from "@/components/ItemDialog";
 import { LinkNotes } from "@/components/LectureNotes";
 import { itemKey, SlippedBanner } from "@/components/ItemParts";
@@ -186,6 +193,7 @@ import {
   type Year,
   type Topic,
   type DatedDeadline,
+  type Step,
 } from "@/lib/year";
 
 /** Waypoint's views of a year. The phone, with five tabs, opens the week from Today. */
@@ -259,12 +267,19 @@ type OpenDialog =
   | { kind: "remove-deadline"; course: string; id: string }
   | { kind: "remove-course"; path: string }
   | { kind: "remove-year"; folder: string }
-  // `found` is what the assistant read in a guide, to check.
-  | { kind: "import"; found?: FoundSyllabus }
+  // `found` is what the assistant read in a guide, to check, by the work that read it.
+  | { kind: "import"; found?: FoundSyllabus; task?: string }
   // Where are your courses?, for a study plan that has none yet.
   | { kind: "setup" }
-  // `back` returns to the phone's week.
-  | { kind: "plan"; course: string; id: string; back?: boolean }
+  // `back` returns to the phone's week. `steps` are drafted, to check, by the work that did it.
+  | {
+      kind: "plan";
+      course: string;
+      id: string;
+      back?: boolean;
+      steps?: Step[];
+      task?: string;
+    }
   | { kind: "settings"; section?: string }
   // The study hours; `plan` is the week to plan once they are set, `back` returns to the week.
   | { kind: "study-hours"; plan?: Day; back?: boolean }
@@ -280,6 +295,9 @@ type OpenDialog =
  * views and the courses, and the view on the page next to it: Today,
  * Deadlines, Tracker, Audit and Grades.
  */
+/** The study plan of a store without an account or a folder, such as the sample. */
+const HERE: TaskPlace = { device: "here" };
+
 /** Waypoint's first real step (activation, for Insights): a course with this many deadlines. */
 const ACTIVATION_DEADLINES = 3;
 
@@ -290,8 +308,10 @@ export default function App({
   account,
   accountSettings,
   ask,
+  work,
+  place = HERE,
+  openPage,
   practice,
-  read,
   calendar,
   feed,
   week: weekEmail,
@@ -322,15 +342,22 @@ export default function App({
   account?: ReactNode;
   /** The Account section of the settings. None in the demo. */
   accountSettings?: ReactNode;
-  /** Our model, for a deadline's work-back plan. None in the demo. */
+  /** Our model, for planning a week and a thesis. None in the demo. */
   ask?: SendTurn;
+  /**
+   * Starts work in the background: reading a syllabus, and a deadline's work-back plan. None in
+   * the demo, which imports calendars only.
+   */
+  work?: StartWork;
+  /** Where the list of work in the background has this study plan, in every app. */
+  place?: TaskPlace;
+  /** Opens another page of Scholarkit, outside this app; without it, a new tab. */
+  openPage?: (path: string) => void;
   /**
    * Opens a topic in Primer, where it is practiced: for a degree in the account. None in the
    * demo, or on the desktop while the degree doesn't sync.
    */
   practice?: OpenInPrimer;
-  /** Our server, for reading a syllabus. None in the demo, which imports calendars only. */
-  read?: Importer;
   /** Our server, for the learning platform's calendar. None in the demo. */
   calendar?: CalendarFetcher;
   /** The degree's calendar feed: only for a degree in the account. */
@@ -406,8 +433,6 @@ export default function App({
   const [dismissed, setDismissed] = useState(() => readNotNow(DISMISSED));
   const [weekNotNow, setWeekNotNow] = useState(() => readNotNow(WEEK_NOT_NOW));
   const [navOpen, setNavOpen] = useState(false);
-  const upgrade = useUpgrade();
-  const tasks = useTasks();
   const [chosenYear, setChosenYear] = useState<string | null>(openYear ?? null);
   // The period the strip shows, by name; "" for the whole year; null for today's.
   const [chosenScope, setChosenScope] = useState<string | null>(null);
@@ -1147,6 +1172,36 @@ export default function App({
     setSelected(null);
     setTrackerWeek(null);
     setFilter((current) => ({ ...current, course: null }));
+  };
+
+  /** Opens what the background has ready for this study plan, to check. */
+  const openTask = async (task: TaskInfo): Promise<boolean> => {
+    if (!samePlace(task.place, place)) {
+      if (!phone) return false;
+      throw new Error(t("Open the study plan where you started it, and try again."));
+    }
+    const result = await taskResult(task.id);
+    if (task.kind === "syllabus") {
+      const { year: of, found } = guideFound(result, degree.years);
+      // The guide was read for its year, which may not be the open one.
+      if (of.folder !== year?.folder) switchYear(of.folder);
+      setDialog({ kind: "import", found, task: task.id });
+      return true;
+    }
+    if (task.kind === "plan") {
+      const { course, deadline, steps } = planFound(result, degree.allCourses(), today);
+      const folder = course.path.slice(0, course.path.lastIndexOf("/"));
+      if (folder !== year?.folder) switchYear(folder);
+      setDialog({
+        kind: "plan",
+        course: course.path,
+        id: deadline.id,
+        steps,
+        task: task.id,
+      });
+      return true;
+    }
+    return false;
   };
 
   /** A chapter, the full draft or a meeting: beside the timeline, or in a sheet on the phone. */
@@ -2372,11 +2427,14 @@ export default function App({
                   if (!course || !found) return null;
                   return (
                     <PlanDialog
+                      key={dialog.task}
                       course={course}
                       deadline={found}
                       others={all}
                       today={today}
-                      send={ask}
+                      place={place}
+                      steps={dialog.steps}
+                      work={work}
                       onPlans={onPlans}
                       onClose={() => setDialog(dialog.back ? { kind: "week" } : null)}
                       onSave={(steps) => {
@@ -2386,6 +2444,7 @@ export default function App({
                             (a.by ?? "9999").localeCompare(b.by ?? "9999"),
                           ),
                         }));
+                        if (dialog.task) void dismissTask(dialog.task);
                         setDialog(dialog.back ? { kind: "week" } : null);
                       }}
                     />
@@ -2427,31 +2486,16 @@ export default function App({
               )}
               {dialog?.kind === "import" && year && (
                 <ImportDialog
+                  key={dialog.task}
                   year={year}
                   courses={courses}
                   course={filter.course}
                   found={dialog.found}
                   onRead={
-                    read &&
-                    ((guide) => {
+                    work &&
+                    (async (guide) => {
+                      await work(guideTask(place, guide, year, today));
                       setDialog(null);
-                      tasks.start(
-                        guideTask({
-                          read,
-                          guide,
-                          year,
-                          today,
-                          onReview: (found) => {
-                            // The guide was read for this year, which may not be open any more.
-                            if (openFolder.current !== year.folder)
-                              switchYear(year.folder);
-                            setDialog({ kind: "import", found });
-                          },
-                          onNeedsPlan: upgrade
-                            ? () => upgrade(importOffer())
-                            : undefined,
-                        }),
-                      );
                     })
                   }
                   onClose={() => setDialog(null)}
@@ -2466,6 +2510,7 @@ export default function App({
                             target.periods,
                           );
                     degree.importInto(path, rows, credits);
+                    if (dialog.task) void dismissTask(dialog.task);
                     // Readings can go to Binder straight away.
                     const readings = rows.some(
                       (row) => row.include && row.tab === "readings",
@@ -2820,7 +2865,12 @@ export default function App({
                   }}
                 />
               )}
-              <TaskToasts tasks={tasks} />
+              <TaskTray
+                app="waypoint"
+                onOpen={openTask}
+                openPage={openPage}
+                own={Boolean(phone)}
+              />
             </div>
           </PlatformName.Provider>
         </LinkNotes.Provider>
