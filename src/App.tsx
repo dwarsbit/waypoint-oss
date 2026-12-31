@@ -153,7 +153,10 @@ import type {
   TemplateSource,
   WeekEmailControl,
 } from "@/lib/server";
-import type { WaypointTemplate } from "@scholarkit/contracts";
+import type {
+  WaypointTemplate,
+  WaypointTemplatesResponse,
+} from "@scholarkit/contracts";
 import { useDegree, type OpenDegree } from "@/lib/use-degree";
 import { countPlanned, useWeek, type PlanInput } from "@/lib/use-week";
 import {
@@ -327,6 +330,7 @@ export default function App({
   feed,
   week: weekEmail,
   templates,
+  openCourse,
   project,
   plan,
   templateSource,
@@ -377,6 +381,8 @@ export default function App({
   week?: WeekEmailControl;
   /** Templates the teacher publishes from this study plan: only for one in the account. */
   templates?: TemplateControl;
+  /** Opens a course in Courses, where its students are. */
+  openCourse?: (id: string) => void;
   /** The study plan's project in the account, which its templates are made from. */
   project?: string;
   /** What this device knows the study plan by, its id or folder: for what is next after setting up. */
@@ -482,12 +488,18 @@ export default function App({
   const follow = useTemplateFollow(degree, templateSource);
   // The teacher's templates, to offer Publish changes on a course that is in one.
   const [myTemplates, setMyTemplates] = useState<WaypointTemplate[]>([]);
+  // The courses students are in, to open one from the course it follows.
+  const [taught, setTaught] = useState<WaypointTemplatesResponse["courses"]>([]);
   const [templatesAsked, setTemplatesAsked] = useState(0);
   useEffect(() => {
     if (!templates) return;
     let current = true;
     templates.list().then(
-      (loaded) => current && setMyTemplates(loaded.templates),
+      (loaded) => {
+        if (!current) return;
+        setMyTemplates(loaded.templates);
+        setTaught(loaded.courses);
+      },
       () => undefined,
     );
     return () => {
@@ -848,6 +860,10 @@ export default function App({
   /** A course's right-click menu in the sidebar. */
   const courseMenu = (event: React.MouseEvent, course: Course) => {
     const path = course.path;
+    // The newest, when last year's students followed it too.
+    const inCourses = taught.find(
+      (one) => one.project === project && one.path === path,
+    );
     openContextMenu(event, [
       {
         label: t("Add to tracker…"),
@@ -870,6 +886,9 @@ export default function App({
           ]
         : []),
       "separator",
+      ...(inCourses && openCourse
+        ? [{ label: t("Open in Courses"), onSelect: () => openCourse(inCourses.id) }]
+        : []),
       ...(course.internship
         ? []
         : [

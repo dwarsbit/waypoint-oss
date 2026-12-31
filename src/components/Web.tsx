@@ -20,6 +20,7 @@ import { webAddresses } from "@/lib/web-address";
 import { useProjectStart } from "@scholarkit/account-menu/starts";
 import {
   accountPage,
+  coursePath,
   pageAddress,
   signInPage,
   unavailablePage,
@@ -372,6 +373,9 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       feed={feed}
       week={week}
       templates={templates}
+      openCourse={(course) =>
+        window.open(pageAddress(coursePath(course)), "_blank", "noopener")
+      }
       project={id}
       plan={id}
       templateSource={following}

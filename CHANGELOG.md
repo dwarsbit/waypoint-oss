@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.29.0 (unreleased)
+
+- **Courses**: the menu of a course you teach has **Open in Courses**, our new app with the students, site, quizzes and assignments of the course.
+- **App list**: the list behind Waypoint's icon has **Courses**, for the courses you teach or take and their students.
+
 ## 0.28.0 (2026-12-29)
 
 - **Notifications**: a bell beside your account lists what happened in your study plans and your account: a deadline or a thesis meeting that comes up today or tomorrow, new deadlines from your course calendar, a new version of a template you added, a new assignment or quiz from your class, a payment that failed. A card at the bottom right says what arrives while you work, and the desktop app shows a notification of your computer while its window is in the background. Choose what comes in the apps, on your phone and by email under **Notifications** on your account page.
