@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.29.0 (unreleased)
+## 0.29.0 (2027-01-02)
 
 - **Courses**: the menu of a course you teach has **Open in Courses**, our new app with the students, site, quizzes and assignments of the course.
 - **App list**: the list behind Waypoint's icon has **Courses**, for the courses you teach or take and their students.
